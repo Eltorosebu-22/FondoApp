@@ -96,5 +96,26 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 | `copy_exercise()` | ejecutar | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | Solo copia ejercicios de Afondo sin archivar |
 | `set_format_in_use()`, `set_use_afondo_library()` | ejecutar | ❌ | ❌ | 🔸 | 🔸 | ❌ | ❌ | Solo cambia lo que ve su cuenta |
 
+## Training, rutinas (migración 5)
+**Confirmada por luis, 2026-12-23.** Rutina de coach_a. Actores: `mine` = atleta activo · `frozen` = atleta congelado o ex atleta · `other` = usuario sin relación. El usuario desactivado no puede ejecutar ningún RPC.
+
+| Recurso | Acción | anon | other | frozen | mine | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|---|
+| `training.workouts` `private` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | |
+| `training.workouts` `athletes` | leer | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | |
+| `training.workouts` `public`, coach en el directorio | leer | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Fuera del directorio: igual que `athletes` |
+| `training.workouts` borrada | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | |
+| `training.workout_versions` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Aunque la rutina sea `public` |
+| `get_workout()` | ejecutar | ❌ | cond: | cond: | cond: | ✅ | cond: | cond: | `cond:` solo si puede leer la rutina. Incluye los ejercicios propios del coach que usa esa rutina |
+| `training.entitlements` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | |
+| `training.athlete_access` | leer | ❌ | ❌ | 🔸 | 🔸 | ❌ | ❌ | ❌ | Solo su propia fila |
+| `listed_tenants()` | ejecutar | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Ids de coaches del directorio, que ya son visibles |
+| `create_workout()`, `copy_workout()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Respetan el límite del plan |
+| `save_workout()`, `set_workout_visibility()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | No si está borrada; `save` exige la última versión |
+| `set_workout_deleted()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Recuperar respeta el límite del plan |
+| Todas las tablas; funciones internas y handlers | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
+
+"Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
+
 ## Endpoints
 Ninguno todavía.

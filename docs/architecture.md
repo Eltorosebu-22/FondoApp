@@ -28,8 +28,7 @@ Formato: **Actor → Comando → Evento** · *Política (cuando X, entonces Y)*.
 ### Training Design (autoría del coach)
 - Admin → CreateGlobalExercise → **ExerciseCreated**
 - Coach → CreateExercise / CreateFormat → **ExerciseCreated / FormatCreated**
-- Coach → CreateWorkout / UpdateWorkout → **WorkoutCreated / WorkoutUpdated**
-- Coach → SaveAsTemplate → **TemplateSaved**
+- Coach → CreateWorkout → **WorkoutCreated** (guardar cambios no emite evento, ADR-047)
 - Coach → RequestAiDraft → **AiDraftDelivered / AiDraftFailed** (después del MVP, ADR-042)
 - Coach (listado) → PublishWorkout → **WorkoutPublished**
 - Coach → CreateProgram (P2) → **ProgramCreated**
@@ -285,7 +284,8 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `exercise_muscles` — exercise_id, muscle_code, role (primary, secondary).
 - `workout_formats` — tenant_id (null = de Afondo), code, name, category (traditional, functional, hybrid), base_type (sets, amrap, emom, for_time, intervals, free), parameters, archived_at. Con `hidden_formats` el coach marca los que no ocupa.
 - `body_regions`, `exercise_groups`, `coaches` (use_afondo_library), `outbox`, `inbox`.
-- `workouts` — tenant_id, title, objective, discipline_code, difficulty, est_duration_min, equipment[], coach_notes, is_template, visibility (private, athletes, public), version, **content** (jsonb validado: bloques → prescripciones), deleted_at. `is_template` = rutina guardada para reutilizar y asignar. `exercise_ids uuid[]` derivado del content (índice GIN).
+- `workouts` — id (lo genera la app), tenant_id, title, objective, discipline_code, difficulty, est_duration_min, equipment[], coach_notes, visibility (private, athletes, public), version (sube en cada guardado), **content** (jsonb validado: bloques → prescripciones), `exercise_ids uuid[]` y `format_ids uuid[]` derivados del content (GIN), deleted_at. Toda rutina es una plantilla (ADR-047).
+- `workout_versions` — workout_id, version, data, exercise_ids, format_ids. Las 10 versiones anteriores (ADR-047).
 - `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster, para leer las sesiones `athletes` (ADR-033).
 - `programs` (P2) — semanas y días que referencian workouts.
 - `entitlements` — copia local: max_workouts; con ADR-042, max_ai_drafts_month.
@@ -363,15 +363,14 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Contenido gratis en Explorar | `coaching.contents` | `(kind, published_at desc) where status = 'published' and audience = 'public' and deleted_at is null` |
 | Contenido de mis coaches | `coaching.contents` | `(tenant_id, published_at desc) where status = 'published' and deleted_at is null` |
 | 1RM vigente de un atleta | `delivery.athlete_maxes` | `(athlete_user_id, exercise_id, recorded_at desc)` |
-| Mis sesiones / plantillas | `training.workouts` | `(tenant_id, is_template, updated_at desc) where deleted_at is null` |
-| Plantillas por disciplina | `training.workouts` | `(tenant_id, is_template, discipline_code) where deleted_at is null` |
+| Mis rutinas | `training.workouts` | `(tenant_id, updated_at desc) where deleted_at is null` |
 | ¿Qué sesiones/plantillas usan este ejercicio? | `training.workouts` | GIN `(exercise_ids)` (columna mantenida por el RPC de guardado) |
 | Ejercicios propios del coach | `training.exercises` | `(tenant_id, name)` |
 | Usos de IA del mes (ADR-042) | `training.ai_draft_requests` | `(tenant_id, month) where status in ('pending','delivered')` |
 | Intentos de IA del día (ADR-042) | `training.ai_draft_requests` | `(tenant_id, created_at)` |
 | Gasto global de IA del mes (ADR-042) | `training.ai_draft_requests` | `(created_at) include (cost_usd_micros)` |
 | Atletas de un programa (P2) | `delivery.program_enrollments` | `(tenant_id, program_id, athlete_user_id)` |
-| Sesiones públicas de un coach | `training.workouts` | `(tenant_id) where visibility = 'public' and deleted_at is null` |
+| Rutinas compartidas de un coach | `training.workouts` | `(tenant_id) where visibility <> 'private' and deleted_at is null` |
 | Buscar ejercicio (pendiente: hoy se filtra sobre la lista ya cargada, máx. 500 en uso) | `training.exercises` | GIN `tsvector(unaccent(name))` + `(tenant_id)` |
 | Mis coaches (RLS de perfiles y contenido) | `coaching.athlete_access` | `(athlete_user_id, tenant_id) where status = 'active'` |
 | Coaches listados por nombre | `coaching.coach_profiles` | `(brand_name) where listing_status = 'listed'` |

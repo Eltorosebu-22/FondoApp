@@ -326,3 +326,16 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   6. Al año de archivado, lo del coach se borra de verdad (tarea diaria `purge-archived-catalog`), salvo que una rutina todavía lo use. Lo de Afondo no se borra solo.
   7. Los ejercicios de Afondo se cargan después, con los videos de la marca.
 - **Consecuencias:** faltan por dibujar 4 zonas en el SVG: cuello, antebrazos, cadera y espinillas. El botón dirá "Borrar" y avisará qué rutinas usan el ejercicio, pero por dentro se archiva; el aviso se construye con las rutinas. Esa misma migración debe hacer que `training.purge_archived()` se salte lo que use una rutina. Los resultados del atleta guardan el nombre del ejercicio en su snapshot, así que no dependen de que exista. Topes por coach: 500 ejercicios en uso (2000 contando archivados) y 200 formatos contando archivados. El atleta aún no ve los ejercicios propios de su coach: le llegarán dentro de la rutina asignada.
+
+## ADR-047 Rutinas: plantillas, guardado, versiones, límite y borrado a 30 días
+- **Estado:** Aceptado por luis, 2026-12-23. Reemplaza de ADR-046 el plazo de borrado (1 año), quita `is_template` del diseño y cambia el autoguardado de ADR-010 por un botón.
+- **Contexto:** la pantalla del constructor tenía un botón "Guardar" y ADR-010 hablaba de autoguardado. Faltaba definir cómo se cuentan las rutinas, cómo se adapta una a un atleta y cuánto dura lo borrado.
+- **Decisión:**
+  1. Toda rutina guardada es una plantilla. Al asignar, el coach puede cambiarla para ese atleta y ese día: los cambios viven en la copia de `delivery` y la plantilla no se toca.
+  2. La rutina cambia solo con el botón "Guardar", para que un error no se guarde solo. Mientras edita, la app conserva un borrador en el dispositivo por si se cierra la página, y ofrece "Deshacer" y "Descartar cambios".
+  3. Se conservan las 10 versiones anteriores a la guardada, visibles solo para el coach, para regresar aunque ya haya guardado. Cada guardado sube `version`; si otro dispositivo guardó antes, el segundo recibe un aviso (409) en vez de borrar cambios ajenos.
+  4. El límite del plan cuenta las rutinas sin borrar. Gratis: 10. Recuperar o copiar también lo respeta. Al bajar de plan se conservan y se pueden editar, pero no crear más.
+  5. Rutinas, ejercicios y formatos borrados se recuperan durante 30 días y luego se borran de verdad. Un ejercicio o formato que todavía usa una rutina, o una de sus versiones guardadas, no se borra.
+  6. El id de la rutina lo genera la app, para que un reintento no cree dos.
+  7. Quien puede ver una rutina recibe sus ejercicios por `training.get_workout()`, aunque sean propios del coach. La biblioteca del coach sigue cerrada.
+- **Consecuencias:** topes técnicos por rutina: 20 bloques, 40 elementos por bloque y 100 KB. Contando las borradas, 10 veces el límite del plan, y 2000 como máximo en los planes "ilimitados". No se emite `WorkoutUpdated`: ningún módulo lo necesita. Falta que el admin pueda despublicar una rutina suelta; por ahora puede sacar al coach del directorio.

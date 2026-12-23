@@ -155,11 +155,11 @@ insert into tap (line) select throws_ok($q$select training.copy_exercise((select
 insert into tap (line) select throws_ok($q$select training.set_exercise_archived((select v from kv where k = 'e')::uuid,false)$q$, '54000', null, 'tope de 500 al recuperar');
 
 select tests.act_as_postgres();
-update training.exercises set archived_at = now() - interval '366 days' where id = (select v from kv where k = 'e')::uuid or id = (select v from kv where k = 'g')::uuid;
-update training.exercises set archived_at = now() - interval '364 days' where name = 'm1' and tenant_id = (select v from kv where k = 'ta')::uuid;
+update training.exercises set archived_at = now() - interval '31 days' where id = (select v from kv where k = 'e')::uuid or id = (select v from kv where k = 'g')::uuid;
+update training.exercises set archived_at = now() - interval '29 days' where name = 'm1' and tenant_id = (select v from kv where k = 'ta')::uuid;
 select training.purge_archived();
-insert into tap (line) select is((select count(*)::int from training.exercises where id = (select v from kv where k = 'e')::uuid), 0, 'al año se borra');
-insert into tap (line) select is((select count(*)::int from training.exercises where name = 'm1' and tenant_id = (select v from kv where k = 'ta')::uuid), 1, 'antes del año no');
+insert into tap (line) select is((select count(*)::int from training.exercises where id = (select v from kv where k = 'e')::uuid), 0, 'a los 30 días se borra');
+insert into tap (line) select is((select count(*)::int from training.exercises where name = 'm1' and tenant_id = (select v from kv where k = 'ta')::uuid), 1, 'antes de 30 días no');
 insert into tap (line) select is((select count(*)::int from training.exercises where id = (select v from kv where k = 'g')::uuid), 1, 'lo de Afondo no se borra solo');
 update training.exercises set archived_at = null where id = (select v from kv where k = 'g')::uuid;
 
