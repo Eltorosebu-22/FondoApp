@@ -313,3 +313,16 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   5. Al desactivar una cuenta terminan sus relaciones, se cancelan sus códigos y se cierran sus solicitudes. Si regresa, se conecta de nuevo.
   6. El coach ve nombre, foto y WhatsApp de sus atletas activos y congelados; de quien le manda una solicitud, solo nombre y foto mientras esté abierta.
 - **Consecuencias:** un código equivocado devuelve `invalid_code` en vez de un error, para que los intentos cuenten (máximo 10 por hora). Los eventos de la relación llevan `version`, para que uno viejo que llega tarde no devuelva accesos ya quitados.
+
+## ADR-046 Catálogo de ejercicios, músculos y formatos
+- **Estado:** Aceptado por luis, 2026-12-23. Reemplaza de ADR-026 la regla "código del músculo = región del SVG".
+- **Contexto:** el diseño tenía 11 zonas del cuerpo y luis pidió todos los músculos. La arquitectura guardaba en el ejercicio qué se registra (`tracking`), y luis aclaró que eso es de la rutina.
+- **Decisión:**
+  1. Un ejercicio dice qué es: nombre, grupo, músculos, material, video y notas. Series, reps, kilos y tiempos van en la rutina. Se quitan `tracking` y `discipline_code` del ejercicio.
+  2. 44 músculos (`training.muscles`), cada uno dentro de una de 15 zonas (`training.body_regions`). El código de la zona es el id del SVG. Un dibujo no puede mostrar bien 44 músculos, así que el mapa enciende zonas y el detalle dice el músculo.
+  3. 9 grupos para filtrar: Pierna, Pecho, Espalda, Hombros, Brazos, Abdomen, Completo, Cardio y Movilidad.
+  4. Cada coach tiene su propio catálogo. Afondo da además una biblioteca gratis que el coach puede apagar, o copiar ejercicio por ejercicio a la suya. La copia guarda de cuál salió.
+  5. 35 formatos de Afondo sobre 6 tipos de bloque (`sets`, `amrap`, `emom`, `for_time`, `intervals`, `free`). El coach elige cuáles ocupa y crea los suyos, que solo ve su cuenta.
+  6. Al año de archivado, lo del coach se borra de verdad (tarea diaria `purge-archived-catalog`), salvo que una rutina todavía lo use. Lo de Afondo no se borra solo.
+  7. Los ejercicios de Afondo se cargan después, con los videos de la marca.
+- **Consecuencias:** faltan por dibujar 4 zonas en el SVG: cuello, antebrazos, cadera y espinillas. El botón dirá "Borrar" y avisará qué rutinas usan el ejercicio, pero por dentro se archiva; el aviso se construye con las rutinas. Esa misma migración debe hacer que `training.purge_archived()` se salte lo que use una rutina. Los resultados del atleta guardan el nombre del ejercicio en su snapshot, así que no dependen de que exista. Topes por coach: 500 ejercicios en uso (2000 contando archivados) y 200 formatos contando archivados. El atleta aún no ve los ejercicios propios de su coach: le llegarán dentro de la rutina asignada.

@@ -78,5 +78,23 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre los datos de coach_a: coach_b las usa solo con lo suyo.
 
+## Training, catálogo (migración 4)
+**Confirmada por luis, 2026-12-23.** Actores: `athlete` = cualquier cuenta que no es coach, también los atletas de coach_a. El usuario desactivado no puede ejecutar ningún RPC; conserva la lectura de lo suyo.
+
+| Recurso | Acción | anon | athlete | coach_a | coach_b | admin_1fa | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|
+| `training.disciplines`, `body_regions`, `muscles`, `exercise_groups` | leer | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | |
+| Ejercicios (con sus músculos) y formatos de Afondo | leer | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Incluye archivados |
+| Ejercicios (con sus músculos) y formatos de coach_a | leer | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | |
+| `training.coaches`, `hidden_formats` de coach_a | leer | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | |
+| Todas las tablas | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+| `training.outbox`, `training.inbox`, funciones internas (`purge_archived()` incluida) y handler | todo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo Sistema |
+| `create_exercise()`, `create_format()` en la cuenta propia | ejecutar | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | Máximo 500 ejercicios en uso y 200 formatos |
+| `create_exercise()`, `create_format()` de Afondo | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Exige 2FA |
+| `update_exercise()`, `set_exercise_archived()`, `update_format()`, `set_format_archived()` sobre lo de coach_a | ejecutar | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | Archivado no se edita; restaurar respeta el máximo |
+| Las mismas, sobre lo de Afondo | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Exige 2FA; queda en `audit.log` |
+| `copy_exercise()` | ejecutar | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | Solo copia ejercicios de Afondo sin archivar |
+| `set_format_in_use()`, `set_use_afondo_library()` | ejecutar | ❌ | ❌ | 🔸 | 🔸 | ❌ | ❌ | Solo cambia lo que ve su cuenta |
+
 ## Endpoints
 Ninguno todavía.

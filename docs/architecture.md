@@ -280,10 +280,11 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 
 ### training
 - `disciplines` — catálogo global extensible.
-- `muscles` — code (estable, = id de región del SVG), view (front, back), group. Global.
-- `exercises` — tenant_id (null = global del admin), name, discipline_code, equipment[], tracking (load_reps, reps, time, distance, calories), video_url, technique_notes, archived_at.
+- `muscles` — code (estable), name, region_code (zona del SVG, `body_regions`), view (front, back). Global.
+- `exercises` — tenant_id (null = de Afondo), name, group_code, equipment[], video_url, technique_notes, source_exercise_id (copia de uno de Afondo), archived_at. Lo que se registra va en la rutina (ADR-046).
 - `exercise_muscles` — exercise_id, muscle_code, role (primary, secondary).
-- `workout_formats` — tenant_id (null = predefinido), code, category (traditional, functional, hybrid), parameters_schema.
+- `workout_formats` — tenant_id (null = de Afondo), code, name, category (traditional, functional, hybrid), base_type (sets, amrap, emom, for_time, intervals, free), parameters, archived_at. Con `hidden_formats` el coach marca los que no ocupa.
+- `body_regions`, `exercise_groups`, `coaches` (use_afondo_library), `outbox`, `inbox`.
 - `workouts` — tenant_id, title, objective, discipline_code, difficulty, est_duration_min, equipment[], coach_notes, is_template, visibility (private, athletes, public), version, **content** (jsonb validado: bloques → prescripciones), deleted_at. `is_template` = rutina guardada para reutilizar y asignar. `exercise_ids uuid[]` derivado del content (índice GIN).
 - `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster, para leer las sesiones `athletes` (ADR-033).
 - `programs` (P2) — semanas y días que referencian workouts.
@@ -365,13 +366,13 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Mis sesiones / plantillas | `training.workouts` | `(tenant_id, is_template, updated_at desc) where deleted_at is null` |
 | Plantillas por disciplina | `training.workouts` | `(tenant_id, is_template, discipline_code) where deleted_at is null` |
 | ¿Qué sesiones/plantillas usan este ejercicio? | `training.workouts` | GIN `(exercise_ids)` (columna mantenida por el RPC de guardado) |
-| Ejercicios propios del coach | `training.exercises` | `(tenant_id, name) where archived_at is null` |
+| Ejercicios propios del coach | `training.exercises` | `(tenant_id, name)` |
 | Usos de IA del mes (ADR-042) | `training.ai_draft_requests` | `(tenant_id, month) where status in ('pending','delivered')` |
 | Intentos de IA del día (ADR-042) | `training.ai_draft_requests` | `(tenant_id, created_at)` |
 | Gasto global de IA del mes (ADR-042) | `training.ai_draft_requests` | `(created_at) include (cost_usd_micros)` |
 | Atletas de un programa (P2) | `delivery.program_enrollments` | `(tenant_id, program_id, athlete_user_id)` |
 | Sesiones públicas de un coach | `training.workouts` | `(tenant_id) where visibility = 'public' and deleted_at is null` |
-| Buscar ejercicio | `training.exercises` | GIN `tsvector(unaccent(name))` + `(tenant_id)` |
+| Buscar ejercicio (pendiente: hoy se filtra sobre la lista ya cargada, máx. 500 en uso) | `training.exercises` | GIN `tsvector(unaccent(name))` + `(tenant_id)` |
 | Mis coaches (RLS de perfiles y contenido) | `coaching.athlete_access` | `(athlete_user_id, tenant_id) where status = 'active'` |
 | Coaches listados por nombre | `coaching.coach_profiles` | `(brand_name) where listing_status = 'listed'` |
 | Directorio | `coaching.coach_profiles` | GIN `tsvector` where `listing_status = 'listed'` + único `(slug)` |
@@ -499,7 +500,7 @@ Se evitan:
 - **Programación:** asignación por fecha + "repetir esta semana N semanas" (genera fechas concretas).
 - **Condiciones de salud:** fuera del MVP (datos sensibles; requerirá consentimiento expreso y ADR).
 - **Mapa corporal (SVG):**
-  - `training.muscles.code` es un código estable que coincide con el id de región del SVG (frente y espalda), p. ej. `chest`, `triceps`, `quadriceps`.
+  - `training.body_regions.code` es un código estable que coincide con el id de región del SVG (frente y espalda), p. ej. `chest`, `triceps`, `quadriceps`. Cada músculo de `training.muscles` pertenece a una región (ADR-046).
   - Vista de la sesión (coach y atleta): el cuerpo resalta en rojo los músculos primarios y en tono más claro los secundarios, **derivado** de los ejercicios (`exercise_ids` → `exercise_muscles`); no se guarda.
   - Feedback del atleta al terminar: marca en el cuerpo qué sintió trabajar → `delivery.log_muscle_feedback` (log_id, athlete_user_id, muscle_code, intensity 1–3). El coach lo ve en el log de sus atletas (misma regla de acceso que `workout_logs`).
   - SVG propio de puntos (ADR-032), en dos densidades: alta para marcar y baja para miniaturas.
