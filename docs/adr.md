@@ -1,0 +1,284 @@
+# Architecture Decision Records
+
+Regla: un ADR aceptado **no se edita**. Para cambiarlo se escribe uno nuevo que lo reemplaza (`Reemplaza: ADR-00X`) y el anterior pasa a estado "Reemplazado por ADR-00Y".
+
+Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2026-12-21, salvo que el propio ADR indique otro estado. Un ADR **Propuesto** sí se puede editar hasta que se acepte.
+
+---
+
+## ADR-001 Monolito modular con DDD
+- **Contexto:** un equipo pequeño, presupuesto mínimo y dominios claros (diseño de sesiones, entrega, roster, billing).
+- **Decisión:** un solo proyecto Supabase. Un bounded context = un módulo = un schema (`identity`, `coaching`, `roster`, `training`, `delivery`, `billing`, `notifications`, más `audit` y `ops`). Un módulo solo escribe en su schema; la frontera se refuerza con permisos de Postgres.
+- **Consecuencias:** despliegue y costo simples. Las fronteras dependen de mantener los grants; cualquier excepción requiere ADR.
+
+## ADR-002 ACID dentro del módulo, BASE entre módulos
+- **Contexto:** reglas como "no agregar un atleta por encima del límite del plan" deben ser estrictas, pero el límite vive en Billing.
+- **Decisión:** las invariantes se validan en una transacción dentro del módulo dueño. Los datos de otros módulos que se necesitan para validar se mantienen como **copia local** alimentada por eventos (p. ej. `roster.entitlements` desde `CoachEntitlementsChanged`).
+- **Consecuencias:** validación rápida y atómica. Ventana de eventual consistency de segundos al cambiar de plan.
+
+## ADR-003 Outbox por schema para todo evento de dominio
+- **Contexto:** se quiere una bitácora de eventos con estado y entrega confiable.
+- **Decisión:** cada schema tiene `<schema>.outbox`. Todo evento de dominio se inserta en la misma transacción que el cambio, con estado (`pending`, `processing`, `done`, `failed`, `dead`), intentos y último error. Los `done` se purgan a los 90 días; `failed` y `dead` se conservan hasta revisión.
+- **Consecuencias:** trazabilidad completa y sin eventos perdidos. Más filas: requiere el job de purga.
+
+## ADR-004 Dispatcher interno con pg_cron; Edge Functions solo para efectos externos
+- **Contexto:** la mayoría de los eventos son entre módulos de la misma base.
+- **Decisión:** pg_cron ejecuta un dispatcher SQL que toma lotes con `FOR UPDATE SKIP LOCKED` y llama al handler del módulo destino (registrado en `ops.event_handlers`). Cada consumidor deduplica con su `inbox` (id de evento único). Correo, push, Stripe y otras APIs se hacen en Edge Functions disparadas con pg_net, autenticadas con secreto compartido y `service_role`.
+- **Consecuencias:** sin red ni costo para eventos internos. Toda llamada externa es idempotente.
+
+## ADR-005 Inbox para todo lo que entra
+- **Contexto:** webhooks de Stripe y, en el futuro, actividades de relojes.
+- **Decisión:** verificar firma → guardar con id externo único → responder 200 → procesar después con worker.
+- **Consecuencias:** reintentos del proveedor sin duplicados. El procesamiento es asíncrono.
+
+## ADR-006 Escrituras solo por RPC `SECURITY DEFINER` con `search_path = ''`
+- **Contexto:** el Framework JL §4.B pide `search_path to 'public'`; con un schema por contexto eso no aplica y el advisor de Supabase recomienda `''`.
+- **Decisión:** toda escritura por RPC `SECURITY DEFINER`, `set search_path = ''`, nombres calificados, autorización en la primera línea, `for update` y validación del estado origen. **Ajuste explícito sobre el Framework JL §4.B.**
+- **Consecuencias:** más verboso (nombres calificados), más seguro.
+
+## ADR-007 Lecturas con RLS; `anon` revocado; solo la landing es pública
+- **Contexto:** la app y el panel requieren sesión; solo la landing explica el producto.
+- **Decisión:** RLS deny-by-default en toda tabla. Lecturas por select o RPC/vistas `security invoker` (vistas con `security_invoker = on`). `anon` revocado en todo. La landing es estática sin acceso a la base. El directorio de coaches lo ve cualquier usuario autenticado.
+- **Consecuencias:** sin SEO para perfiles de coaches (aceptado). Superficie pública mínima.
+
+## ADR-008 JWT con roles y tenant; la base decide los permisos finos
+- **Contexto:** se quiere mostrar a cada usuario solo lo que su rol puede hacer sin consultar la base en cada pantalla; una persona puede ser coach y atleta.
+- **Decisión:** Custom Access Token Hook en `identity` con claims `roles: [...]` y `tenant_id`. Access token de ~15 min. El JWT decide navegación y permisos gruesos de lectura; los permisos finos (relación coach–atleta, suscripción activa, usuario activo) se consultan en la base dentro de cada RPC.
+- **Consecuencias:** UI rápida. Un rol revocado deja de servir en el siguiente RPC aunque el token siga vigente.
+
+## ADR-009 Organización como tenant; atleta global
+- **Contexto:** hoy un coach por organización; mañana gyms con varios coaches. Un atleta puede tener varios coaches.
+- **Decisión:** `tenant_id` = organización en toda tabla de negocio. En el MVP cada organización tiene un coach. El atleta es una cuenta global vinculada a cada coach por `roster.coaching_relationships`.
+- **Consecuencias:** gyms sin migración futura. RLS por relación, con tests entre tenants obligatorios.
+
+## ADR-010 Contenido de la sesión como JSONB validado; snapshot al asignar
+- **Contexto:** el coach edita la sesión completa (autoguardado), los formatos son extensibles (RIR, clusters, Hybrid) y lo asignado no debe cambiar.
+- **Decisión:** `training.workouts.content` es un documento JSONB validado con Zod y CHECK. Al asignar se copia como snapshot inmutable en `delivery.assignments`. Los resultados del atleta se normalizan en `delivery.set_results`.
+- **Consecuencias:** autoguardado de una escritura, formatos sin migraciones. Consultas analíticas sobre el diseño son menos directas (las métricas salen de resultados).
+
+## ADR-011 Training Delivery como un solo contexto
+- **Contexto:** el log depende de la asignación.
+- **Decisión:** asignación, calendario, ejecución y resultados en `delivery`.
+- **Consecuencias:** completar una sesión es ACID. Contexto más grande.
+
+## ADR-012 Offline en Expo con redux-persist + MMKV
+- **Contexto:** gyms con mala señal; registrar resultados debe estar siempre disponible.
+- **Decisión:** la sesión del día se cachea; los logs se guardan en una cola local con UUID generado en el cliente y se sincronizan de forma idempotente.
+- **Consecuencias:** encaja en la capa 3 del framework. No hay sincronización completa offline (solo "hoy").
+
+## ADR-013 Auditoría en schema `audit`, escrita solo por triggers
+- **Contexto:** Framework JL §4.F.
+- **Decisión:** `audit.log` compartido; la función que escribe está revocada a usuarios.
+- **Consecuencias:** un solo lugar para auditar; bitácora infalsificable.
+
+## ADR-014 Solo se cobra la suscripción del coach, en web, con Stripe Billing
+- **Contexto:** los coaches solo pagan a la plataforma; Apple exige IAP para contenido digital vendido dentro de la app (regla 3.1.3(b) permite usar lo comprado en web).
+- **Decisión:** Stripe Billing (sin Connect) con Checkout en la web. Las apps no muestran precios ni botones de compra. No hay cobros de coach a atleta.
+- **Consecuencias:** sin comisión de tiendas. Menos conversión en móvil.
+
+## ADR-015 Coaches públicos solo con aprobación del admin
+- **Contexto:** cualquiera puede ser coach, pero la vitrina debe ser de calidad.
+- **Decisión:** el coach solicita (puede ser por correo) y el admin activa `listing_status = listed`. La verificación es una insignia aparte.
+- **Consecuencias:** curaduría manual; no frena el uso privado.
+
+## ADR-016 Baja de atleta: soft delete del lado del coach
+- **Contexto:** el coach puede dar de baja atletas; el atleta conserva su historial.
+- **Decisión:** la baja termina la relación y marca `deleted_at` en asignaciones y logs para la vista del coach; el atleta los sigue viendo en solo lectura. Restaurable si regresa.
+- **Consecuencias:** RLS distingue vista coach y vista atleta.
+
+## ADR-017 Retención de inactivos
+- **Contexto:** costo de almacenamiento y la LFPDPPP 2025.
+- **Decisión:** inactivo = 12 meses sin login. Aviso al mes 11; al mes 12 se archiva el detalle en Storage y queda el resumen; anonimización a los 36 meses. Coaches de pago no se archivan.
+- **Consecuencias:** base pequeña. Job de archivado y restauración.
+
+## ADR-018 PITR diferido (excepción temporal a la arquitectura base)
+- **Contexto:** la base pide PITR al tener clientes; cuesta US$100/mes.
+- **Decisión:** usar los backups diarios de Supabase Pro (7 días) hasta que el MRR pague PITR.
+- **Consecuencias:** riesgo de perder hasta un día de datos. Se revisa con un ADR nuevo al activar PITR.
+
+## ADR-019 Next.js para la web
+- **Contexto:** Framework JL escrito sobre App Router; PPR y patrón de auth ya probados.
+- **Decisión:** Next.js en Vercel para panel del coach y admin.
+- **Consecuencias:** se sigue `docs/auth-jwt-y-renderizado.md`.
+
+## ADR-020 Videos por enlace
+- **Decisión:** YouTube/Vimeo embebidos; sin subida de video en el MVP.
+- **Consecuencias:** costo de almacenamiento cero; dependencia de terceros.
+
+## ADR-021 Precios
+- **Contexto:** mercado mexicano; regla de no ser más caro que las opciones populares.
+- **Decisión:** escalones por atletas activos en MXN con IVA (16%) incluido: Gratis (3 atletas, 10 sesiones), Starter MX$249 (15), Pro MX$549 (40), Elite MX$749 (100). Anual con 2 meses gratis. Promociones con cupones y códigos de Stripe.
+- **Consecuencias:** equilibrio de infraestructura con 3 coaches Pro. Precios en `billing.plans`, nunca en código.
+
+## ADR-022 i18n desde el día 1
+- **Decisión:** next-intl (web) e i18next (Expo), solo español en el MVP.
+- **Consecuencias:** inglés en P2 es solo traducción.
+
+## ADR-023 CFDI en P2
+- **Decisión:** timbrado por API disparado por `InvoicePaid` vía outbox; mientras tanto, manual con contador.
+
+## ADR-024 Unidades como enteros
+- **Decisión:** dinero en centavos, carga en gramos, distancia en metros, duración en ms; fechas `timestamptz` y zona horaria del tenant.
+- **Consecuencias:** sin errores de redondeo; conversión en la UI.
+
+## ADR-025 Estrategia de índices (sistema read-heavy)
+- **Contexto:** el sistema es read-heavy (~10:1) con latencia objetivo p95 < 300 ms en lecturas, y RLS agrega filtros a cada consulta. Postgres no indexa las llaves foráneas por sí solo.
+- **Decisión:**
+  1. **Índice por consulta caliente, no por columna:** cada RPC o pantalla de lectura frecuente documenta su consulta y su índice en `docs/architecture.md` (§ Índices).
+  2. **Toda FK indexada** y **toda columna usada en políticas RLS indexada** (`tenant_id`, `athlete_user_id`, `coach_user_id`).
+  3. En las políticas, `auth.uid()` y `auth.jwt()` se envuelven en `(select ...)` para que Postgres los evalúe una vez por consulta, y las políticas filtran explícitamente por la columna indexada (recomendación oficial de Supabase).
+  4. **Índices compuestos por combinación de ids** en el orden: alcance de RLS → id de la entidad → rango/orden. Vista del coach: `(tenant_id, athlete_user_id, ...)` o `(tenant_id, workout_id/program_id, ...)`; vista del atleta: `(athlete_user_id, ...)`. Ej.: `(tenant_id, athlete_user_id, scheduled_date)`.
+  4b. **Ejercicios dentro de sesiones y plantillas:** como el contenido es JSONB, el RPC de guardado mantiene una columna `exercise_ids uuid[]` en `training.workouts` con índice GIN, para responder "¿qué plantillas usan este ejercicio?" sin recorrer el JSON.
+  5. **Índices parciales** para lo que casi siempre se filtra: `where deleted_at is null`, `where status = 'pending'` (outbox), `where listing_status = 'listed'`.
+  6. **Covering (`INCLUDE`)** solo en listas calientes medidas.
+  7. **GIN** para búsqueda de texto (directorio, ejercicios) con `tsvector` + `unaccent`; **BRIN** para tablas append-only grandes (`audit.log`). El JSONB de sesiones **no** lleva GIN: se lee completo por llave primaria.
+  8. **Medir antes de agregar:** `EXPLAIN ANALYZE` en cada migración que cree una consulta nueva; `index_advisor` y el Performance Advisor de Supabase tras cada DDL; `pg_stat_statements` mensual para encontrar lentas e índices sin uso (se eliminan, porque cada índice encarece las escrituras de logs).
+  9. Métricas y progreso (P2) se sirven desde proyecciones precalculadas, no con agregaciones en vivo.
+- **Consecuencias:** lecturas rápidas y predecibles con RLS. Disciplina extra en cada migración (documentar consulta + índice + plan). Escrituras de logs algo más caras, controladas con la revisión de índices sin uso.
+- **Fuentes:** supabase.com/docs/guides/database/postgres/row-level-security-performance · supabase.com/docs/guides/database/extensions/index_advisor
+
+## ADR-026 Músculos con código estable y mapa corporal
+- **Contexto:** la sesión debe mostrar en un cuerpo (SVG) los músculos que trabaja y el atleta debe poder marcar lo que sintió.
+- **Decisión:** catálogo `training.muscles` con `code` estable igual al id de región del SVG (frente y espalda); `training.exercise_muscles` con rol primario/secundario. La vista de la sesión se deriva de los ejercicios (no se guarda). El feedback del atleta va en `delivery.log_muscle_feedback` (intensidad 1–3) y lo ve su coach.
+- **Consecuencias:** cambiar el SVG exige mantener los códigos. Habilita métricas por músculo (P2).
+
+## ADR-027 Asignación por fecha con "repetir semanas"
+- **Contexto:** los coaches suelen planear una semana tipo; el historial debe ser exacto por fecha.
+- **Decisión:** toda asignación tiene fecha concreta; "repetir esta semana N semanas" genera las fechas (cada una con su snapshot).
+- **Consecuencias:** historial exacto; más filas en `delivery.assignments` (indexadas).
+
+## ADR-028 Edición de logs durante 7 días
+- **Decisión:** el atleta puede editar un log completado hasta `editable_until = completed_at + 7 días`; después es solo lectura. El RPC lo valida.
+- **Consecuencias:** corrige errores de captura sin que el historial cambie indefinidamente.
+
+## ADR-029 Versión mínima de la app
+- **Contexto:** la cola offline sincroniza datos con un formato que puede cambiar.
+- **Decisión:** `ops.app_versions` (min_version, latest_version por plataforma); la app fuerza actualización si está por debajo antes de sincronizar.
+- **Consecuencias:** cambios de contrato seguros; requiere publicar versiones con disciplina.
+
+## ADR-030 Contenido gratis del coach: videos por enlace y consejos
+- **Contexto:** además de sus planes, los coaches comparten rutinas, videos y explicaciones para que los atletas los conozcan. Las sesiones públicas ya estaban en el MVP; los videos y consejos no.
+- **Decisión:** entran al MVP en `coaching.contents` (kind `video` o `tip`). El video va por enlace de YouTube o Vimeo (ADR-020) y el consejo es texto. Las rutinas gratis siguen siendo `training.workouts` con `visibility = public`. Publicar exige que el coach esté `listed` (ADR-015); el borrador es libre. La galería de fotos sigue en P2.
+- **Consecuencias:** la pestaña Explorar combina dos fuentes (rutinas y contenidos). Sin costo de almacenamiento de video. El admin puede despublicar.
+
+## ADR-031 1RM por atleta y ejercicio
+- **Contexto:** los coaches prescriben en % del 1RM, y el atleta necesita ver kilos.
+- **Decisión:** `delivery.athlete_maxes` guarda cada 1RM como fila nueva (historial, nunca se sobrescribe) y el vigente es el más reciente. La app convierte el porcentaje a kilos al mostrar la sesión. Sin 1RM se muestra el porcentaje y un aviso para capturarlo.
+- **Supuestos por confirmar:** lo capturan el atleta y sus coaches activos; se redondea a 2.5 kg.
+- **Consecuencias:** el snapshot de la asignación guarda el porcentaje, no los kilos. El log guarda los kilos reales.
+
+## ADR-032 Mapa corporal de puntos propio
+- **Contexto:** el diseño aprobado usa un cuerpo hecho de puntos que se encienden por músculo; las librerías candidatas de ADR-026 dibujan figuras rellenas.
+- **Decisión:** SVG propio con un trazo de puntos por músculo, frente y espalda, con los mismos códigos de `training.muscles`. El toque usa zonas invisibles más grandes que los puntos. Sustituye solo la elección de librería; el modelo de datos de ADR-026 no cambia.
+- **Consecuencias:** sin licencias de terceros. Dos densidades: alta para marcar y baja para miniaturas. Medir rendimiento en Android de gama baja; si no alcanza, dibujar los puntos con Skia.
+
+## ADR-033 Audiencia del contenido: solo mis atletas o todos
+- **Contexto:** ADR-030 exigía estar `listed` para publicar cualquier contenido. Un coach que no es público también quiere dar videos, consejos y rutinas sueltas a sus propios atletas.
+- **Decisión:** todo contenido lleva `audience`: `athletes` (sus atletas activos, sin aprobación, valor por defecto) o `public` (todos en Explorar, solo si el coach está `listed`). Aplica a `coaching.contents` y a las rutinas sueltas (`training.workouts.visibility`: `private`, `athletes`, `public`). Si un coach sin aprobar elige `public`, lo ven sus atletas y se abre a todos cuando el admin lo apruebe. Reemplaza la regla de publicación de ADR-030; lo demás sigue igual.
+- **Consecuencias:** RLS lee `public` por `listing_status` y `athletes` por la relación activa. `coaching` y `training` necesitan una copia local de la relación, alimentada por eventos de `roster`, como `delivery.athlete_access`. Al terminar la relación, el atleta deja de ver lo que era solo para atletas.
+
+## ADR-034 Panel del coach por responsabilidades y análisis dentro del MVP
+- **Contexto:** el panel mezclaba varias tareas en una pantalla y no tenía análisis. Las métricas estaban en P2.
+- **Decisión:** una tarea por página. Menú: Inicio, Análisis; Personas (Atletas, Calendario); Entrenamiento (Rutinas, Ejercicios); Compartir (Contenido, Mi perfil público). La ficha del atleta se divide en Resumen, Entrenamientos, Resultados y Progreso. El análisis del coach y el progreso por atleta pasan a P0.
+- **Métricas:** cumplimiento = asignaciones completadas entre asignadas, sin contar las canceladas ni las de fecha futura. Esfuerzo = promedio de `workout_logs.rpe`. Periodos de 4 y 12 semanas cerradas.
+- **Necesita atención** (valores iniciales, ajustables): faltó a 2 seguidas; 7 días o más sin entrenar; sin rutinas esta semana; esfuerzo de 9 o más dos veces seguidas.
+- **Consecuencias:** como ya estaba decidido, se sirve desde una proyección precalculada y no con agregaciones en vivo: `delivery.athlete_week_stats`, una fila por coach, atleta, sesión y semana, actualizada por los eventos de asignación y de sesión completada. Solo cuenta lo ligado al coach, nunca lo que el atleta hace con otro.
+
+## ADR-035 Prescripción por serie y técnicas de intensidad
+- **Contexto:** la prescripción ya cubría tempo, cluster, RIR, RPE, rangos y superseries. Al compararla con otras plataformas (BridgeAthletic, Hevy) y con guías de entrenamiento faltaban: series distintas entre sí, técnicas de intensidad, más formas de carga y ejercicio alternativo.
+- **Decisión (MVP):**
+  1. **Series distintas:** `set_list` opcional; cada serie con `kind` (warmup, normal, top, backoff, failure), reps y carga. Si no existe, valen `sets`, `reps` y `load`.
+  2. **Técnica:** `technique.type` = straight, cluster (grupos, reps por grupo, pausa), drop_set (bajadas, % que se quita), rest_pause (pausas, segundos) o myo_reps (miniseries, reps, pausa). Una por ejercicio. El cluster que ya existía pasa a este campo.
+  3. **Tempo:** cada fase es un número de segundos o `X` (explosivo).
+  4. **Carga:** además de kg, % de 1RM y RPE: % del peso corporal, banda (5 niveles) y nivel de máquina. Se indica si el peso es total o por mano, y si es lastre o asistencia.
+  5. **Cardio y estaciones:** potencia (W), cadencia, altura del cajón e inclinación.
+  6. **Ejercicio alternativo** que el atleta puede elegir; el resultado guarda cuál hizo.
+- **P2:** velocidad de barra (m/s, necesita sensor) y carga distinta al bajar y al subir.
+- **En pantalla:** tres pestañas, Básico, Series y Técnica. Lo avanzado solo aparece si el coach lo busca, y en la lista se resume en una línea.
+- **Consecuencias:** todo vive en el JSONB, validado con Zod y CHECK, sin tablas nuevas. `delivery.set_results` agrega `segment_no`, `rir`, `calories` y `weight_mode`. El peso corporal solo se usa si el atleta lo escribe en esa serie; no se guarda en su perfil.
+
+## ADR-036 Contacto por WhatsApp y configuración de la cuenta
+- **Contexto:** `contact_whatsapp` existía, pero sin decir quién lo ve ni cómo se usa. Faltaba la configuración de la cuenta.
+- **Decisión:**
+  1. El coach guarda país y número (E.164) y elige quién lo ve: sus atletas (por defecto), todos en su perfil o nadie. El botón abre WhatsApp con un mensaje inicial, por enlace; no se integra la API de WhatsApp ni se guardan mensajes.
+  2. El atleta puede poner su WhatsApp. Es opcional y solo lo ven sus coaches activos.
+  3. Configuración del coach: Cuenta, Contacto, Avisos, Preferencias (kg/lb, km/mi, inicio de semana, zona horaria), Seguridad (contraseña, dos pasos, dispositivos, copia de datos, cerrar cuenta) y Conexiones. El atleta tiene una versión corta en la app.
+  4. Las unidades solo cambian lo que se muestra; la base sigue en gramos y metros.
+- **Consecuencias:** el número nunca va en columnas legibles para todos: se entrega por RPC que revisa la relación y la visibilidad. Cerrar cuenta pide confirmar escribiendo una palabra, cancela la suscripción y conserva el historial de los atletas.
+
+## ADR-037 Citas y conexiones con herramientas externas
+- **Contexto:** los coaches también dan entrenamientos presenciales y videollamadas, y ya usan Google Calendar, Calendly o Zoom.
+- **Decisión (MVP):**
+  1. Módulo nuevo `scheduling`: citas con atleta, tipo (presencial o videollamada), hora, duración, lugar o enlace, repetición semanal y confirmación del atleta. "Calendario" es para rutinas y "Citas" para verse.
+  2. **Entrar con Google** con Supabase Auth, separado del permiso de calendario. En iOS, la regla 4.8 de Apple pide ofrecer además un acceso equivalente que cuide la privacidad; se agrega **Entrar con Apple**.
+  3. **Google Calendar:** Afondo crea un calendario propio en la cuenta del coach y escribe ahí las citas; de lo demás solo lee si está ocupado, nunca títulos ni invitados. Permisos mínimos: `calendar.app.created` y `calendar.freebusy`. Las citas se cambian en Afondo.
+  4. **Calendly, Cal.com y Zoom:** el coach pega su enlace. **Apple Calendar y Outlook:** enlace ICS privado de solo lectura, que se puede renovar.
+- **P2:** traer a Afondo lo que se agenda en Calendly (webhooks) y crear salas de Zoom o Meet automáticamente.
+- **Consecuencias:** tokens de Google cifrados en Vault, solo en servidor, y borrados al desconectar. La sincronización sale por outbox; si Google falla, la cita sigue siendo válida en Afondo. Antes de abrirlo a todos hay que pasar la verificación de Google: dominio propio, aviso de privacidad y video de demostración; la revisión puede tardar hasta 10 días. Hay que iniciarla antes del lanzamiento.
+
+## ADR-038 Disponibilidad, reservas y recordatorios de citas
+- **Contexto:** en ADR-037 solo el coach agendaba. luis pidió que el coach ponga su disponibilidad y sus ubicaciones, que el atleta reserve desde la app con cada uno de sus coaches, y que a los dos se les recuerde.
+- **Decisión:**
+  1. El coach define horarios semanales; cada horario tiene una ubicación o es videollamada. Además marca días que no trabaja.
+  2. Reglas por coach: aviso mínimo, descanso entre citas, máximo al día y con cuánta anticipación se reserva.
+  3. Tipos de cita (entrenamiento presencial, seguimiento, cita inicial, evaluación...): duración, presencial o videollamada, quién reserva (sus atletas o también gente nueva), si se confirma sola o la acepta el coach, y hasta cuándo se puede cambiar o cancelar.
+  4. Horas libres = horarios − citas − días libres − ocupado en Google, aplicando las reglas. Las calcula una RPC; la app nunca recibe el motivo de lo ocupado ni las citas de otros atletas.
+  5. Reservar es una RPC que vuelve a calcular en la misma transacción. Una restricción de exclusión impide dos citas activas del mismo coach a la misma hora, incluso si dos atletas tocan a la vez.
+  6. Una solicitud sin aceptar también aparta la hora; vence a las 24 h o al llegar la cita, lo que pase primero.
+  7. La dirección exacta y las indicaciones solo las ve el coach y quien tiene una cita ahí; antes se ve el nombre del lugar.
+  8. Recordatorios: al atleta, un día antes (pregunta si va), 2 horas antes y si algo cambia. Al coach, resumen de la mañana, 1 hora antes, reservas nuevas y cancelaciones. Cada uno se puede apagar. Canales: aviso en el teléfono y correo.
+- **Cambia:** los avisos push estaban en P2; los de citas pasan al MVP, porque un recordatorio que no llega al teléfono no sirve. Los demás push siguen en P2.
+- **P2:** paquetes de citas o créditos, clases en grupo y recordatorios por WhatsApp (requieren la API de pago de WhatsApp).
+- **Consecuencias:** horas guardadas en UTC y horarios semanales en la zona del coach; el atleta las ve en la suya. Si la cita cambia o se cancela, sus recordatorios pendientes se cancelan y se crean de nuevo. Al guardar un horario no se tocan las citas ya reservadas.
+
+## ADR-039 Límite de citas por atleta
+- **Contexto:** con las reservas de ADR-038, un solo atleta podría apartar toda la semana del coach.
+- **Decisión:**
+  1. Cada tipo de cita tiene un límite por atleta: cuántas (o sin límite) y cada cuánto: día, semana, mes o una sola vez. Al crear un tipo empieza en **1 a la semana**.
+  2. El coach puede dar un límite mayor a un atleta en un tipo (excepción).
+  3. Cuentan las pedidas, las apartadas y las ya hechas, según la fecha de la cita, no la fecha en que se reservó. También cuentan las que agendó el coach. No cuentan las rechazadas, las vencidas ni las canceladas a tiempo. Una cancelada fuera de tiempo sí cuenta.
+  4. El límite solo frena al atleta. El coach siempre puede agendar más.
+  5. El atleta ve cuántas le quedan antes de elegir hora; al llegar al límite puede escribirle a su coach.
+- **Consecuencias:** `book_appointment` cuenta y reserva en la misma transacción, con un bloqueo por atleta y tipo, para que dos toques a la vez no pasen el límite. Día, semana y mes se calculan en la zona horaria del coach; la semana empieza en lunes. Bajar un límite no cancela citas ya reservadas.
+
+## ADR-040 Entrenar anotando series o solo siguiendo
+- **Contexto:** no todos quieren anotar cada serie. luis pidió que el atleta pueda registrar o simplemente ver el siguiente ejercicio.
+- **Decisión:**
+  1. Al entrenar hay dos modos: **Anotar series** y **Solo seguir**. Se cambia cuando sea, sin perder el lugar ni lo ya anotado. La app recuerda el último en el teléfono.
+  2. En "Solo seguir" se ve un ejercicio a la vez, lo que toca hacer y cuál sigue. Pasar al siguiente lo marca como hecho.
+  3. En "Anotar series", "Hice todo como dice" llena las series que faltan con lo que pidió el coach.
+  4. Una sesión hecha en "Solo seguir" cuenta como completada para el cumplimiento, y lleva esfuerzo, nota y mapa corporal igual que las demás.
+  5. Nunca se inventan cargas: sin series anotadas no se actualizan 1RM, marcas ni series por músculo. El coach ve "No anotó series".
+- **Consecuencias:** `workout_logs.tracking` guarda el modo y `completed_items` los ejercicios hechos. Funciona sin señal, igual que el registro normal.
+
+## ADR-041 Rutinas y ejercicios sin foto
+- **Contexto:** no siempre habrá imágenes para una rutina, y muchas fotos distraen del entrenamiento. luis pidió dejarlas en Hoy y en los coaches, y que en Rutinas se vea de inmediato cuál toca hoy.
+- **Decisión:**
+  1. Una sesión o un ejercicio nunca necesita imagen. Se identifica por su tipo de entrenamiento (ícono) y su nombre.
+  2. La foto de Hoy sale de un juego de Afondo, una o más por tipo de entrenamiento, incluido en la app.
+  3. Los videos usan la miniatura de su enlace. "Cómo se hace" solo aparece si el ejercicio tiene video.
+  4. Rutinas se ordena por fecha: hoy primero, luego la semana. El coach se muestra en cada fila y hay filtro por coach.
+- **Consecuencias:** no se guarda imagen por sesión ni por ejercicio, así que hay menos almacenamiento, menos datos móviles y nada que moderar ahí. Hay que conseguir fotos con licencia para el juego de Hoy antes de lanzar.
+
+## ADR-042 Rutinas con IA a partir de texto
+- **Estado:** Aceptado por luis, 2026-12-23, salvo el modelo de IA, que se confirma con la prueba. **[luis]** = lo pidió luis; **[aceptada]** = propuesta de Claude que luis aceptó.
+- **Contexto:** armar la rutina es lo más tardado para el coach. luis quiere que la escriba en lenguaje natural ("5x5 sentadilla al 80%, descanso 2 min, luego 4 rondas de 500 m remo + 20 wall balls") y la IA la arme.
+- **Decisión:**
+  1. **[luis]** Cada plan incluye una cantidad de usos de IA al mes. **[aceptada]** Gratis 3, Starter 15, Pro 40, Elite 100.
+  2. **[aceptada]** La IA entrega un **borrador** en el editor normal. El coach lo revisa y lo guarda; nunca se guarda ni se asigna solo.
+  3. **[luis]** Si un ejercicio no existe, se avisa, se muestran los similares y se ofrece crearlo; el coach pone el enlace de video. **[aceptada]** Hasta 3 similares. El video es opcional, se puede agregar después y la IA nunca inventa enlaces. El ejercicio nuevo queda solo en la biblioteca de ese coach. La IA sugiere tipo de registro y músculos, y el coach los confirma: sin músculos, el mapa corporal de esa sesión queda incompleto.
+  4. **[luis]** La API de esta función solo tiene acceso a ciertas tablas, verifica al usuario y verifica que le queden usos **antes** de llamar a la IA.
+  5. **[aceptada]** La IA no toca la base: recibe el texto y los nombres e ids de los ejercicios que ese coach puede ver, y devuelve datos con un formato fijo. Nunca recibe datos de atletas.
+  6. **[aceptada]** Permisos de la API: lee y aparta el uso con la sesión del propio coach (aplica RLS). Para cerrar el uso emplea un rol de Postgres propio, `ai_drafts_api`, que solo puede ejecutar `training.finish_ai_draft`, sin permisos sobre tablas. **No usa `service_role`.**
+  7. **[aceptada]** Un uso se descuenta solo al entregar un borrador. Si falla, no se descuenta, pero hay un máximo de intentos por día para que los fallos no cuesten sin límite.
+  8. **[aceptada]** El mes es de calendario, en la zona horaria del coach, y los usos no se acumulan. Al subir de plan aplica el límite nuevo y se conservan los ya gastados. Al bajar, el límite cambia al terminar los 7 días de gracia.
+  9. **[aceptada]** Un tope de gasto mensual global apaga la función sola; el editor manual sigue igual. Como segunda barrera, un límite de gasto en la cuenta del proveedor.
+  10. **[aceptada]** Se construye después del editor manual, porque depende de él.
+- **Relación con decisiones anteriores:**
+  - **ADR-004** dice que las Edge Functions usan `service_role`, que puede leer y escribir todo. Eso contradice el acceso limitado del punto 4. luis aceptó una excepción solo para esta función (punto 6); en lo demás ADR-004 sigue igual.
+  - **ADR-014** prohíbe precios y botones de compra en las apps. Al agotar los usos, la app solo dice cuántos usó y cuándo se renuevan; la invitación a subir de plan aparece únicamente en la web.
+  - **ADR-021:** el plan Gratis tiene máximo 10 sesiones. Se revisa ese límite antes de llamar a la IA, para no gastar un uso en una rutina que no se podrá guardar.
+- **Modelo de IA:** **[luis]** prefiere Claude como proveedor; duda entre Opus y Haiku. **[propuesta, sin confirmar]** Empezar con Claude Haiku 5.5 y usar Claude Opus 5.6 como referencia de calidad en una prueba de 30 a 50 textos reales de coaches. Si Haiku no alcanza, probar Claude Sonnet 5.6 antes que Opus (costos en `docs/requirements.md` §5).
+- **Pendiente:** hacer esa prueba y confirmar el modelo; mencionar en el aviso de privacidad que el texto del coach se envía a un proveedor de IA.
+- **Consecuencias:** nuevo costo variable por uso y nuevo proveedor externo. `CoachEntitlementsChanged` lleva también el límite de IA. El texto del coach no se guarda; el borrador se conserva 24 h por si se pierde la conexión.
+- **Fuentes:** supabase.com/docs/guides/database/postgres/roles · supabase.com/docs/guides/troubleshooting/custom-role-inherits-privileges-that-were-not-explicitly-granted-ddaa1c · platform.claude.com/docs/en/build-with-claude/structured-outputs · platform.claude.com/docs/en/manage-claude/api-and-data-retention

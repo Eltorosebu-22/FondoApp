@@ -1,0 +1,54 @@
+# Dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+
+# Expo / React Native
+.expo/
+.expo-shared/
+web-build/
+dist/
+# Carpetas nativas generadas por `expo prebuild` (flujo gestionado con EAS)
+expo-app/ios/
+expo-app/android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.keystore
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# Variables de entorno y secretos (nunca al repo)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Claude Code (configuración local personal)
+.claude/settings.local.json
+
+# Sistema y logs
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

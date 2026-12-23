@@ -1,0 +1,495 @@
+# Arquitectura
+
+Fuente de verdad técnica. Las decisiones y su porqué están en `docs/adr.md`; los requerimientos en `docs/requirements.md`.
+
+Índice: Event Storming · Bounded contexts · Lenguaje ubicuo · Vista general (C4) · Eventos (outbox/inbox) · Flujos críticos · Tecnologías · Schemas · Índices · Acceso por rol.
+
+## Event Storming (eventos de dominio por módulo)
+
+Formato: **Actor → Comando → Evento** · *Política (cuando X, entonces Y)*.
+
+### Identity
+- Persona → RegisterUser → **UserRegistered**
+- Persona → BecomeCoach → **CoachRoleGranted**
+- Admin → DeactivateUser → **UserDeactivated**
+
+### Coaching (perfil y vitrina)
+- Coach → CreateCoachProfile / UpdateCoachProfile → **CoachProfileCreated / CoachProfileUpdated**
+- Admin → ListCoach / UnlistCoach → **CoachListed / CoachUnlisted** (la solicitud puede llegar por correo)
+- Admin → VerifyCoach → **CoachVerified**
+
+### Roster (relación coach–atleta)
+- Coach → GenerateInviteCode → **InviteCodeGenerated**
+- Atleta → JoinWithInviteCode → **AthleteJoinedRoster**
+- Atleta → SendCoachingRequest → **CoachingRequestSent**
+- Coach → AcceptCoachingRequest / DeclineCoachingRequest → **CoachingRequestAccepted / Declined**
+- Coach o atleta → EndRelationship → **CoachingRelationshipEnded**
+
+### Training Design (autoría del coach)
+- Admin → CreateGlobalExercise → **ExerciseCreated**
+- Coach → CreateExercise / CreateFormat → **ExerciseCreated / FormatCreated**
+- Coach → CreateWorkout / UpdateWorkout → **WorkoutCreated / WorkoutUpdated**
+- Coach → SaveAsTemplate → **TemplateSaved**
+- Coach → RequestAiDraft → **AiDraftDelivered / AiDraftFailed** (después del MVP, ADR-042)
+- Coach (listado) → PublishWorkout → **WorkoutPublished**
+- Coach → CreateProgram (P2) → **ProgramCreated**
+
+### Training Delivery (asignación y ejecución)
+- Coach → AssignWorkout → **WorkoutAssigned** (snapshot inmutable)
+- Coach → RescheduleAssignment / CancelAssignment → **AssignmentRescheduled / AssignmentCancelled**
+- Atleta → StartWorkout → **WorkoutStarted**
+- Atleta → LogResult / CompleteBlock → **ResultLogged / BlockCompleted**
+- Atleta → CompleteWorkout → **WorkoutCompleted**
+- Proveedor externo (futuro, inbox) → **ExternalActivityImported**
+
+### Billing
+- Coach → StartSubscription → (Stripe) → **SubscriptionActivated**
+- Stripe (inbox) → **SubscriptionRenewed / PaymentFailed / SubscriptionCanceled**
+- Billing → **CoachEntitlementsChanged** (máx. atletas, máx. sesiones; con ADR-042, usos de IA al mes)
+
+### Políticas
+- Cuando **UserRegistered** → crear perfil de atleta.
+- Cuando **CoachRoleGranted** → crear organización (1 coach) y perfil de coach vacío.
+- Cuando **CoachEntitlementsChanged** → Roster y Training Design actualizan su copia local de límites (para validar ACID dentro del módulo).
+- Cuando **AthleteJoinedRoster / WorkoutAssigned / CoachingRequestSent** → Notifications envía correo (push en P2).
+- Cuando **CoachingRelationshipEnded** → Delivery cancela asignaciones futuras; el coach pierde acceso a logs.
+- Cuando **WorkoutCompleted** → actualizar métricas (proyección) y avisar al coach.
+- Cuando **PaymentFailed / SubscriptionCanceled** → 7 días de gracia; luego `CoachEntitlementsChanged` al plan gratis y el coach elige qué atletas siguen activos; el resto queda congelado.
+
+## Bounded contexts
+| Contexto | Schema | Tipo |
+|---|---|---|
+| Identity | `identity` | Genérico (sobre Supabase Auth) |
+| Coaching | `coaching` | Soporte |
+| Roster | `roster` | Soporte |
+| Training Design | `training` | **Core** |
+| Training Delivery | `delivery` | **Core** |
+| Billing | `billing` | Genérico (Stripe) |
+| Notifications | `notifications` | Genérico |
+
+Backoffice **no** es contexto: es UI que llama RPCs de administración de cada contexto.
+
+## Lenguaje ubicuo (español → código)
+| Español | Código |
+|---|---|
+| Coach / entrenador | coach |
+| Atleta | athlete |
+| Organización | organization |
+| Perfil profesional | coach_profile |
+| Directorio público / coach listado | directory / listed coach |
+| Verificado | verified |
+| Mis atletas (del coach) | roster |
+| Relación coach–atleta | coaching_relationship |
+| Código de invitación | invite_code |
+| Solicitud de entrenamiento | coaching_request |
+| Disciplina | discipline |
+| Ejercicio / biblioteca | exercise / exercise_library |
+| Formato | workout_format |
+| Sesión / entrenamiento | workout |
+| Bloque | block |
+| Prescripción (ejercicio dentro del bloque) | prescription |
+| Serie / repetición / carga / descanso | set / rep / load / rest |
+| Estación / ronda / transición | station / round / transition |
+| Plantilla | template |
+| Programa | program |
+| Asignación | assignment |
+| Registro de sesión | workout_log |
+| Resultado | result |
+| Plan (de la plataforma) | plan |
+| Suscripción | subscription |
+| Límites del plan | entitlements |
+| Borrador con IA / uso de IA (ADR-042) | ai_draft / ai_draft_request |
+| Evento de dominio | domain_event |
+| Músculo / mapa corporal | muscle / body_map |
+| Feedback muscular del atleta | muscle_feedback |
+| Repetir semana | repeat_week |
+
+### Reglas de negocio que salieron del Event Storming
+- Training Delivery = un solo contexto (asignación + ejecución + logs).
+- Downgrade: 7 días de gracia; el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (ve historial, no recibe asignaciones). Se reactivan al subir de plan.
+- "Plan" = solo suscripción a la plataforma. Atletas del coach = "Mis atletas" (`roster`).
+- Futuro (fuera del MVP): la sincronización con relojes será para atletas **Premium** (el atleta pagaría a la plataforma por el costo de almacenamiento). Requiere ADR cuando se haga.
+- Baja de atleta por el coach: termina la relación y soft delete (`deleted_at`) de asignaciones/logs para la vista del coach; el atleta conserva su historial (solo lectura). Restaurable si regresa.
+- Retención: inactivo = 12 meses sin login. Aviso al mes 11; al mes 12 se archiva el detalle (logs por serie) comprimido en Storage y queda el resumen; restaurable si vuelve; anonimización a los 36 meses. Coaches de pago nunca se archivan.
+- Outbox/inbox: eventos `done` se purgan a los 90 días; `failed` y `dead` se conservan hasta revisión.
+
+## Vista general
+
+### Estilo
+Monolito modular con DDD sobre una sola base Supabase. Un contexto = un schema. ACID dentro del contexto, BASE entre contextos y hacia afuera. Confirma la arquitectura base del autor; las excepciones están en ADR-006 y ADR-018.
+
+### C4 — Nivel 1: contexto
+```mermaid
+flowchart LR
+  athlete([Atleta]) -->|app móvil| sys[Plataforma de coaches]
+  coach([Coach]) -->|web y móvil| sys
+  admin([Admin]) -->|web| sys
+  visitor([Visitante]) -->|solo landing estática| sys
+  sys -->|suscripciones, webhooks| stripe[Stripe]
+  sys -->|correo| resend[Resend]
+  sys -->|push| expo[Expo Push]
+  sys -->|errores| sentry[Sentry]
+  sys -.->|después del MVP: texto de la rutina| ai[Proveedor de IA]
+  sys -.->|futuro| watches[Garmin / Strava / Apple Health]
+```
+
+### C4 — Nivel 2: contenedores
+```mermaid
+flowchart TB
+  subgraph Clientes
+    web[Next.js en Vercel: panel coach, admin, landing estática]
+    mobile[Expo: atleta y coach; caché offline + cola de logs]
+  end
+  subgraph Supabase
+    auth[Auth + Custom Access Token Hook]
+    db[(Postgres: identity, coaching, roster, training, delivery, scheduling, billing, notifications, audit)]
+    cron[pg_cron: dispatcher interno de eventos]
+    edge[Edge Functions: efectos externos y webhooks]
+    storage[Storage: fotos, certificaciones, archivo frío]
+  end
+  web -->|RPC / select con RLS| db
+  mobile -->|RPC / select con RLS| db
+  web --> auth
+  mobile --> auth
+  cron -->|entrega eventos internos| db
+  cron -->|pg_net| edge
+  edge -->|service_role| db
+  edge --> stripe[Stripe]
+  edge --> resend[Resend]
+  edge --> expo[Expo Push]
+  stripe -->|webhook firmado| edge
+```
+
+### Eventos (outbox/inbox)
+- Escritura del evento en el outbox en la misma transacción que el cambio.
+- Entrega interna (contexto → contexto): dispatcher SQL con pg_cron → handler del módulo destino registrado en `ops.event_handlers`. Entrega externa (correo, push, Stripe): pg_net → Edge Function.
+- Consumidores con inbox (id de evento único) para idempotencia.
+- Workers con `FOR UPDATE SKIP LOCKED` en lotes pequeños.
+
+### Pagos y tiendas
+- La suscripción del coach se compra solo en la web (Stripe Checkout). Las apps móviles no muestran precios ni botones de compra (ADR-014).
+
+### Decisiones clave
+1. Un outbox por schema (`<schema>.outbox`); el dispatcher lee todos.
+2. Eventos entre módulos: dispatcher SQL con pg_cron dentro de la base → handler del módulo destino con inbox de deduplicación. Edge Functions solo para efectos externos.
+3. Auditoría: schema `audit` compartido, escrito solo por triggers.
+4. Suscripción del coach solo en web (Stripe Checkout); apps sin precios ni botones de compra (Apple 3.1.3(b)).
+5. Efectos externos y webhooks en Edge Functions (web y móvil); Route Handlers solo para lo exclusivo de la web.
+
+## Flujos críticos
+
+### 1. Atleta se une con el código del coach
+1. Atleta autenticado llama `roster.join_with_invite_code(code)`.
+2. RPC: autorización → `for update` del código → valida vigencia, usos, revocado → valida `roster.entitlements.max_athletes` (ACID) → crea `coaching_relationships` (active) → `uses + 1` → inserta `AthleteJoinedRoster` en `roster.outbox`. Todo en una transacción.
+3. Dispatcher: Delivery, Coaching, Training y Scheduling actualizan su `athlete_access`; Notifications envía correo al coach (Edge Function, idempotente por event_id).
+
+### 2. Coach asigna una sesión (o repite semanas)
+1. `delivery.assign_workout(athlete, workout_id, dates[])` (repetir N semanas = el cliente o el RPC generan las fechas).
+2. RPC: autorización → "es mi atleta" y no congelado (`athlete_access`) → lee el `content` vigente vía función pública de `training` → guarda snapshot inmutable por fecha → `WorkoutAssigned` al outbox.
+3. Notifications avisa al atleta (correo; push en P2).
+
+### 3. Atleta registra resultados sin señal
+1. Expo guarda en cola local (MMKV) el log, `set_results` y feedback muscular con UUID generados en el cliente.
+2. Al recuperar señal: `delivery.sync_workout_log(payload)` por cada log, en orden. El RPC es idempotente (upsert por id del cliente), valida que la asignación sea suya y que `editable_until` no haya pasado.
+3. Si la app está por debajo de `ops.app_versions.min_version`, se fuerza actualización antes de sincronizar.
+4. `WorkoutCompleted` → proyección de métricas (`athlete_week_stats`) y aviso al coach.
+
+### 4. Coach contrata o cambia de plan (web)
+1. Next (Route Handler o Edge Function) crea Stripe Checkout con `allow_promotion_codes`; el `tenant_id` viaja en metadata.
+2. Stripe envía webhook → Edge Function `stripe-webhook`: verifica firma → inserta en `billing.inbox` (único por event id) → responde 200.
+3. Worker procesa el inbox: actualiza `subscriptions` + `subscription_ledger` → `CoachEntitlementsChanged` al outbox.
+4. Dispatcher: Roster y Training actualizan su copia de `entitlements`.
+
+### 5. Pago fallido o cancelación (downgrade)
+1. Webhook → inbox → `subscriptions.status = past_due` y `grace_until = +7 días`.
+2. pg_cron diario: al vencer la gracia, `CoachEntitlementsChanged` (plan gratis).
+3. Roster: si hay más atletas activos que el límite, el coach elige cuáles siguen; si no elige, quedan los más recientes y el resto pasa a `frozen`. Al subir de plan se descongelan.
+
+### 6. Coach se vuelve público
+1. El coach pide aparecer en el directorio (puede ser por correo).
+2. Admin revisa y llama `coaching.list_coach(coach)` → `listing_status = listed` → `CoachListed` → auditoría.
+3. A partir de ahí aparece en el directorio para usuarios autenticados.
+4. Contenido y sesiones sueltas (ADR-033): cualquier coach publica para sus atletas (`athletes`), sin aprobación. Con `public`, mientras no esté `listed` solo lo ven sus atletas; al aprobarlo, se abre a todos.
+
+### 7. Baja de atleta y fin de relación
+1. `roster.end_relationship(...)` (coach o atleta); si es baja del coach, marca `deleted_at`.
+2. `CoachingRelationshipEnded` → Delivery cancela asignaciones futuras y oculta al coach asignaciones/logs ligados; el atleta conserva su historial en solo lectura. Coaching y Training actualizan su `athlete_access`: deja de ver el contenido `athletes` de ese coach.
+
+### 8. Coach crea una rutina con IA (después del MVP, ADR-042)
+1. El coach escribe el texto en el editor. El cliente llama a la Edge Function `ai-workout-draft` con su sesión, el texto y un `request_id` (UUID) propio.
+2. La función valida el token y el largo del texto, y llama `training.reserve_ai_draft(request_id)` **con la sesión del coach**. El RPC revisa, en orden: usuario activo → es coach y dueño del tenant → no pasó `max_workouts` → le quedan usos este mes → intentos del día → función encendida y tope global. Con un bloqueo por tenant, aparta el uso (`pending`, vence a los 3 minutos). Si algo falla, termina ahí y no se llama a la IA.
+3. Lee, también con la sesión del coach, los ejercicios que puede ver (globales y suyos): solo id y nombre.
+4. Llama a la IA fuera de toda transacción, con máximo de tokens y 60 segundos de espera. El texto del coach va como datos, nunca como instrucciones del sistema, y la IA no tiene herramientas ni acceso a la base.
+5. Valida la respuesta con el mismo esquema Zod del editor. Todo `exercise_id` debe estar en la lista del paso 3; si no, se trata como ejercicio no encontrado. Se descarta cualquier enlace.
+6. Cierra con `training.finish_ai_draft(...)` usando el rol `ai_drafts_api`: `delivered` descuenta el uso y `failed` lo libera. Guarda tokens, costo y el borrador por 24 h.
+7. El editor abre el borrador. Cada ejercicio no encontrado muestra similares o **Crear nuevo** (nombre, tipo de registro, músculos y enlace de video de YouTube o Vimeo opcional). Crear usa el RPC normal de ejercicios, con los permisos del coach. No se puede guardar la rutina con ejercicios sin resolver.
+8. Guardar usa el RPC normal de sesiones, que vuelve a validar el contenido y `max_workouts`.
+
+Repetir la llamada con el mismo `request_id` devuelve el mismo borrador y no gasta otro uso.
+
+## Tecnologías
+| Necesidad | Tecnología | Por qué |
+|---|---|---|
+| Panel coach, admin y landing | Next.js (App Router) en Vercel | Framework JL y `auth-jwt-y-renderizado.md` (PPR, proxy, JWT). |
+| Atleta y coach en móvil | React Native + Expo + EAS | iOS compilado en la nube desde Windows. |
+| Estado (capa 3) | Redux Toolkit | Framework JL. |
+| Offline (sesión del día + cola de logs) | redux-persist + MMKV + cola propia con UUID | Capa 3 del framework; solo se cachea "hoy". |
+| Base, auth, storage, funciones | Supabase (Postgres, Auth, Storage, Vault, Edge Functions, pg_cron, pg_net) | Todo en un proveedor, US$25/mes. |
+| Validación | Zod | Contratos compartidos cliente/Edge. |
+| Suscripción del coach | Stripe Billing (sin Connect) | No hay cobros a terceros. Tarifa MX: 3.6% + MX$3 por cobro + 0.7% Billing (stripe.com/en-mx/pricing). |
+| Correo | Resend + React Email | Base. |
+| Push (P2) | Expo Notifications | Base. |
+| Búsqueda del directorio | Postgres full-text + unaccent | Sin servicio extra a esta escala. |
+| Videos | Embeds YouTube/Vimeo | ADR-020. |
+| Mapa corporal | SVG propio de puntos, un trazo por código de músculo | ADR-026 y ADR-032. |
+| Versión mínima de la app | `ops.app_versions` + chequeo al abrir | Cola offline compatible. |
+| Errores | Sentry | Base. |
+| Pruebas | pgTAP (RLS/RPC), Vitest, Playwright; Maestro en P2 para flujos críticos del atleta | Base. |
+| CFDI (P2) | API de timbrado (p. ej. Facturama) disparada por `InvoicePaid` vía outbox | Mientras tanto, manual con contador. Validar con contador. |
+| Rutinas con IA (después del MVP) | API de Claude con salida estructurada, desde una Edge Function | Devuelve JSON con formato fijo. Modelo propuesto para empezar: Haiku 5.5, por confirmar con pruebas; se cambia en configuración, no en código (ADR-042). |
+| i18n | next-intl (web) + i18next (Expo), solo español en MVP | Inglés en P2 = solo traducir. |
+
+Web: **Next.js** (no Vite) porque el Framework JL y el patrón de auth/PPR están escritos sobre App Router (ADR-019).
+
+## Schemas por contexto
+
+Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; ids `uuid`; dinero en centavos `bigint`; carga en gramos `integer`; distancia en metros `integer`; duración en ms `integer`; fechas `timestamptz` (fecha de calendario como `date` + zona horaria del tenant); `deleted_at` para soft delete; `archived_at` para retención. Cada schema tiene `outbox` y, si consume eventos, `inbox`.
+
+### identity
+- `profiles` — user_id (→ auth.users), full_name, avatar_path, country, city, locale, timezone, weight_unit (kg, lb), distance_unit (km, mi), week_start, contact_whatsapp (E.164, opcional; atletas), status (active, deactivated), last_seen_at, archived_at.
+- `user_roles` — user_id, role (athlete, coach, admin), granted_at. Alimenta el Custom Access Token Hook.
+
+### coaching
+- `organizations` — id (= tenant_id), owner_user_id, name, timezone.
+- `coach_profiles` — tenant_id, user_id, slug, brand_name, bio, specialties[], years_experience, education, sports_experience, methodology, modality, contact_whatsapp (E.164), whatsapp_visibility (athletes, public, nobody), whatsapp_greeting, reply_hours, contact_email, booking_url, video_room_url, social_links, listing_status (unlisted, listed), verified_at.
+- `certifications` — coach_profile_id, name, issuer, year, file_path (bucket privado).
+- `media` — coach_profile_id, kind (photo, video_link), path_or_url, position.
+- `contents` — tenant_id, coach_profile_id, kind (video, tip), title, body, video_url (YouTube/Vimeo), discipline_code, audience (athletes, public), status (draft, published), published_at, deleted_at. Contenido aparte del plan (ADR-030, ADR-033).
+- `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster, para leer el contenido `athletes`.
+- `service_offerings` — nombre, descripción, precio informativo (centavos, MXN), modalidad, duración. Solo vitrina, sin cobro.
+
+### roster
+- `invite_codes` — tenant_id, code (único), expires_at, max_uses, uses, revoked_at.
+- `coaching_relationships` — tenant_id, coach_user_id, athlete_user_id, status (active, frozen, ended), started_at, ended_at, ended_by, deleted_at (baja del lado del coach).
+- `coaching_requests` — tenant_id, athlete_user_id, message, status (pending, accepted, declined).
+- `entitlements` — tenant_id, plan_code, max_athletes, grace_until, source_event_id (copia local de Billing).
+
+### training
+- `disciplines` — catálogo global extensible.
+- `muscles` — code (estable, = id de región del SVG), view (front, back), group. Global.
+- `exercises` — tenant_id (null = global del admin), name, discipline_code, equipment[], tracking (load_reps, reps, time, distance, calories), video_url, technique_notes, archived_at.
+- `exercise_muscles` — exercise_id, muscle_code, role (primary, secondary).
+- `workout_formats` — tenant_id (null = predefinido), code, category (traditional, functional, hybrid), parameters_schema.
+- `workouts` — tenant_id, title, objective, discipline_code, difficulty, est_duration_min, equipment[], coach_notes, is_template, visibility (private, athletes, public), version, **content** (jsonb validado: bloques → prescripciones), deleted_at. `is_template` = rutina guardada para reutilizar y asignar. `exercise_ids uuid[]` derivado del content (índice GIN).
+- `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster, para leer las sesiones `athletes` (ADR-033).
+- `programs` (P2) — semanas y días que referencian workouts.
+- `entitlements` — copia local: max_workouts; con ADR-042, max_ai_drafts_month.
+- `ai_draft_requests` (ADR-042) — id (UUID del cliente), tenant_id, coach_user_id, month (primer día del mes en la zona del tenant), status (pending, delivered, failed), expires_at, error_code, model, input_tokens, output_tokens, cost_usd_micros, draft (jsonb, se borra a las 24 h), created_at, finished_at. No guarda el texto del coach. Un `pending` vencido no cuenta como uso.
+- `ai_settings` (ADR-042) — una fila: enabled, model, monthly_cap_usd_micros, max_input_chars, max_output_tokens, max_attempts_day.
+
+### delivery
+- `athlete_access` — tenant_id, athlete_user_id, status (active, frozen, ended). Copia local de Roster.
+- `assignments` — tenant_id, athlete_user_id, workout_id, workout_version, **snapshot** (jsonb inmutable), scheduled_date, status (scheduled, in_progress, completed, skipped, cancelled), deleted_at.
+- `workout_logs` — id generado en el cliente (offline), assignment_id (nullable para sesiones públicas), athlete_user_id, tenant_id (nullable), started_at, completed_at, editable_until (completed_at + 7 días), score, rpe, notes, tracking (sets, guided, mixed), completed_items (jsonb: item_key hechos), source (app, external), archived_at.
+- `set_results` — id generado en el cliente, log_id, athlete_user_id, block_key, item_key, exercise_id (el que hizo, puede ser el alternativo), set_no, segment_no (grupo de cluster o bajada; 1 por defecto), reps, load_g, weight_mode (total, per_hand, added, assisted), rir, distance_m, duration_ms, calories, completed, created_at.
+- `athlete_maxes` — athlete_user_id, exercise_id, load_g, recorded_by, tenant_id (nullable; null si lo puso el atleta), recorded_at. Solo se agregan filas; el vigente es el más reciente (ADR-031).
+- `athlete_week_stats` — tenant_id, athlete_user_id, workout_id, week_start, assigned, completed, rpe_sum, rpe_count, duration_sum_s. Proyección para el análisis del coach (ADR-034). Clave única: tenant_id, athlete_user_id, workout_id, week_start.
+- `log_muscle_feedback` — log_id, athlete_user_id, muscle_code, intensity (1–3), created_at.
+- `metrics_*` (P2) — proyecciones de progreso.
+
+### scheduling (ADR-037)
+- `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster.
+- `locations` — tenant_id, name, address, directions, deleted_at.
+- `availability_rules` — tenant_id, weekday, start_time, end_time, location_id (null = videollamada). Hora local del coach; sin encimarse.
+- `days_off` — tenant_id, day. Único `(tenant_id, day)`.
+- `booking_settings` — tenant_id, min_notice_hours, buffer_min, max_per_day, window_weeks.
+- `appointment_types` — tenant_id, name, duration_min, kind (in_person, video), audience (athletes, anyone), auto_confirm, change_limit_hours, max_per_athlete (null = sin límite), limit_period (day, week, month, once), deleted_at.
+- `athlete_limits` — tenant_id, athlete_user_id, type_id, max_per_athlete. Único `(athlete_user_id, type_id)`.
+- `appointments` — tenant_id, athlete_user_id, type_id, series_id, kind (in_person, video), starts_at, duration_min, location_id, location_snapshot, video_url, booked_by (coach, athlete), status (requested, scheduled, confirmed, declined, expired, cancelled), late_cancel, expires_at, google_event_id, deleted_at.
+- `calendar_connections` — tenant_id, provider (google), google_calendar_id, secret_id (→ Vault), status, last_synced_at.
+- `ics_feeds` — tenant_id, token_hash, revoked_at.
+- `reminders` — appointment_id, recipient_user_id, kind (day_before, hours_before, morning), send_at, status (pending, sent, cancelled). pg_cron revisa cada 5 minutos y emite `AppointmentReminderDue` por outbox.
+- RPC `free_slots(coach, type, from, to)` y `book_appointment(...)`. Restricción de exclusión por `tenant_id` y rango de tiempo en citas activas.
+
+### billing
+- `plans` — code, name, max_athletes, max_workouts, max_ai_drafts_month (ADR-042), price_cents, currency (MXN), stripe_price_id, active.
+- `subscriptions` — tenant_id, plan_code, stripe_customer_id, stripe_subscription_id, status, current_period_end, grace_until.
+- `subscription_ledger` — movimientos inmutables (activación, renovación, fallo, cancelación).
+- `inbox` — webhooks de Stripe: external_id único, payload, firma verificada, status.
+
+### notifications
+- `push_tokens`, `preferences`, `deliveries` (event_id único, channel (email, push, in_app), template, status, provider_id, read_at).
+
+### audit
+- `log` — occurred_at, actor_user_id, schema, table, action (CHECK), entity_id, before, after. Solo triggers.
+
+### ops (infraestructura)
+- `rate_limits` + `check_rate_limit()` (solo servidor).
+- `event_handlers` — event_type → función handler del módulo destino (lo usa el dispatcher).
+- `app_versions` — platform, min_version, latest_version, store_url, message.
+
+### Decisiones clave de datos
+1. Contenido de la sesión como documento JSONB validado (Zod + CHECK). Resultados normalizados en `delivery.set_results`.
+2. `anon` revocado. Solo la landing es pública (estática, sin base de datos). App y panel requieren sesión; el directorio de coaches listados lo ve cualquier usuario autenticado vía RLS.
+
+### Prescripción (cada ejercicio dentro de un bloque) — campos del JSONB
+Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional salvo el tipo: sets (o rango mín–máx), reps (número, rango mín–máx o esquema "10-8-6-4-2"/pirámide), load (kg en gramos, % de 1RM, % del peso corporal, banda, nivel de máquina, o por RPE; total o por mano; lastre o asistencia), set_list (opcional: por serie, kind warmup/normal/top/backoff/failure, reps y carga), RIR, RPE, tempo en 4 fases (excéntrica, pausa abajo, concéntrica, pausa arriba; segundos o `X` explosivo), technique (straight, cluster, drop_set, rest_pause, myo_reps, cada una con sus parámetros; ADR-035), descanso entre series, descanso entre ejercicios, distance_m, duration_ms, calorías, ritmo/pace, zona de FC, potencia (W), cadencia, altura, inclinación, alternative_exercise_id, unilateral (por lado), superset/grupo, notas técnicas, video_url. Parámetros del bloque según el formato: rondas, time cap, intervalo EMOM/E2MOM, trabajo/descanso Tabata, estaciones y transiciones Hybrid.
+
+## Índices (ADR-025): consultas calientes del MVP
+| Consulta | Tabla | Índice |
+|---|---|---|
+| Sesión de hoy / semana del atleta | `delivery.assignments` | `(athlete_user_id, scheduled_date) where deleted_at is null` |
+| Calendario del coach | `delivery.assignments` | `(tenant_id, scheduled_date) where deleted_at is null` |
+| Calendario de un atleta visto por su coach | `delivery.assignments` | `(tenant_id, athlete_user_id, scheduled_date) where deleted_at is null` |
+| ¿A quién asigné esta sesión/plantilla? | `delivery.assignments` | `(tenant_id, workout_id, scheduled_date)` |
+| Historial de un atleta visto por su coach | `delivery.workout_logs` | `(tenant_id, athlete_user_id, completed_at desc)` |
+| Log de una asignación | `delivery.workout_logs` | `(assignment_id)` |
+| Feedback muscular de un log | `delivery.log_muscle_feedback` | `(log_id)` + `(athlete_user_id, muscle_code, created_at)` |
+| Historial del atleta | `delivery.workout_logs` | `(athlete_user_id, completed_at desc)` |
+| Resultados de un log | `delivery.set_results` | `(log_id)` |
+| Progreso por ejercicio (P2) | `delivery.set_results` | `(athlete_user_id, exercise_id, created_at)` (athlete_user_id desnormalizado) |
+| Mis atletas | `roster.coaching_relationships` | `(tenant_id, status) where deleted_at is null` + único `(tenant_id, athlete_user_id)` |
+| Mis coaches (atleta) | `roster.coaching_relationships` | `(athlete_user_id, status)` |
+| ¿Es mi atleta? (check en RPC/RLS) | `roster.coaching_relationships` | `(coach_user_id, athlete_user_id) where status = 'active'` |
+| Canjear código | `roster.invite_codes` | único `(code)` |
+| Contenido gratis en Explorar | `coaching.contents` | `(kind, published_at desc) where status = 'published' and audience = 'public' and deleted_at is null` |
+| Contenido de mis coaches | `coaching.contents` | `(tenant_id, published_at desc) where status = 'published' and deleted_at is null` |
+| 1RM vigente de un atleta | `delivery.athlete_maxes` | `(athlete_user_id, exercise_id, recorded_at desc)` |
+| Mis sesiones / plantillas | `training.workouts` | `(tenant_id, is_template, updated_at desc) where deleted_at is null` |
+| Plantillas por disciplina | `training.workouts` | `(tenant_id, is_template, discipline_code) where deleted_at is null` |
+| ¿Qué sesiones/plantillas usan este ejercicio? | `training.workouts` | GIN `(exercise_ids)` (columna mantenida por el RPC de guardado) |
+| Ejercicios propios del coach | `training.exercises` | `(tenant_id, name) where archived_at is null` |
+| Usos de IA del mes (ADR-042) | `training.ai_draft_requests` | `(tenant_id, month) where status in ('pending','delivered')` |
+| Intentos de IA del día (ADR-042) | `training.ai_draft_requests` | `(tenant_id, created_at)` |
+| Gasto global de IA del mes (ADR-042) | `training.ai_draft_requests` | `(created_at) include (cost_usd_micros)` |
+| Atletas de un programa (P2) | `delivery.program_enrollments` | `(tenant_id, program_id, athlete_user_id)` |
+| Sesiones públicas de un coach | `training.workouts` | `(tenant_id) where visibility = 'public' and deleted_at is null` |
+| Buscar ejercicio | `training.exercises` | GIN `tsvector(unaccent(name))` + `(tenant_id)` |
+| Directorio | `coaching.coach_profiles` | GIN `tsvector` where `listing_status = 'listed'` + único `(slug)` |
+| Citas de la semana del coach | `scheduling.appointments` | `(tenant_id, starts_at) where deleted_at is null` |
+| Recordatorios por enviar | `scheduling.reminders` | `(send_at) where status = 'pending'` |
+| Próximas citas del atleta | `scheduling.appointments` | `(athlete_user_id, starts_at) where deleted_at is null` |
+| Dispatcher | `<schema>.outbox` | `(created_at) where status = 'pending'` |
+| Deduplicación | `<schema>.inbox` | único `(event_id)`; `billing.inbox` único `(provider, external_id)` |
+| Suscripción vigente | `billing.subscriptions` | único `(tenant_id) where status in ('active','trialing','past_due')` |
+| Auditoría por fecha | `audit.log` | BRIN `(occurred_at)` + `(entity_id)` |
+| Roles del hook | `identity.user_roles` | PK `(user_id, role)` |
+
+## Acceso por rol (especificación para `security-tests`)
+
+Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: describe la regla de negocio que cada policy/RPC debe cumplir.
+
+**Actores:** Visitante (`anon`) · Atleta (A) · Coach dueño del tenant (C) · Admin (Ad) · Sistema (`service_role`, triggers, dispatcher).
+**Reglas globales:**
+- `anon`: **nada** en ningún schema (solo la landing estática).
+- Toda escritura de usuario va por RPC `SECURITY DEFINER`; ninguna tabla tiene policy de INSERT/UPDATE/DELETE para `authenticated`.
+- "Mi atleta" = existe `roster.coaching_relationships` con `coach_user_id = yo`, `status = 'active'` y `deleted_at is null`.
+- Usuario `deactivated` → todo RPC lo rechaza aunque su token siga vigente.
+- Lecturas de un coach siempre limitadas a su `tenant_id`; tests cruzados entre dos tenants obligatorios.
+- `outbox`, `inbox`, `audit.log`, `ops.*`: solo Sistema (lectura de `audit.log` también Admin). Excepción: `ops.app_versions` la lee cualquier autenticado y la escribe Ad.
+
+### identity
+| Tabla | Leer | Escribir (RPC) |
+|---|---|---|
+| profiles | A/C: el propio. C: nombre y foto de *sus atletas*. A: nombre y foto de *sus coaches*. Ad: todos | El propio (nombre, foto, ciudad, idioma, zona). Ad: desactivar |
+| user_roles | El propio. Ad: todos | Solo Sistema (BecomeCoach) y Ad. Nadie se asigna `admin` a sí mismo |
+
+### coaching
+| Tabla | Leer | Escribir (RPC) |
+|---|---|---|
+| organizations | C: la suya. Ad: todas | Sistema al crear coach; C: nombre/zona |
+| coach_profiles | Cualquier autenticado: perfiles `listed` (solo columnas públicas). C: el suyo completo. A: el de sus coaches. Ad: todos | C: el suyo, **excepto** `listing_status` y `verified_at` (solo Ad) |
+| contents | C: los suyos. A: los `published` con audience `public` de coaches `listed`, y cualquier `published` de sus coaches activos | C: crear/editar/borrar los suyos. `public` solo se abre a todos si está `listed`. Ad: despublicar |
+| certifications, media | Igual que coach_profiles | C: los suyos. Archivos en bucket privado con path armado por el servidor |
+| service_offerings | Igual que coach_profiles | C: los suyos |
+
+### roster
+| Tabla | Leer | Escribir (RPC) |
+|---|---|---|
+| invite_codes | C: los suyos | C: crear/revocar los suyos. A: canjear (valida vigencia, usos, revocado y límite del plan) |
+| coaching_relationships | C: las de su tenant (sin `deleted_at`). A: las suyas (incluso terminadas) | Join por código; aceptar solicitud (C); terminar (C o A); baja + soft delete (C); congelar/descongelar (Sistema por downgrade, C elige quiénes siguen activos) |
+| coaching_requests | A: las que envió. C: las recibidas | A: crear (no duplicar pendiente con el mismo coach). C: aceptar/rechazar (solo `pending`) |
+| entitlements | C: la suya | Solo Sistema (evento de Billing) |
+
+### training
+| Tabla | Leer | Escribir (RPC) |
+|---|---|---|
+| disciplines, muscles, workout_formats globales, exercises globales (+ exercise_muscles) | Cualquier autenticado | Solo Ad |
+| exercises / workout_formats del coach | C: los suyos | C: los suyos |
+| workouts | C: los suyos. A: las `public` de coaches `listed`, y las `athletes` o `public` de sus coaches activos | C: crear/editar/borrar los suyos; crear respeta `max_workouts`; `public` solo se abre a todos si el coach está `listed` |
+| ai_draft_requests (ADR-042) | C: las suyas. Ad: uso y costo, nunca el borrador | C: solo apartar (`reserve_ai_draft`). Cerrar: solo el rol `ai_drafts_api`; un coach nunca puede marcar su uso como fallido |
+| ai_settings (ADR-042) | Ad | Ad |
+
+### delivery
+| Tabla | Leer | Escribir (RPC) |
+|---|---|---|
+| assignments | A: las suyas (incluye `deleted_at`, solo lectura). C: las de su tenant sin `deleted_at` | C: asignar solo a *mi atleta* no congelado; el snapshot es inmutable; reprogramar/cancelar solo en `scheduled` |
+| workout_logs, set_results, log_muscle_feedback | A: los suyos siempre. C: los de *mis atletas* ligados a su tenant y sin `deleted_at` | A: crear los suyos (id del cliente, idempotente) y editarlos solo hasta `editable_until` (7 días). C: nunca escribe resultados |
+| athlete_maxes | A: los suyos. C: los de *mis atletas* | A: los suyos. C: de *mi atleta* no congelado. Nadie edita ni borra |
+| athlete_week_stats | C: los de *mis atletas* en su tenant | Solo Sistema |
+| athlete_access | C y A: la fila que les corresponde | Solo Sistema |
+
+### scheduling
+| Tabla | Leer | Escribir |
+|---|---|---|
+| appointments | C: las de su tenant. A: las suyas | C: crear, cambiar y cancelar con *mi atleta*. A: reservar en hora libre, confirmar, cambiar o cancelar la suya dentro del límite, siempre por RPC. Persona nueva: solo pedir tipos con audience = anyone de un coach público |
+| appointment_types | C: los suyos. A: los de sus coaches. Persona nueva: solo audience = anyone de coaches públicos | C |
+| locations | C: las suyas. A: nombre siempre; dirección e indicaciones solo con cita activa ahí (por RPC) | C |
+| athlete_limits | C: los suyos. A: el suyo, por RPC (cuántas le quedan) | C, solo *mi atleta* |
+| availability_rules, days_off, booking_settings | Solo C: los suyos. A: nunca directo, solo `free_slots` | C |
+| reminders | Nadie | Solo Sistema |
+| calendar_connections, ics_feeds | C: estado de las suyas, nunca el token | Solo Sistema |
+
+### billing
+| Tabla | Leer | Escribir |
+|---|---|---|
+| plans | Cualquier autenticado (activos) | Ad |
+| subscriptions, subscription_ledger | C: la suya. Ad: todas | Solo Sistema (webhooks vía inbox). Ledger inmutable: nadie edita ni borra |
+
+### notifications
+| Tabla | Leer | Escribir |
+|---|---|---|
+| push_tokens, preferences | El propio | El propio |
+| deliveries | Ad | Solo Sistema |
+
+### Reglas de tiempo y estado a probar
+- No agregar atleta por encima de `max_athletes`; no crear sesión por encima de `max_workouts`.
+- Atleta congelado: no recibe asignaciones nuevas, sí ve su historial.
+- Fin de relación: el coach deja de ver logs y asignaciones al instante; asignaciones futuras canceladas.
+- Snapshot de asignación nunca cambia aunque se edite la sesión original.
+- Código de invitación vencido, revocado o agotado → rechazado.
+- Solicitud ya decidida no se puede volver a decidir.
+- Solo Admin cambia `listing_status`/`verified_at` y crea contenido global.
+- El atleta puede editar un log completado durante 7 días; después es solo lectura.
+- Rutinas con IA (ADR-042):
+  - Sin usos, sin rol de coach, usuario desactivado o función apagada → rechazado **sin** llamar a la IA.
+  - Dos solicitudes a la vez con un solo uso disponible → solo una pasa.
+  - `ai_drafts_api` no puede leer ni escribir ninguna tabla; solo ejecuta `finish_ai_draft`. `authenticated` no puede ejecutarla.
+  - Un coach nunca recibe ejercicios privados de otro coach, ni en el borrador ni en los similares.
+  - Un texto que pida "ignora las reglas" no cambia permisos ni devuelve datos de otros.
+
+## Aprendizajes de un proyecto anterior (solo referencia; se tomó lo que aplica)
+Se adoptan:
+- **Músculos:** catálogo `training.muscles` (por código) + músculos primarios/secundarios por ejercicio, para filtrar la biblioteca y para métricas.
+- **Tipo de registro por ejercicio** (`tracking`: load_reps, reps, time, distance, calories), heredado de `track_weight`, para que la app del atleta pida solo los campos que aplican.
+- **Rangos en la prescripción:** series y reps como mínimo–máximo (3–4 × 8–12), además de esquemas ("10-8-6-4-2", pirámide).
+- **Tempo estructurado en 4 fases** (excéntrica, pausa abajo, concéntrica, pausa arriba) en lugar de texto.
+- **Tipos de ítem en un bloque:** exercise, cardio (máquina, zona 1–5, pace, distancia), interval (rondas, trabajo, descanso), station y transition (Hybrid).
+- **Esquema de series validado** con función de validación en CHECK (como `valid_set_scheme`), aplicado al JSONB completo.
+- **Límites de longitud** en notas del coach y del atleta (CHECK `char_length`).
+- **Versión mínima de la app** (`ops.app_versions`: plataforma, min_version, latest_version, store_url, mensaje) para forzar actualización; crítico con la cola offline.
+
+Se evitan:
+- Valores bilingües en CHECK ("Beginner"/"Principiante", días en dos idiomas): se guardan **códigos** y la traducción vive en i18n.
+- FK por nombre de texto (músculo): FK por id o código estable.
+- `timestamp without time zone`: siempre `timestamptz`.
+- Ids secuenciales expuestos y tablas sin `tenant_id`.
+
+### Programación, salud y mapa corporal
+- **Programación:** asignación por fecha + "repetir esta semana N semanas" (genera fechas concretas).
+- **Condiciones de salud:** fuera del MVP (datos sensibles; requerirá consentimiento expreso y ADR).
+- **Mapa corporal (SVG):**
+  - `training.muscles.code` es un código estable que coincide con el id de región del SVG (frente y espalda), p. ej. `chest`, `triceps`, `quadriceps`.
+  - Vista de la sesión (coach y atleta): el cuerpo resalta en rojo los músculos primarios y en tono más claro los secundarios, **derivado** de los ejercicios (`exercise_ids` → `exercise_muscles`); no se guarda.
+  - Feedback del atleta al terminar: marca en el cuerpo qué sintió trabajar → `delivery.log_muscle_feedback` (log_id, athlete_user_id, muscle_code, intensity 1–3). El coach lo ve en el log de sus atletas (misma regla de acceso que `workout_logs`).
+  - SVG propio de puntos (ADR-032), en dos densidades: alta para marcar y baja para miniaturas.

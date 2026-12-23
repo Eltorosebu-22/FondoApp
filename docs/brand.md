@@ -1,0 +1,169 @@
+# Marca: Afondo
+
+Fuente de verdad de nombre, voz, color, tipografía, logo, componentes y movimiento. Precedencia: Framework JL → `CLAUDE.md` y ADR → este documento.
+Decidido por el autor el 2026-12-21. Diseños: https://claude.ai/artifact/XmzFfm44qN72avVcZybW14
+
+## 1. Nombre
+**Afondo.** Ir a fondo es darlo todo; el fondo también es resistencia. Cubre fuerza, carrera e híbrido.
+- En texto: "Afondo", con mayúscula inicial. En el logo: AFONDO, con la A como pirámide.
+- Frase descriptiva: **Software de entrenamiento**.
+- "HYROX" es marca registrada de un tercero: no se usa en nombre, logo, ícono ni anuncios (ver §9).
+
+## 2. Voz: directa
+De tú, breve y clara. El atleta lee cansado y con prisa; el coach necesita precisión.
+
+| Regla | Sí | No |
+|---|---|---|
+| Primero el dato o la acción | "Serie 3 lista. Descansa 2:30." | "¡Excelente trabajo, campeón!" |
+| Verbo concreto en los botones | "Registrar serie 3" | "Continuar" |
+| El error dice qué pasó y qué hacer | "Ese código no existe. Pídele uno nuevo a tu coach." | "Error 404" |
+| Sin culpar | "No hay sesión hoy." | "No has entrenado." |
+| Términos del glosario | "Mis atletas", "sesión", "bloque" | "clientes", "rutina" y "workout" mezclados |
+
+- Sin signos de exclamación en mensajes de uso diario. Sin emojis.
+- "Plan" solo significa la suscripción (`requirements.md` §3.11).
+- La app móvil no menciona precios ni compra (ADR-014).
+- Todo texto vive en i18n (ADR-022).
+
+## 3. Logo
+La pirámide es la A: base sólida y cima en color de acento. También remite al formato de entrenamiento en pirámide.
+
+| Archivo (`coaches-docs/marca/`) | Uso |
+|---|---|
+| `logo-con-frase-fondo-claro` / `-oscuro` | Landing, tiendas, anuncios, correos |
+| `logo-fondo-claro` / `-oscuro` | Dentro de la app y el panel |
+| `icono` | Ícono de la app, favicon, avatar |
+
+SVG con el texto en curvas; PNG de respaldo.
+- Fondo claro: letras tinta, cima azul pista. Fondo azul o tinta: letras blancas, cima amarilla.
+- Espacio libre alrededor: la altura de la cima (1/3 de la altura del logo).
+- Ancho mínimo: 80 px sin frase, 160 px con frase. Más chico: solo el ícono.
+- No: inclinar, cambiar colores, separar la A de FONDO, ponerlo sobre fotos sin fondo sólido.
+- En texto accesible siempre es "Afondo".
+
+## 4. Color
+Contraste calculado con la fórmula de WCAG 2.x. Mínimo AA: 4.5:1 en texto normal, 3:1 en bordes de controles.
+
+### Base
+| Rol | Claro | Oscuro | Contraste claro / oscuro |
+|---|---|---|---|
+| `bg` fondo | #FFFFFF | #0B1126 | |
+| `surface` superficie | #E9EDFB | #18203F | |
+| `text` sobre `bg` | #0E1638 | #F2F4FD | 17.6 / 17.0 |
+| `text-muted` sobre `surface` | #56607F | #A9B3D3 | 5.3 / 7.6 |
+| `primary` sobre `bg` | #1B3FC4 | #93A9FF | 8.2 / 8.3 |
+| `on-primary` sobre `primary` | #FFFFFF | #0B1126 | 8.2 / 8.3 |
+| `now` (toca ahora) con texto #0E1638 | #FFD21F | #FFD21F | 12.1 / 12.1 |
+| `border` sobre `bg` | #7480A5 | #7784B0 | 3.9 / 5.0 |
+
+El amarillo nunca es texto ni borde sobre fondo claro: no alcanza contraste.
+
+### Estados (siempre con icono o texto, nunca solo color)
+| Estado | Claro fondo / texto | Oscuro fondo / texto | Contraste |
+|---|---|---|---|
+| Completado | #DDF3E7 / #0A5C3B | #0F3D2C / #A6E8C8 | 6.9 / 8.6 |
+| Aviso | #FFE8CC / #7A3D00 | #4A2A06 / #FFD3A1 | 7.0 / 9.2 |
+| Error | #F9DDF0 / #8A1460 | #4B1239 / #FFB8E3 | 7.0 / 9.1 |
+| Desactivado | #EEF0F6 / #56607F | #1F2745 / #A9B3D3 | 5.4 / 7.0 |
+
+### Mapa corporal
+**El rojo está reservado para músculos.** Por eso el error es ciruela y ningún botón es rojo.
+
+| Intensidad | Color | Texto encima | Contraste |
+|---|---|---|---|
+| 1 Poco | #F6B0A8 | #0E1638 | 9.8 |
+| 2 Medio | #D13A2C | #FFFFFF | 4.8 |
+| 3 Mucho | #8A140C | #FFFFFF | 9.6 |
+
+El cuerpo es de puntos y siempre va sobre tinta (#0E1638), también en modo claro. Al tocar un músculo, se acerca y sus puntos se encienden y crecen.
+
+| Puntos sobre tinta | Color |
+|---|---|
+| Apagado | #5F6CA8 |
+| Contorno | #C3CCF2 |
+| 1 Poco | #F6B0A8 |
+| 2 Medio | #FF8A7C |
+| 3 Mucho | #FF4A38 |
+
+La tabla de arriba se usa en etiquetas y números. La intensidad siempre se lee también como número, palabra o lista. "Hoy trabajaste" se llena solo, según los ejercicios de la rutina; lo que sintió lo marca el atleta.
+
+## 5. Tipografía: Archivo
+Google Fonts, licencia OFL. Ancha (125 %, peso 850) solo en títulos y logo; normal (100 %) en lo demás.
+
+| Estilo | Tamaño / línea | Peso |
+|---|---|---|
+| Título grande | 40 / 42 | 850 ancha |
+| Título | 28 / 32 | 850 ancha |
+| Subtítulo | 20 / 26 | 700 |
+| Botón | 18 / 24 | 700 |
+| Texto | 16 / 24 | 400 |
+| Etiqueta | 14 / 20 | 600 |
+
+- Mínimo 14 px. Respetar el tamaño de letra del sistema en móvil.
+- Cargas, tiempos y tablas con cifras tabulares.
+- **Expo:** desde SDK 58 acepta fuentes variables, pero Android solo lee el eje de peso, no el de ancho (docs.expo.dev/develop/user-interface/fonts). Usar archivos estáticos: Archivo ancha 850, y normal 400, 600 y 700.
+
+## 6. Forma y componentes
+Espacios en múltiplos de 4. Esquinas redondas: botones, etiquetas y filtros en píldora (999 px); tarjetas 24 a 28 px; campos y miniaturas 16 a 18 px. Solo la barra de abajo lleva sombra.
+
+### Atleta y coach no se confunden
+| | App del atleta | App del coach |
+|---|---|---|
+| Barra de abajo | Blanca, pestaña activa azul | Tinta, pestaña activa amarilla |
+| Pestañas | Hoy, Rutinas, Explorar, Historial | Hoy, Atletas, Rutinas, Ejercicios |
+| Arriba | Logo | Logo y etiqueta "Coach" |
+
+### Fotos
+- La foto acompaña, el entrenamiento manda. Solo llevan foto: la tarjeta de **Hoy**, los **coaches** (Explorar y perfil público), los **videos** y la página de inicio.
+- Rutinas, ejercicios, entrenar y todo el panel de armar y asignar van **sin foto**: ícono del tipo de entrenamiento, nombre y números grandes. Ninguna pantalla depende de que alguien suba una imagen (ADR-041).
+- La foto de Hoy la pone Afondo según el tipo de entrenamiento; el coach no tiene que subirla.
+- En Rutinas, la de hoy va primero, en una tarjeta azul con "Empezar". Las demás van debajo, por fecha.
+- Sobre una foto va un degradado de tinta (90 % abajo) y el texto blanco abajo.
+- La foto del coach aparece solo en Explorar y en su perfil público. En lo demás se usan iniciales; los atletas siempre con iniciales.
+- Mostrar variedad de personas y disciplinas. Las fotos actuales son de Pexels y solo de muestra.
+
+### Íconos
+Propios (`coaches-docs/marca/iconos/`). Salen de la pirámide del logo: formas llenas, esquinas rectas, la misma inclinación y siempre una pieza en color (azul sobre claro o amarillo, amarilla sobre tinta o azul). Las flechas y acciones simples son de línea gruesa, sin puntas redondas.
+
+### Varios coaches
+Las rutinas se ordenan por fecha y cada una dice qué coach la puso; un filtro muestra solo las de un coach. Si dos coaches ponen algo el mismo día, Hoy muestra las dos.
+
+| Componente | Reglas |
+|---|---|
+| Botón | Alto mínimo 48 px (filtros 44 px); 56 px para registrar una serie. Un solo botón principal por pantalla. |
+| Botón de baja | Borde y texto ciruela, con confirmación. |
+| Campo | Etiqueta visible arriba, 52 px de alto, borde de 1 px en `border`. Error debajo, con la palabra "Error". |
+| Avance de la serie | Pirámide que se llena de abajo hacia arriba, un escalón por serie; la última es amarilla. Siempre junto a "Serie 3 de 5". Con más de 8 series, solo el texto. |
+| Etiqueta de estado | "Toca ahora", "Completada", "Sin señal", "Error al enviar". |
+| Fila de lista | Mínimo 60 px: nombre, detalle y estado o acción. |
+| Aviso sin señal | "Sin señal. Tu serie se guardó en el teléfono. Se envía sola al volver la conexión." |
+
+Foco de teclado: contorno de 3 px en `primary`, separado 2 px. Sobre azul, contorno blanco.
+
+## 7. Movimiento
+Curva `cubic-bezier(.2, .8, .2, 1)`.
+
+| Momento | Duración |
+|---|---|
+| Pulsar un botón | 120 ms |
+| Llenar un escalón o cambiar un estado | 200 ms |
+| Cambiar de pantalla o abrir un panel | 280 ms |
+
+- El movimiento nunca retrasa el registro de una serie.
+- Con movimiento reducido activado: cambio inmediato, sin animación.
+
+## 8. Revisión antes de aprobar una pantalla
+- [ ] Contraste AA en claro y oscuro.
+- [ ] Ningún rojo fuera del mapa corporal.
+- [ ] Ningún estado comunicado solo con color.
+- [ ] Zonas táctiles de 48 px o más (filtros 44 px).
+- [ ] Funciona con texto grande y con movimiento reducido.
+- [ ] Un solo botón principal.
+
+## 9. Pendientes y contradicciones reportadas
+1. **Registro del nombre:** solo se hizo una búsqueda web. Falta revisar Afondo en el IMPI, las tiendas y el dominio antes de publicar.
+2. **Bloques:** en la interfaz van en español (Calentamiento, Fuerza, Bloque principal, Vuelta a la calma). El MVP es solo en español y el inglés llega en P2 (ADR-022).
+3. **Híbrido:** decidido por el autor. Es una disciplina más; la app cubre todo tipo de entrenamiento, y las pantallas y anuncios deben mostrar variedad (fuerza, carrera, movilidad, funcional).
+4. **Cuerpo de puntos:** medir su rendimiento en Android de gama baja (ADR-032).
+5. **1RM:** confirmar que lo capturan atleta y coach, y el redondeo a 2.5 kg (ADR-031).
+6. **"Rutina" y "sesión":** en pantalla se dice "rutina"; en los docs y el código sigue siendo sesión (`workout`).
