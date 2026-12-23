@@ -132,5 +132,18 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 | `start_assignment()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | Cualquier día |
 | Todas las tablas; funciones internas, handlers y contrato de `training` | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
 
+## Delivery, resultados y 1RM (migración 7)
+**Confirmada por luis, 2026-12-23.** Registro de `mine` hecho con coach_a. Actores: `mine` = ese atleta, activo o congelado · `ex` = sin ningún coach, porque la relación terminó · `coach_a` = mientras sea su atleta · `coach_new` = otro coach actual de ese atleta · `other` = cualquier otra persona, también coaches y atletas ajenos.
+
+| Recurso | Acción | anon | other | ex | mine | coach_a | coach_new | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|---|
+| `delivery.workout_logs`, `set_results` | leer | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | coach_a: solo lo de la relación actual; si termina deja de verlo y no regresa |
+| `save_workout_log()`: guardar | ejecutar | ❌ | ❌ | cond: | ✅ | ❌ | ❌ | ❌ | Solo su asignación; una vez por asignación; `cond:` solo lo que hizo antes de terminar; queda solo para él. 100 por hora |
+| `save_workout_log()`: editar | ejecutar | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | 7 días; exige la última versión |
+| `delete_workout_log()` | ejecutar | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | 7 días |
+| `list_athlete_maxes()` | ejecutar | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | Quién lo puso solo lo ven el atleta y ese mismo coach |
+| `record_max()` | ejecutar | ❌ | ❌ | ❌ | ✅ | cond: | cond: | ❌ | `cond:` atleta activo y ejercicio suyo o de Afondo |
+| Todas las tablas, `athlete_maxes` directo, funciones internas | leer o escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
+
 ## Endpoints
 Ninguno todavía.

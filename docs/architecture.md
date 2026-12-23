@@ -188,8 +188,8 @@ flowchart TB
 3. Notifications avisa al atleta (correo; push en P2).
 
 ### 3. Atleta registra resultados sin señal
-1. Expo guarda en cola local (MMKV) el log, `set_results` y feedback muscular con UUID generados en el cliente.
-2. Al recuperar señal: `delivery.sync_workout_log(payload)` por cada log, en orden. El RPC es idempotente (upsert por id del cliente), valida que la asignación sea suya y que `editable_until` no haya pasado.
+1. Expo guarda en cola local (MMKV) el log, sus series y el mapa corporal, con un UUID generado en el cliente.
+2. Al recuperar señal: `delivery.save_workout_log(registro, versión)` por cada log, en orden. El RPC es idempotente (upsert por id del cliente), valida que la asignación sea suya; al editar, que `editable_until` no haya pasado. Si la asignación ya no existe, lo guarda solo para el atleta (ADR-049).
 3. Si la app está por debajo de `ops.app_versions.min_version`, se fuerza actualización antes de sincronizar.
 4. `WorkoutCompleted` → proyección de métricas (`athlete_week_stats`) y aviso al coach.
 
@@ -297,11 +297,10 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `assignments` — id (lo genera la app), tenant_id, athlete_user_id, workout_id, workout_version, snapshot_id, previous_snapshot_ids (máx. 10), is_custom, title, discipline_code, est_duration_min, scheduled_date, status (scheduled, in_progress, completed, cancelled), started_at, completed_at.
 - `snapshots` — tenant_id, **data** (jsonb inmutable: rutina + ejercicios + formatos), data_hash. Asignaciones iguales comparten copia (ADR-048).
 - `coaches`, `outbox`, `inbox`.
-- `workout_logs` — id generado en el cliente (offline), assignment_id (nullable para sesiones públicas), athlete_user_id, tenant_id (nullable), started_at, completed_at, editable_until (completed_at + 7 días), score, rpe, notes, tracking (sets, guided, mixed), completed_items (jsonb: item_key hechos), source (app, external), archived_at.
-- `set_results` — id generado en el cliente, log_id, athlete_user_id, block_key, item_key, exercise_id (el que hizo, puede ser el alternativo), set_no, segment_no (grupo de cluster o bajada; 1 por defecto), reps, load_g, weight_mode (total, per_hand, added, assisted), rir, distance_m, duration_ms, calories, completed, created_at.
-- `athlete_maxes` — athlete_user_id, exercise_id, load_g, recorded_by, tenant_id (nullable; null si lo puso el atleta), recorded_at. Solo se agregan filas; el vigente es el más reciente (ADR-031).
+- `workout_logs` — id (lo genera la app), athlete_user_id, tenant_id (null si se sincronizó cuando la asignación ya no existía), assignment_id (null al terminar la relación), shared (el coach la ve), title, discipline_code, started_at, completed_at, editable_until (completed_at + 7 días), duration_s, tracking (sets, guided, mixed), rpe, notes, items_total, items (solo lo hecho), scores (marcas por bloque), felt (mapa corporal por zona, 1–3), region_sets (series por zona), version, payload_hash (ADR-049).
+- `set_results` — clave: log_id, item_key, set_no, segment_no (grupo de cluster o bajada; 1 por defecto). athlete_user_id, exercise_id (el que hizo, puede ser el alternativo), completed_at, reps, load_g, weight_mode (total, per_hand, added, assisted), load_level (banda o máquina), rir, distance_m, duration_ms, calories.
+- `athlete_maxes` — id (lo genera la app), athlete_user_id, exercise_id, base_exercise_id (el de Afondo del que salió), exercise_name, load_g, tenant_id (null si lo puso el atleta), recorded_by, recorded_at. Solo se agregan filas; el vigente es el más reciente (ADR-031). Se lee por `list_athlete_maxes()`.
 - `athlete_week_stats` — tenant_id, athlete_user_id, workout_id, week_start, assigned, completed, rpe_sum, rpe_count, duration_sum_s. Proyección para el análisis del coach (ADR-034). Clave única: tenant_id, athlete_user_id, workout_id, week_start.
-- `log_muscle_feedback` — log_id, athlete_user_id, muscle_code, intensity (1–3), created_at.
 - `metrics_*` (P2) — proyecciones de progreso.
 
 ### scheduling (ADR-037)
@@ -349,12 +348,11 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Calendario del coach | `delivery.assignments` | `(tenant_id, scheduled_date) where status <> 'cancelled'` |
 | Calendario de un atleta visto por su coach | `delivery.assignments` | `(tenant_id, athlete_user_id, scheduled_date) where status <> 'cancelled'` |
 | ¿A quién asigné esta sesión/plantilla? | `delivery.assignments` | `(tenant_id, workout_id, scheduled_date)` |
-| Historial de un atleta visto por su coach | `delivery.workout_logs` | `(tenant_id, athlete_user_id, completed_at desc)` |
+| Historial de un atleta visto por su coach | `delivery.workout_logs` | `(tenant_id, athlete_user_id, completed_at desc) where shared` |
 | Log de una asignación | `delivery.workout_logs` | `(assignment_id)` |
-| Feedback muscular de un log | `delivery.log_muscle_feedback` | `(log_id)` + `(athlete_user_id, muscle_code, created_at)` |
 | Historial del atleta | `delivery.workout_logs` | `(athlete_user_id, completed_at desc)` |
 | Resultados de un log | `delivery.set_results` | `(log_id)` |
-| Progreso por ejercicio (P2) | `delivery.set_results` | `(athlete_user_id, exercise_id, created_at)` (athlete_user_id desnormalizado) |
+| Progreso por ejercicio | `delivery.set_results` | `(athlete_user_id, exercise_id, completed_at desc)` (athlete_user_id desnormalizado) |
 | Mis atletas | `roster.coaching_relationships` | `(tenant_id, status) where deleted_at is null` + único `(tenant_id, athlete_user_id)` |
 | Mis coaches (atleta) | `roster.coaching_relationships` | `(athlete_user_id, status)` |
 | ¿Es mi atleta? (check en RPC/RLS) | `roster.coaching_relationships` | `(coach_user_id, athlete_user_id) where status = 'active'` |
@@ -436,8 +434,8 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | Tabla | Leer | Escribir (RPC) |
 |---|---|---|
 | assignments, snapshots | A: las suyas, solo si está activo. C: las de *mis atletas* en su tenant. Las canceladas, nadie | C: asignar y ajustar solo a *mi atleta* activo; mover, quitar o ajustar solo en `scheduled`. A: empezar la suya |
-| workout_logs, set_results, log_muscle_feedback | A: los suyos siempre. C: los de *mis atletas* ligados a su tenant y sin `deleted_at` | A: crear los suyos (id del cliente, idempotente) y editarlos solo hasta `editable_until` (7 días). C: nunca escribe resultados |
-| athlete_maxes | A: los suyos. C: los de *mis atletas* | A: los suyos. C: de *mi atleta* no congelado. Nadie edita ni borra |
+| workout_logs, set_results | A: los suyos siempre. C: los de *mis atletas* hechos con él en la relación actual (`shared`) | A: guardar los suyos (reenviar no duplica), editarlos y borrarlos hasta `editable_until` (7 días). C: nunca |
+| athlete_maxes | A: los suyos. C: todos los de *mis atletas*, sin decir qué otro coach los puso | A: los suyos, si tiene coach. C: de *mi atleta* activo. Nadie edita ni borra |
 | athlete_week_stats | C: los de *mis atletas* en su tenant | Solo Sistema |
 | athlete_access | C y A: la fila que les corresponde | Solo Sistema |
 
@@ -472,7 +470,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 - Código de invitación vencido, revocado o agotado → rechazado.
 - Solicitud ya decidida no se puede volver a decidir.
 - Solo Admin cambia `listing_status`/`verified_at` y crea contenido global.
-- El atleta puede editar un log completado durante 7 días; después es solo lectura.
+- El atleta puede editar o borrar un registro durante 7 días; después es solo lectura.
 - Rutinas con IA (ADR-042):
   - Sin usos, sin rol de coach, usuario desactivado o función apagada → rechazado **sin** llamar a la IA.
   - Dos solicitudes a la vez con un solo uso disponible → solo una pasa.
@@ -503,5 +501,5 @@ Se evitan:
 - **Mapa corporal (SVG):**
   - `training.body_regions.code` es un código estable que coincide con el id de región del SVG (frente y espalda), p. ej. `chest`, `triceps`, `quadriceps`. Cada músculo de `training.muscles` pertenece a una región (ADR-046).
   - Vista de la sesión (coach y atleta): el cuerpo resalta en rojo los músculos primarios y en tono más claro los secundarios, **derivado** de los ejercicios (`exercise_ids` → `exercise_muscles`); no se guarda.
-  - Feedback del atleta al terminar: marca en el cuerpo qué sintió trabajar → `delivery.log_muscle_feedback` (log_id, athlete_user_id, muscle_code, intensity 1–3). El coach lo ve en el log de sus atletas (misma regla de acceso que `workout_logs`).
+  - Feedback del atleta al terminar: marca en el cuerpo qué sintió trabajar → `delivery.workout_logs.felt` (zona e intensidad 1–3). El coach lo ve en el log de sus atletas (misma regla de acceso que `workout_logs`).
   - SVG propio de puntos (ADR-032), en dos densidades: alta para marcar y baja para miniaturas.

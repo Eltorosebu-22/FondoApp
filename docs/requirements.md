@@ -66,7 +66,7 @@ Cobros de coach a atleta dentro de la plataforma (marketplace), chat, nutrición
 3. Un atleta puede tener varios coaches. Su historial es suyo: lo conserva aunque la relación termine.
 4. El coach puede dar de baja a un atleta: la relación termina y se borran las rutinas puestas, para los dos. El atleta conserva solo lo que anotó; el coach deja de verlo. Si regresa, el calendario empieza de cero (ADR-048).
 5. Una sesión asignada no cambia aunque el coach edite la original (snapshot).
-6. El atleta puede editar un log completado durante **7 días**; después es solo lectura.
+6. El atleta puede editar o borrar un registro durante **7 días**; después es solo lectura. Una rutina a medias cuenta como hecha y muestra el avance. Un coach solo ve lo hecho con él en la relación actual; los 1RM viajan con el atleta. Sin coach, el atleta solo ve lo suyo y no anota nada nuevo (ADR-049).
 7. Límites del plan: atletas activos y sesiones creadas por el coach (los logs del atleta no cuentan).
 8. Downgrade: 7 días de gracia; luego el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (solo ve lo que anotó; todas sus rutinas quedan en pausa, también las hechas, y no recibe nuevas). Se reactivan al subir de plan.
 9. Retención: inactivo = 12 meses sin entrar. Aviso al mes 11; al mes 12 se archiva el detalle y queda el resumen (restaurable); anonimización a los 36 meses. Coaches de pago no se archivan.

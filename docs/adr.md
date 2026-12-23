@@ -356,3 +356,19 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   10. Un atleta congelado queda en pausa: no ve ninguna rutina, ni las que ya hizo, porque podría repetirlas; solo ve lo que anotó. Todo reaparece si el coach sube de plan. Evita pagar un mes, asignar un año y volver a Gratis. El coach puede quitarle rutinas, pero no asignar ni ajustar.
   11. A los 30 días se borra lo quitado y las copias que nadie usa.
 - **Consecuencias:** en la parte 2, los registros del atleta guardan su propio título y nombres de ejercicio, y no dependen de que la asignación exista; también deben aceptar lo que se hizo sin señal antes de terminar la relación. La app debe avisar antes de terminar una relación, porque no se puede deshacer. "No la hizo" no se guarda: se deduce de la fecha. "Hoy" tiene un día de margen en el servidor por las zonas horarias; la fecha exacta la cuida la app.
+
+## ADR-049 Resultados: registros del atleta y 1RM que viaja con él
+- **Estado:** Aceptado por luis, 2026-12-23. Precisa ADR-012, ADR-031 y ADR-048; reemplaza de ADR-026 la tabla `log_muscle_feedback`.
+- **Contexto:** faltaba definir qué cuenta como hecha, qué ve un coach nuevo o uno que recupera a un atleta, y cómo pasa el 1RM entre coaches si cada uno crea sus propios ejercicios.
+- **Decisión:**
+  1. El registro es del atleta y no depende de la asignación: guarda título, ejercicios hechos, series, marcas, esfuerzo, nota y mapa corporal. No guarda lo que pidió el coach ni sus videos o notas.
+  2. Una rutina a medias cuenta como hecha y muestra el avance ("3 de 5 ejercicios").
+  3. Editar y borrar: 7 días desde que la hizo. Editar no alarga el plazo. Al borrar, la rutina vuelve a quedar pendiente.
+  4. Un coach solo ve lo hecho con él en la relación actual (`shared`). Al terminar deja de verlo y no regresa, aunque el atleta vuelva.
+  5. El 1RM es del atleta: lo ven todos sus coaches actuales, con nombre, kilos y fecha, también los anteriores. Un coach no se entera de quién puso los de otro.
+  6. Cada 1RM se liga a un ejercicio. Si el nuevo coach tiene uno del mismo ejercicio de Afondo (`base_exercise_id`) o con el mismo nombre, la app propone usarlo y el atleta o el coach confirma. Nunca pasa solo.
+  7. Un 1RM nuevo se propone al terminar, con la fórmula de Epley (kilos × (1 + reps / 30)), en series de 1 a 10 reps con peso total, redondeado hacia abajo a 2.5 kg. Se guarda solo si el atleta acepta. El cálculo lo hace la app, para que funcione sin señal.
+  8. Sin señal: se envía el registro completo en `delivery.save_workout_log()`. Reenviar no duplica. Si mientras tanto el coach la quitó o congeló al atleta, entra igual. Si la relación terminó, se guarda solo para el atleta.
+  9. Sin coach, el atleta solo ve: conserva todo, pero no anota resultados ni 1RM nuevos. La app se lo dice: "Podrás anotar cuando entrenes con un coach". Sí entra lo que hizo sin señal antes de terminar, y puede corregir o borrar lo de sus últimos 7 días. Un congelado sí tiene coach.
+  10. El mapa corporal se marca por zona (15) y vive en el registro (`felt`), sin tabla aparte.
+- **Consecuencias:** las rutinas gratis de la vitrina dicen "Se guarda en tu historial"; al construirlas hay que decidir si alguien sin coach puede registrarlas. No hay forma de restaurar para un coach el historial de un atleta que regresa. Compartir historial con un coach nuevo, si se pide, será una decisión del atleta en otro ADR. El análisis del coach (`athlete_week_stats`, ADR-034) va en la siguiente migración y se alimenta de `WorkoutCompleted`, `WorkoutLogEdited` y `WorkoutLogDeleted`. Dos teléfonos que registran la misma rutina: entra el primero.
