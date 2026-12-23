@@ -339,3 +339,20 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   6. El id de la rutina lo genera la app, para que un reintento no cree dos.
   7. Quien puede ver una rutina recibe sus ejercicios por `training.get_workout()`, aunque sean propios del coach. La biblioteca del coach sigue cerrada.
 - **Consecuencias:** topes técnicos por rutina: 20 bloques, 40 elementos por bloque y 100 KB. Contando las borradas, 10 veces el límite del plan, y 2000 como máximo en los planes "ilimitados". No se emite `WorkoutUpdated`: ningún módulo lo necesita. Falta que el admin pueda despublicar una rutina suelta; por ahora puede sacar al coach del directorio.
+
+## ADR-048 Asignaciones: copias compartidas, ajustes y calendario
+- **Estado:** Aceptado por luis, 2026-12-23. Precisa ADR-010 y ADR-027, y reemplaza ADR-016.
+- **Contexto:** faltaba definir cuántas rutinas caben por día, si lo asignado se puede cambiar y qué pasa cuando el atleta no la hace ese día. Guardar una copia completa por fecha repetía los mismos datos muchas veces.
+- **Decisión:**
+  1. Plantilla y asignación son cosas distintas: cambiar o borrar la plantilla nunca toca lo asignado.
+  2. Lo asignado se puede cambiar completo (pesos, ejercicios, orden, secciones, título, notas) hasta que el atleta la empieza. La plantilla no se toca.
+  3. La copia (`delivery.snapshots`) nunca se modifica. Ajustar crea otra copia y la asignación apunta a ella. Asignaciones iguales comparten la misma copia.
+  4. Si el atleta empezó sin señal con la copia anterior a un ajuste, vale la que él vio. Se recuerdan hasta 10 copias anteriores por asignación.
+  5. Hasta 3 rutinas por día, por atleta y por coach. Se asigna desde hoy y hasta un año.
+  6. El atleta puede hacerla otro día; queda la fecha real y el calendario no se mueve. Lo que ya pasó no se mueve ni se quita, para no alterar el cumplimiento.
+  7. Los cambios del calendario se envían juntos en `delivery.apply_calendar_changes()`, hasta 500: se aplican todos o ninguno. Repetir semana copia lo asignado, con sus ajustes.
+  8. Al terminar la relación se borran todas las rutinas puestas a ese atleta, para los dos, y no se restauran si regresa. Pedido por luis: evita rotar atletas en el plan Gratis y guardar datos de quien ya se fue.
+  9. El atleta conserva lo que anotó (rutina, fecha, ejercicio, series, reps y kilos), sin la rutina, videos ni notas del coach. Son datos suyos. El coach ya no los ve.
+  10. Un atleta congelado queda en pausa: no ve ninguna rutina, ni las que ya hizo, porque podría repetirlas; solo ve lo que anotó. Todo reaparece si el coach sube de plan. Evita pagar un mes, asignar un año y volver a Gratis. El coach puede quitarle rutinas, pero no asignar ni ajustar.
+  11. A los 30 días se borra lo quitado y las copias que nadie usa.
+- **Consecuencias:** en la parte 2, los registros del atleta guardan su propio título y nombres de ejercicio, y no dependen de que la asignación exista; también deben aceptar lo que se hizo sin señal antes de terminar la relación. La app debe avisar antes de terminar una relación, porque no se puede deshacer. "No la hizo" no se guarda: se deduce de la fecha. "Hoy" tiene un día de margen en el servidor por las zonas horarias; la fecha exacta la cuida la app.

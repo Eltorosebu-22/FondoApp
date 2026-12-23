@@ -105,10 +105,10 @@ Backoffice **no** es contexto: es UI que llama RPCs de administración de cada c
 
 ### Reglas de negocio que salieron del Event Storming
 - Training Delivery = un solo contexto (asignación + ejecución + logs).
-- Downgrade: 7 días de gracia; el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (ve historial, no recibe asignaciones). Se reactivan al subir de plan.
+- Downgrade: 7 días de gracia; el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (solo ve lo que anotó; todas sus rutinas quedan en pausa). Se reactivan al subir de plan.
 - "Plan" = solo suscripción a la plataforma. Atletas del coach = "Mis atletas" (`roster`).
 - Futuro (fuera del MVP): la sincronización con relojes será para atletas **Premium** (el atleta pagaría a la plataforma por el costo de almacenamiento). Requiere ADR cuando se haga.
-- Baja de atleta por el coach: termina la relación y soft delete (`deleted_at`) de asignaciones/logs para la vista del coach; el atleta conserva su historial (solo lectura). Restaurable si regresa.
+- Fin de relación: se borran las asignaciones de ese atleta, para los dos. Conserva solo lo que anotó. No se restauran (ADR-048).
 - Retención: inactivo = 12 meses sin login. Aviso al mes 11; al mes 12 se archiva el detalle (logs por serie) comprimido en Storage y queda el resumen; restaurable si vuelve; anonimización a los 36 meses. Coaches de pago nunca se archivan.
 - Outbox/inbox: eventos `done` se purgan a los 90 días; `failed` y `dead` se conservan hasta revisión.
 
@@ -183,8 +183,8 @@ flowchart TB
 3. Dispatcher: Delivery, Coaching, Training y Scheduling actualizan su `athlete_access`; Notifications envía correo al coach (Edge Function, idempotente por event_id).
 
 ### 2. Coach asigna una sesión (o repite semanas)
-1. `delivery.assign_workout(athlete, workout_id, dates[])` (repetir N semanas = el cliente o el RPC generan las fechas).
-2. RPC: autorización → "es mi atleta" y no congelado (`athlete_access`) → lee el `content` vigente vía función pública de `training` → guarda snapshot inmutable por fecha → `WorkoutAssigned` al outbox.
+1. `delivery.apply_calendar_changes(changes[])`: agregar, copiar, mover y quitar, todo junto. La app genera las fechas de "repetir N semanas".
+2. RPC: autorización → bloquea a los atletas en orden → "es mi atleta" activo → `training.workout_snapshot()` → guarda la copia una sola vez → máximo 3 por día → un evento por atleta al outbox.
 3. Notifications avisa al atleta (correo; push en P2).
 
 ### 3. Atleta registra resultados sin señal
@@ -212,7 +212,7 @@ flowchart TB
 
 ### 7. Baja de atleta y fin de relación
 1. `roster.end_relationship(...)` (coach o atleta); si es baja del coach, marca `deleted_at`.
-2. `CoachingRelationshipEnded` → Delivery cancela asignaciones futuras y oculta al coach asignaciones/logs ligados; el atleta conserva su historial en solo lectura. Coaching y Training actualizan su `athlete_access`: deja de ver el contenido `athletes` de ese coach.
+2. `CoachingRelationshipEnded` → Delivery borra las asignaciones de ese atleta y oculta al coach sus registros; el atleta conserva lo que anotó (ADR-048). Coaching y Training actualizan su `athlete_access`: deja de ver el contenido `athletes` de ese coach.
 
 ### 8. Coach crea una rutina con IA (después del MVP, ADR-042)
 1. El coach escribe el texto en el editor. El cliente llama a la Edge Function `ai-workout-draft` con su sesión, el texto y un `request_id` (UUID) propio.
@@ -294,7 +294,9 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 
 ### delivery
 - `athlete_access` — tenant_id, athlete_user_id, status (active, frozen, ended). Copia local de Roster.
-- `assignments` — tenant_id, athlete_user_id, workout_id, workout_version, **snapshot** (jsonb inmutable), scheduled_date, status (scheduled, in_progress, completed, skipped, cancelled), deleted_at.
+- `assignments` — id (lo genera la app), tenant_id, athlete_user_id, workout_id, workout_version, snapshot_id, previous_snapshot_ids (máx. 10), is_custom, title, discipline_code, est_duration_min, scheduled_date, status (scheduled, in_progress, completed, cancelled), started_at, completed_at.
+- `snapshots` — tenant_id, **data** (jsonb inmutable: rutina + ejercicios + formatos), data_hash. Asignaciones iguales comparten copia (ADR-048).
+- `coaches`, `outbox`, `inbox`.
 - `workout_logs` — id generado en el cliente (offline), assignment_id (nullable para sesiones públicas), athlete_user_id, tenant_id (nullable), started_at, completed_at, editable_until (completed_at + 7 días), score, rpe, notes, tracking (sets, guided, mixed), completed_items (jsonb: item_key hechos), source (app, external), archived_at.
 - `set_results` — id generado en el cliente, log_id, athlete_user_id, block_key, item_key, exercise_id (el que hizo, puede ser el alternativo), set_no, segment_no (grupo de cluster o bajada; 1 por defecto), reps, load_g, weight_mode (total, per_hand, added, assisted), rir, distance_m, duration_ms, calories, completed, created_at.
 - `athlete_maxes` — athlete_user_id, exercise_id, load_g, recorded_by, tenant_id (nullable; null si lo puso el atleta), recorded_at. Solo se agregan filas; el vigente es el más reciente (ADR-031).
@@ -343,9 +345,9 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 ## Índices (ADR-025): consultas calientes del MVP
 | Consulta | Tabla | Índice |
 |---|---|---|
-| Sesión de hoy / semana del atleta | `delivery.assignments` | `(athlete_user_id, scheduled_date) where deleted_at is null` |
-| Calendario del coach | `delivery.assignments` | `(tenant_id, scheduled_date) where deleted_at is null` |
-| Calendario de un atleta visto por su coach | `delivery.assignments` | `(tenant_id, athlete_user_id, scheduled_date) where deleted_at is null` |
+| Sesión de hoy / semana del atleta | `delivery.assignments` | `(athlete_user_id, scheduled_date) where status <> 'cancelled'` |
+| Calendario del coach | `delivery.assignments` | `(tenant_id, scheduled_date) where status <> 'cancelled'` |
+| Calendario de un atleta visto por su coach | `delivery.assignments` | `(tenant_id, athlete_user_id, scheduled_date) where status <> 'cancelled'` |
 | ¿A quién asigné esta sesión/plantilla? | `delivery.assignments` | `(tenant_id, workout_id, scheduled_date)` |
 | Historial de un atleta visto por su coach | `delivery.workout_logs` | `(tenant_id, athlete_user_id, completed_at desc)` |
 | Log de una asignación | `delivery.workout_logs` | `(assignment_id)` |
@@ -433,7 +435,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 ### delivery
 | Tabla | Leer | Escribir (RPC) |
 |---|---|---|
-| assignments | A: las suyas (incluye `deleted_at`, solo lectura). C: las de su tenant sin `deleted_at` | C: asignar solo a *mi atleta* no congelado; el snapshot es inmutable; reprogramar/cancelar solo en `scheduled` |
+| assignments, snapshots | A: las suyas, solo si está activo. C: las de *mis atletas* en su tenant. Las canceladas, nadie | C: asignar y ajustar solo a *mi atleta* activo; mover, quitar o ajustar solo en `scheduled`. A: empezar la suya |
 | workout_logs, set_results, log_muscle_feedback | A: los suyos siempre. C: los de *mis atletas* ligados a su tenant y sin `deleted_at` | A: crear los suyos (id del cliente, idempotente) y editarlos solo hasta `editable_until` (7 días). C: nunca escribe resultados |
 | athlete_maxes | A: los suyos. C: los de *mis atletas* | A: los suyos. C: de *mi atleta* no congelado. Nadie edita ni borra |
 | athlete_week_stats | C: los de *mis atletas* en su tenant | Solo Sistema |
@@ -464,8 +466,8 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 
 ### Reglas de tiempo y estado a probar
 - No agregar atleta por encima de `max_athletes`; no crear sesión por encima de `max_workouts`.
-- Atleta congelado: no recibe asignaciones nuevas, sí ve su historial.
-- Fin de relación: el coach deja de ver logs y asignaciones al instante; asignaciones futuras canceladas.
+- Atleta congelado: no recibe, no ve y no empieza rutinas, ni las que ya hizo. Sí ve lo que anotó.
+- Fin de relación: las asignaciones se borran para los dos y el coach deja de ver los registros, en segundos (llega por evento).
 - Snapshot de asignación nunca cambia aunque se edite la sesión original.
 - Código de invitación vencido, revocado o agotado → rechazado.
 - Solicitud ya decidida no se puede volver a decidir.

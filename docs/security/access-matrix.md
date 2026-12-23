@@ -117,5 +117,20 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Delivery, asignaciones (migración 6)
+**Confirmada por luis, 2026-12-23.** Asignación de coach_a a `mine`. Actores: `mine` = ese atleta activo · `frozen` = congelado · `ex` = cuando la relación terminó (se borran sus asignaciones) · `other` = cualquier otra persona, también otros atletas de coach_a. El usuario desactivado no puede ejecutar ningún RPC.
+
+| Recurso | Acción | anon | other | ex | frozen | mine | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `delivery.assignments` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | El congelado no ve ninguna, ni las hechas. Las quitadas no las ve nadie |
+| `delivery.snapshots` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | El atleta, solo la copia vigente de lo que puede ver |
+| `delivery.athlete_access` | leer | ❌ | ❌ | 🔸 | 🔸 | 🔸 | ✅ | ❌ | ❌ | |
+| `delivery.coaches` | leer | ❌ | ❌ | ❌ | ❌ | ❌ | 🔸 | 🔸 | ❌ | |
+| `apply_calendar_changes()`: asignar, copiar, mover | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Atleta activo; máximo 3 por día; no toca lo empezado ni lo pasado |
+| `apply_calendar_changes()`: quitar | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | También con atleta congelado; no toca lo empezado ni lo pasado |
+| `adjust_assignment()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Atleta activo; antes de empezarla; exige la última copia |
+| `start_assignment()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | Cualquier día |
+| Todas las tablas; funciones internas, handlers y contrato de `training` | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
+
 ## Endpoints
 Ninguno todavía.

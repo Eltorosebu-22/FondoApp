@@ -33,7 +33,7 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Mapa corporal: la sesión muestra en rojo los músculos que trabaja; el atleta marca en el cuerpo lo que sintió y el coach lo ve.
 - Suscripción del coach por escalones (solo web) con plan gratis, pago anual y códigos promocionales.
 - Downgrade con 7 días de gracia y congelamiento de atletas excedentes.
-- Baja de atleta por el coach (soft delete del lado del coach; el atleta conserva su historial).
+- Baja de atleta por el coach: se borran las rutinas puestas; el atleta conserva lo que anotó (ADR-048).
 - Admin: aprobar/quitar coaches del directorio, verificar, gestionar planes, ejercicios globales, desactivar usuarios, versión mínima de la app.
 - Contacto por WhatsApp entre coach y atleta, con control de quién ve el número (ADR-036).
 - Configuración de la cuenta: datos, contacto, avisos, preferencias, seguridad y conexiones. Centro de avisos en el panel.
@@ -64,11 +64,11 @@ Cobros de coach a atleta dentro de la plataforma (marketplace), chat, nutrición
 1. Los coaches **solo le pagan a la plataforma**. No hay cobros de coach a atleta. El atleta no paga nada en el MVP.
 2. Cualquiera puede registrarse como coach y usar las herramientas en privado. Para aparecer en el directorio y publicar contenido para todos (sesiones públicas, videos y consejos), el admin debe aprobarlo (la solicitud puede llegar por correo).
 3. Un atleta puede tener varios coaches. Su historial es suyo: lo conserva aunque la relación termine.
-4. El coach puede dar de baja a un atleta: la relación termina y asignaciones/logs dejan de verse para el coach; el atleta los ve en solo lectura. Si regresa, se restaura.
+4. El coach puede dar de baja a un atleta: la relación termina y se borran las rutinas puestas, para los dos. El atleta conserva solo lo que anotó; el coach deja de verlo. Si regresa, el calendario empieza de cero (ADR-048).
 5. Una sesión asignada no cambia aunque el coach edite la original (snapshot).
 6. El atleta puede editar un log completado durante **7 días**; después es solo lectura.
 7. Límites del plan: atletas activos y sesiones creadas por el coach (los logs del atleta no cuentan).
-8. Downgrade: 7 días de gracia; luego el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (ve su historial, no recibe asignaciones). Se reactivan al subir de plan.
+8. Downgrade: 7 días de gracia; luego el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (solo ve lo que anotó; todas sus rutinas quedan en pausa, también las hechas, y no recibe nuevas). Se reactivan al subir de plan.
 9. Retención: inactivo = 12 meses sin entrar. Aviso al mes 11; al mes 12 se archiva el detalle y queda el resumen (restaurable); anonimización a los 36 meses. Coaches de pago no se archivan.
 10. La suscripción se compra solo en la web; las apps no muestran precios ni botones de compra.
 11. "Plan" significa solo la suscripción a la plataforma. Los atletas de un coach son "Mis atletas" (`roster`).
