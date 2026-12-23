@@ -1,6 +1,6 @@
 # Matriz de acceso
 
-**Estado: confirmada por luis, 2026-12-23.** Cubre la migración 1 (`identity`, `ops`, `audit`). Base: "Acceso por rol" de `docs/architecture.md`.
+**Estado: confirmada por luis, 2026-12-23.** Cubre la migración 1 (`identity`, `ops`, `audit`). La sección "Coaching" (migración 2) también está confirmada, misma fecha. Base: "Acceso por rol" de `docs/architecture.md`.
 
 ## Actores
 | Actor | Descripción | Claims de prueba |
@@ -34,6 +34,26 @@ La base no confía en `roles` ni en `tenant_id` del token: consulta sus tablas. 
 | `ops.check_rate_limit()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo servidor |
 | `audit.log` | leer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Schema no expuesto en la API |
 | `audit.log` | escribir | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo triggers |
+
+## Coaching (migración 2)
+Actores extra: `mine` = atleta activo de coach_a · `frozen` = atleta congelado de coach_a · `other` = usuario sin relación. `coach_b` cuenta como `other` frente a coach_a. El usuario desactivado no puede ejecutar ningún RPC.
+
+| Recurso de coach_a | Acción | anon | other | frozen | mine | coach_a | coach_b | admin (2FA) | Condiciones |
+|---|---|---|---|---|---|---|---|---|---|
+| `coaching.organizations` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | |
+| `coaching.coach_profiles` | leer, sin listar | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | |
+| `coaching.coach_profiles` | leer, listado | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Todas sus columnas son públicas |
+| `coaching.coach_contacts` | leer directo | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | |
+| `get_coach_contact()`: WhatsApp, correo, agenda | `athletes` | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | El dueño y el admin leen la tabla |
+| `get_coach_contact()`: WhatsApp, correo, agenda | `public` | ❌ | cond: | cond: | ✅ | cond: | cond: | cond: | `cond:` solo si está listado |
+| `get_coach_contact()`: WhatsApp, correo, agenda | `nobody` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | |
+| `get_coach_contact()`: videollamada | siempre | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | 100 consultas por hora |
+| `coaching.athlete_access` | leer | ❌ | ❌ | 🔸 | 🔸 | ✅ | ❌ | ❌ | |
+| Todas las tablas | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+| `coaching.outbox`, `coaching.inbox` | todo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo Sistema |
+| `update_my_organization()`, `update_my_coach_profile()`, `update_my_contact()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Cada coach solo edita lo suyo |
+| `list_coach()`, `unlist_coach()`, `verify_coach()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Listar exige perfil completo y coach activo |
+| `ops.dispatch_events()`, `ops.purge_old_rows()`, handlers | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo Sistema |
 
 ## Endpoints
 Ninguno todavía.

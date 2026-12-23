@@ -291,3 +291,13 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   2. La API expone los schemas de los módulos. `ops` y `audit` no se exponen; la versión mínima de la app se lee y se cambia con funciones en `public`.
   3. `identity` tendrá una copia local de la relación coach–atleta, alimentada por eventos de `roster`.
 - **Consecuencias:** el coach tiene su `tenant_id` en cuanto renueva el token. `outbox` e `inbox` viven en schemas expuestos: van con RLS sin policies, sin grants y con prueba obligatoria. Los gyms con varios coaches podrán compartir `tenant_id`.
+
+## ADR-044 Contacto del coach aparte, baja del directorio y reglas del dispatcher
+- **Estado:** Aceptado por luis, 2026-12-23 (puntos 1 a 3). El punto 4 es detalle técnico de ADR-004.
+- **Contexto:** `coach_profiles` mezclaba datos públicos con privados, y RLS protege filas, no columnas. ADR-036 solo definía quién ve el WhatsApp. Tampoco estaba dicho qué pasa en el directorio al desactivar a un coach.
+- **Decisión:**
+  1. Los datos de contacto viven en `coaching.coach_contacts`. Los demás los reciben por `coaching.get_coach_contact`, con límite de 100 consultas por hora y usuario.
+  2. Correo y enlace de agenda siguen el mismo ajuste que el WhatsApp (`contact_visibility`; reemplaza a `whatsapp_visibility`). El enlace de videollamada lo ven solo los atletas activos del coach. `public` se abre a todos solo si el coach está `listed`.
+  3. Al desactivar a un coach, `coaching` lo quita del directorio. Si regresa, el admin lo vuelve a aprobar.
+  4. El dispatcher corre cada 10 segundos. Un evento que falla se reintenta a 1, 4, 9 y 16 minutos de creado; al quinto fallo queda `dead`. Un evento sin handler se queda en `pending`.
+- **Consecuencias:** un error en el directorio no expone teléfonos. El perfil del coach aparece unos segundos después de `become_coach`, y la app debe mostrar esa espera.

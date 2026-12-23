@@ -261,7 +261,8 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 
 ### coaching
 - `organizations` — id (= tenant_id), owner_user_id, name, timezone.
-- `coach_profiles` — tenant_id, user_id, slug, brand_name, bio, specialties[], years_experience, education, sports_experience, methodology, modality, contact_whatsapp (E.164), whatsapp_visibility (athletes, public, nobody), whatsapp_greeting, reply_hours, contact_email, booking_url, video_room_url, social_links, listing_status (unlisted, listed), verified_at.
+- `coach_profiles` — tenant_id, user_id, slug, brand_name, bio, specialties[], years_experience, education, sports_experience, methodology, modality, social_links, listing_status (unlisted, listed), verified_at. Todo es público si está `listed`.
+- `coach_contacts` (ADR-044) — tenant_id, contact_visibility (athletes, public, nobody), contact_whatsapp (E.164), whatsapp_greeting, reply_hours, contact_email, booking_url, video_room_url. Otros usuarios solo por `get_coach_contact`.
 - `certifications` — coach_profile_id, name, issuer, year, file_path (bucket privado).
 - `media` — coach_profile_id, kind (photo, video_link), path_or_url, position.
 - `contents` — tenant_id, coach_profile_id, kind (video, tip), title, body, video_url (YouTube/Vimeo), discipline_code, audience (athletes, public), status (draft, published), published_at, deleted_at. Contenido aparte del plan (ADR-030, ADR-033).
@@ -365,6 +366,8 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Atletas de un programa (P2) | `delivery.program_enrollments` | `(tenant_id, program_id, athlete_user_id)` |
 | Sesiones públicas de un coach | `training.workouts` | `(tenant_id) where visibility = 'public' and deleted_at is null` |
 | Buscar ejercicio | `training.exercises` | GIN `tsvector(unaccent(name))` + `(tenant_id)` |
+| Mis coaches (RLS de perfiles y contenido) | `coaching.athlete_access` | `(athlete_user_id, tenant_id) where status = 'active'` |
+| Coaches listados por nombre | `coaching.coach_profiles` | `(brand_name) where listing_status = 'listed'` |
 | Directorio | `coaching.coach_profiles` | GIN `tsvector` where `listing_status = 'listed'` + único `(slug)` |
 | Citas de la semana del coach | `scheduling.appointments` | `(tenant_id, starts_at) where deleted_at is null` |
 | Recordatorios por enviar | `scheduling.reminders` | `(send_at) where status = 'pending'` |
@@ -397,6 +400,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 ### coaching
 | Tabla | Leer | Escribir (RPC) |
 |---|---|---|
+| coach_contacts (ADR-044) | C: el suyo. Ad: todos. Los demás, por RPC: WhatsApp, correo y agenda según `contact_visibility`; videollamada solo sus atletas activos | C: el suyo |
 | organizations | C: la suya. Ad: todas | Sistema al crear coach; C: nombre/zona |
 | coach_profiles | Cualquier autenticado: perfiles `listed` (solo columnas públicas). C: el suyo completo. A: el de sus coaches. Ad: todos | C: el suyo, **excepto** `listing_status` y `verified_at` (solo Ad) |
 | contents | C: los suyos. A: los `published` con audience `public` de coaches `listed`, y cualquier `published` de sus coaches activos | C: crear/editar/borrar los suyos. `public` solo se abre a todos si está `listed`. Ad: despublicar |
