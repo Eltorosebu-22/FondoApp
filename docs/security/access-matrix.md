@@ -1,6 +1,6 @@
 # Matriz de acceso
 
-**Estado: confirmada por luis, 2026-12-23.** Cubre la migración 1 (`identity`, `ops`, `audit`). La sección "Coaching" (migración 2) también está confirmada, misma fecha. Base: "Acceso por rol" de `docs/architecture.md`.
+**Estado: confirmada por luis, 2026-12-23.** Cubre la migración 1 (`identity`, `ops`, `audit`). La sección "Coaching" (migración 2) también está confirmada, misma fecha. La sección "Roster" (migración 3) también está confirmada, misma fecha. Base: "Acceso por rol" de `docs/architecture.md`.
 
 ## Actores
 | Actor | Descripción | Claims de prueba |
@@ -54,6 +54,29 @@ Actores extra: `mine` = atleta activo de coach_a · `frozen` = atleta congelado 
 | `update_my_organization()`, `update_my_coach_profile()`, `update_my_contact()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Cada coach solo edita lo suyo |
 | `list_coach()`, `unlist_coach()`, `verify_coach()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Listar exige perfil completo y coach activo |
 | `ops.dispatch_events()`, `ops.purge_old_rows()`, handlers | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo Sistema |
+
+## Roster (migración 3)
+Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya relación con coach_a terminó · `other` = usuario sin relación. El usuario desactivado no puede ejecutar ningún RPC.
+
+| Recurso de coach_a | Acción | anon | other | ex | mine | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|---|
+| `roster.coaches`, `roster.entitlements` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | |
+| `roster.invite_codes` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | |
+| `roster.coaching_relationships` | leer | ❌ | ❌ | 🔸 | 🔸 | cond: | ❌ | ❌ | `cond:` no ve a quien dio de baja; sí a quien se fue |
+| `roster.coaching_requests` | leer | ❌ | 🔸 | 🔸 | 🔸 | ✅ | ❌ | ❌ | |
+| Todas las tablas | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+| `roster.outbox`, `roster.inbox`, funciones internas y handlers | todo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo Sistema |
+| `create_invite_code()`, `revoke_invite_code()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Máximo 50 sin usar; vence en 7 días |
+| `join_with_invite_code()` | ejecutar | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Un uso; respeta el límite del plan; 10 intentos por hora |
+| `send_coaching_request()` | ejecutar | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | Solo a coach del directorio; una abierta; 10 al día |
+| `accept_coaching_request()`, `decline_coaching_request()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Solo `pending`; aceptar respeta el límite |
+| `end_relationship()` | ejecutar | ❌ | ❌ | ❌ | 🔸 | ✅ | ❌ | ❌ | No termina dos veces |
+| `identity.list_my_athletes()` | nombre, foto, WhatsApp | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Solo activos y congelados |
+| `identity.list_my_coaches()` | nombre, foto | ❌ | ❌ | ❌ | 🔸 | 🔸 | 🔸 | 🔸 | Solo sus propios coaches |
+| `identity.list_my_requesters()` | nombre, foto | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Solo solicitudes abiertas |
+| `identity.athlete_access`, `identity.request_access`, `identity.inbox` | leer directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | |
+
+"Ejecutar ❌" en funciones de coach significa sobre los datos de coach_a: coach_b las usa solo con lo suyo.
 
 ## Endpoints
 Ninguno todavía.

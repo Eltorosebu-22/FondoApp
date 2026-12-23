@@ -180,7 +180,7 @@ flowchart TB
 
 ### 1. Atleta se une con el código del coach
 1. Atleta autenticado llama `roster.join_with_invite_code(code)`.
-2. RPC: autorización → `for update` del código → valida vigencia, usos, revocado → valida `roster.entitlements.max_athletes` (ACID) → crea `coaching_relationships` (active) → `uses + 1` → inserta `AthleteJoinedRoster` en `roster.outbox`. Todo en una transacción.
+2. RPC: autorización → `for update` del código → valida vigencia, usado, revocado → valida `roster.entitlements.max_athletes` (ACID) → crea `coaching_relationships` (active) → marca el código como usado → inserta `AthleteJoinedRoster` en `roster.outbox`. Todo en una transacción.
 3. Dispatcher: Delivery, Coaching, Training y Scheduling actualizan su `athlete_access`; Notifications envía correo al coach (Edge Function, idempotente por event_id).
 
 ### 2. Coach asigna una sesión (o repite semanas)
@@ -259,6 +259,8 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `profiles` — user_id (→ auth.users), full_name, avatar_path, country, city, locale, timezone, weight_unit (kg, lb), distance_unit (km, mi), week_start, contact_whatsapp (E.164, opcional; atletas), status (active, deactivated), last_seen_at, archived_at.
 - `user_roles` — user_id, role (athlete, coach, admin), tenant_id (solo coach; lo genera identity, ADR-043), granted_at. Alimenta el Custom Access Token Hook.
 
+- `athlete_access`, `request_access` (ADR-043, ADR-045) — copias locales de la relación y de las solicitudes abiertas. Solo se leen por `list_my_athletes`, `list_my_coaches` y `list_my_requesters`.
+
 ### coaching
 - `organizations` — id (= tenant_id), owner_user_id, name, timezone.
 - `coach_profiles` — tenant_id, user_id, slug, brand_name, bio, specialties[], years_experience, education, sports_experience, methodology, modality, social_links, listing_status (unlisted, listed), verified_at. Todo es público si está `listed`.
@@ -270,8 +272,9 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `service_offerings` — nombre, descripción, precio informativo (centavos, MXN), modalidad, duración. Solo vitrina, sin cobro.
 
 ### roster
-- `invite_codes` — tenant_id, code (único), expires_at, max_uses, uses, revoked_at.
-- `coaching_relationships` — tenant_id, coach_user_id, athlete_user_id, status (active, frozen, ended), started_at, ended_at, ended_by, deleted_at (baja del lado del coach).
+- `coaches` (ADR-045) — tenant_id, coach_user_id, is_listed. Copia local de Identity y Coaching.
+- `invite_codes` — tenant_id, code (único), label, expires_at (7 días), used_at, used_by, revoked_at. Uno por atleta, de un solo uso (ADR-045).
+- `coaching_relationships` — tenant_id, coach_user_id, athlete_user_id, status (active, frozen, ended), started_at, ended_at, ended_by, deleted_at (baja del lado del coach), version (viaja en los eventos).
 - `coaching_requests` — tenant_id, athlete_user_id, message, status (pending, accepted, declined).
 - `entitlements` — tenant_id, plan_code, max_athletes, grace_until, source_event_id (copia local de Billing).
 
@@ -352,6 +355,9 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Mis atletas | `roster.coaching_relationships` | `(tenant_id, status) where deleted_at is null` + único `(tenant_id, athlete_user_id)` |
 | Mis coaches (atleta) | `roster.coaching_relationships` | `(athlete_user_id, status)` |
 | ¿Es mi atleta? (check en RPC/RLS) | `roster.coaching_relationships` | `(coach_user_id, athlete_user_id) where status = 'active'` |
+| Mis atletas y mis coaches con nombre | `identity.athlete_access` | `(coach_user_id)` y `(athlete_user_id)`, ambos `where status in ('active','frozen')` |
+| Solicitudes recibidas | `roster.coaching_requests` | `(tenant_id, status, created_at desc)` + único `(tenant_id, athlete_user_id) where status = 'pending'` |
+| Mis códigos | `roster.invite_codes` | `(tenant_id, created_at desc)` |
 | Canjear código | `roster.invite_codes` | único `(code)` |
 | Contenido gratis en Explorar | `coaching.contents` | `(kind, published_at desc) where status = 'published' and audience = 'public' and deleted_at is null` |
 | Contenido de mis coaches | `coaching.contents` | `(tenant_id, published_at desc) where status = 'published' and deleted_at is null` |

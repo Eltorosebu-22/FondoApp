@@ -301,3 +301,15 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   3. Al desactivar a un coach, `coaching` lo quita del directorio. Si regresa, el admin lo vuelve a aprobar.
   4. El dispatcher corre cada 10 segundos. Un evento que falla se reintenta a 1, 4, 9 y 16 minutos de creado; al quinto fallo queda `dead`. Un evento sin handler se queda en `pending`.
 - **Consecuencias:** un error en el directorio no expone teléfonos. El perfil del coach aparece unos segundos después de `become_coach`, y la app debe mostrar esa espera.
+
+## ADR-045 Invitaciones, solicitudes y relación coach-atleta
+- **Estado:** Aceptado por luis, 2026-12-23.
+- **Contexto:** los documentos no definían cómo vence un código, qué pasa tras un rechazo, el límite antes de que exista `billing`, ni qué ocurre con las relaciones de una cuenta desactivada.
+- **Decisión:**
+  1. Un código por atleta, de un solo uso, que vence a los 7 días y se puede cancelar. Así el coach controla a quién invita. Reemplaza los códigos con varios usos.
+  2. Quien encuentra a un coach en el directorio puede mandarle una solicitud, y escribirle por WhatsApp si el coach lo muestra. Solo una solicitud abierta por coach. Tras un rechazo puede pedir de nuevo de inmediato, con máximo 10 solicitudes al día por persona. A un coach fuera del directorio solo se entra con código.
+  3. Todo coach empieza en Gratis con 3 atletas (se mantiene ADR-021) hasta que `billing` cambie sus límites.
+  4. Un coach puede ser su propio atleta y ocupa un lugar.
+  5. Al desactivar una cuenta terminan sus relaciones, se cancelan sus códigos y se cierran sus solicitudes. Si regresa, se conecta de nuevo.
+  6. El coach ve nombre, foto y WhatsApp de sus atletas activos y congelados; de quien le manda una solicitud, solo nombre y foto mientras esté abierta.
+- **Consecuencias:** un código equivocado devuelve `invalid_code` en vez de un error, para que los intentos cuenten (máximo 10 por hora). Los eventos de la relación llevan `version`, para que uno viejo que llega tarde no devuelva accesos ya quitados.
