@@ -282,3 +282,12 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
 - **Pendiente:** hacer esa prueba y confirmar el modelo; mencionar en el aviso de privacidad que el texto del coach se envía a un proveedor de IA.
 - **Consecuencias:** nuevo costo variable por uso y nuevo proveedor externo. `CoachEntitlementsChanged` lleva también el límite de IA. El texto del coach no se guarda; el borrador se conserva 24 h por si se pierde la conexión.
 - **Fuentes:** supabase.com/docs/guides/database/postgres/roles · supabase.com/docs/guides/troubleshooting/custom-role-inherits-privileges-that-were-not-explicitly-granted-ddaa1c · platform.claude.com/docs/en/build-with-claude/structured-outputs · platform.claude.com/docs/en/manage-claude/api-and-data-retention
+
+## ADR-043 Origen del tenant, schemas expuestos y copia de la relación en identity
+- **Estado:** Aceptado por luis, 2026-12-23.
+- **Contexto:** el token lleva `tenant_id` (ADR-008), pero la organización vive en `coaching` y el hook en `identity`. Tampoco estaba definido cómo llaman las apps a los schemas propios, ni cómo ve un coach el nombre y la foto de sus atletas sin que `identity` lea `roster`.
+- **Decisión:**
+  1. `identity` genera el `tenant_id` al dar el rol de coach, lo guarda en `identity.user_roles` y lo envía en `CoachRoleGranted`. `coaching` crea la organización con ese mismo id.
+  2. La API expone los schemas de los módulos. `ops` y `audit` no se exponen; la versión mínima de la app se lee y se cambia con funciones en `public`.
+  3. `identity` tendrá una copia local de la relación coach–atleta, alimentada por eventos de `roster`.
+- **Consecuencias:** el coach tiene su `tenant_id` en cuanto renueva el token. `outbox` e `inbox` viven en schemas expuestos: van con RLS sin policies, sin grants y con prueba obligatoria. Los gyms con varios coaches podrán compartir `tenant_id`.

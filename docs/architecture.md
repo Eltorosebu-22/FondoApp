@@ -257,7 +257,7 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 
 ### identity
 - `profiles` — user_id (→ auth.users), full_name, avatar_path, country, city, locale, timezone, weight_unit (kg, lb), distance_unit (km, mi), week_start, contact_whatsapp (E.164, opcional; atletas), status (active, deactivated), last_seen_at, archived_at.
-- `user_roles` — user_id, role (athlete, coach, admin), granted_at. Alimenta el Custom Access Token Hook.
+- `user_roles` — user_id, role (athlete, coach, admin), tenant_id (solo coach; lo genera identity, ADR-043), granted_at. Alimenta el Custom Access Token Hook.
 
 ### coaching
 - `organizations` — id (= tenant_id), owner_user_id, name, timezone.
