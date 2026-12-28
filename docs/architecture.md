@@ -306,16 +306,18 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 ### scheduling (ADR-037)
 - `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster.
 - `locations` — tenant_id, name, address, directions, deleted_at.
-- `availability_rules` — tenant_id, weekday, start_time, end_time, location_id (null = videollamada). Hora local del coach; sin encimarse.
+- `coaches` — tenant_id, coach_user_id, has_plan. Su fila se bloquea en toda escritura de la agenda.
+- `availability_rules` — tenant_id, weekday (1 = lunes), start_min, end_min (minutos, hora local del coach), location_id (null = videollamada). Sin encimarse; se guarda la semana completa.
 - `days_off` — tenant_id, day. Único `(tenant_id, day)`.
 - `booking_settings` — tenant_id, min_notice_hours, buffer_min, max_per_day, window_weeks.
 - `appointment_types` — tenant_id, name, duration_min, kind (in_person, video), audience (athletes, anyone), auto_confirm, change_limit_hours, max_per_athlete (null = sin límite), limit_period (day, week, month, once), deleted_at.
 - `athlete_limits` — tenant_id, athlete_user_id, type_id, max_per_athlete. Único `(athlete_user_id, type_id)`.
-- `appointments` — tenant_id, athlete_user_id, type_id, series_id, kind (in_person, video), starts_at, duration_min, location_id, location_snapshot, video_url, booked_by (coach, athlete), status (requested, scheduled, confirmed, declined, expired, cancelled), late_cancel, expires_at, google_event_id, deleted_at.
+- `appointments` — tenant_id, athlete_user_id, type_id, series_id, title, kind (in_person, video), starts_at, ends_at, location_id, location_name, booked_by (coach, athlete), as_guest, status (requested, scheduled, confirmed, declined, expired, cancelled), expires_at, cancelled_by, late_cancel (ADR-054).
+- `busy_blocks` — tenant_id, starts_at, ends_at. Ocupado en Google, solo horas.
 - `calendar_connections` — tenant_id, provider (google), google_calendar_id, secret_id (→ Vault), status, last_synced_at.
 - `ics_feeds` — tenant_id, token_hash, revoked_at.
-- `reminders` — appointment_id, recipient_user_id, kind (day_before, hours_before, morning), send_at, status (pending, sent, cancelled). pg_cron revisa cada 5 minutos y emite `AppointmentReminderDue` por outbox.
-- RPC `free_slots(coach, type, from, to)` y `book_appointment(...)`. Restricción de exclusión por `tenant_id` y rango de tiempo en citas activas.
+- Recordatorios: los calcula `notifications` a partir de las citas próximas (ADR-054).
+- RPC `free_slots(type, from, to)`, `book_appointment(...)`, `change_appointment(...)`, `create_appointment(...)`. Restricción de exclusión por `tenant_id` y rango de tiempo en citas activas.
 
 ### billing
 - `plans` — code, name, position, max_athletes, max_workouts (null = sin límite), max_ai_drafts_month (ADR-042), price_month_cents, price_year_cents, currency (MXN), is_active. `none` = sin plan, no se vende.
@@ -384,9 +386,9 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Mis coaches (RLS de perfiles y contenido) | `coaching.athlete_access` | `(athlete_user_id, tenant_id) where status = 'active'` |
 | Coaches listados por nombre | `coaching.coach_profiles` | `(brand_name) where listing_status = 'listed'` |
 | Directorio | `coaching.coach_profiles` | GIN `tsvector` where `listing_status = 'listed'` + único `(slug)` |
-| Citas de la semana del coach | `scheduling.appointments` | `(tenant_id, starts_at) where deleted_at is null` |
-| Recordatorios por enviar | `scheduling.reminders` | `(send_at) where status = 'pending'` |
-| Próximas citas del atleta | `scheduling.appointments` | `(athlete_user_id, starts_at) where deleted_at is null` |
+| Citas de la semana del coach | `scheduling.appointments` | `(tenant_id, starts_at)` |
+| Solicitudes por vencer | `scheduling.appointments` | `(expires_at) where status = 'requested'` |
+| Próximas citas del atleta | `scheduling.appointments` | `(athlete_user_id, starts_at)` |
 | Dispatcher | `<schema>.outbox` | `(created_at) where status = 'pending'` |
 | Deduplicación | `<schema>.inbox` | único `(event_id)`; `billing.inbox` único `(provider, external_id)` |
 | Suscripción vigente | `billing.subscriptions` | único `(tenant_id) where status in ('trialing','active','past_due')` sin rechazo ni contracargo |
@@ -457,7 +459,6 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | locations | C: las suyas. A: nombre siempre; dirección e indicaciones solo con cita activa ahí (por RPC) | C |
 | athlete_limits | C: los suyos. A: el suyo, por RPC (cuántas le quedan) | C, solo *mi atleta* |
 | availability_rules, days_off, booking_settings | Solo C: los suyos. A: nunca directo, solo `free_slots` | C |
-| reminders | Nadie | Solo Sistema |
 | calendar_connections, ics_feeds | C: estado de las suyas, nunca el token | Solo Sistema |
 
 ### billing

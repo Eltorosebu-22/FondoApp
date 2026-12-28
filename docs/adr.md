@@ -436,3 +436,16 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   8. Límites: 300 videos y consejos y 20 certificaciones por coach. Lo borrado se recupera durante 30 días.
   9. Fuera por ahora: servicios con precio y galería de fotos.
 - **Consecuencias:** un coach podría atender gente fuera de su límite con rutinas públicas, pero no ve sus resultados ni puede darles una fecha. Riesgo aceptado: el admin elige qué coaches aparecen. Una rutina gratis hecha sin señal no entra si al sincronizar ya no está disponible. La app borra el archivo de una certificación antes que su registro; al revés, el archivo queda huérfano. Vender programas de Afondo (por ejemplo, abdomen en 5 semanas) queda para después del MVP y en otro ADR.
+
+## ADR-054 Citas: qué pasa al terminar o congelar, cancelar tarde y gente nueva
+- **Estado:** Aceptado por luis, 2026-12-28. Precisa ADR-037, ADR-038 y ADR-039.
+- **Contexto:** faltaba decidir qué pasa con las citas ya puestas cuando cambia la relación o el plan, qué puede hacer el atleta fuera de plazo, y cómo evitar que un coach atienda por citas a gente que no cuenta en su plan.
+- **Decisión:**
+  1. Al terminar la relación se cancelan sus citas futuras. Si el atleta queda congelado o el coach sin plan, las citas puestas siguen en pie, pero no se agendan ni se mueven; los dos pueden cancelar.
+  2. Fuera del plazo del coach, el atleta puede cancelar pero no cambiar. La cancelación se marca como tardía y cuenta en su límite.
+  3. Una persona que no es atleta del coach puede tener una sola cita con ese coach, en un tipo abierto a gente nueva, si el coach aparece en Explorar (aprobado y con plan). Si no aparece, solo sus atletas activos ven sus tipos y horas libres y piden cita. Si se rechaza, vence o se cancela a tiempo, puede pedir otra.
+  4. El coach puede agendar fuera de sus horarios y repetir hasta 26 semanas, pero no encimar dos citas. Si una semana de la serie choca, no se guarda ninguna.
+  5. Si el coach mueve una cita, el atleta tiene que confirmarla otra vez. El atleta no mueve las que el coach agendó sin tipo; se lo pide.
+  6. Quien reserva sin ser atleta deja ver su nombre y foto a ese coach. Con una cita aceptada ve la dirección o el enlace, hasta que termina.
+  7. Google Calendar entra en este módulo, en su propia migración. Los recordatorios de ADR-038 se construyen con `notifications`, que es quien los envía. Se calculan al revisar las citas próximas, sin tabla de recordatorios por enviar.
+- **Consecuencias:** toda escritura en la agenda bloquea la fila del coach en `scheduling.coaches`; las reservas de un mismo coach se forman una tras otra. El coach conserva la lista de citas con quien ya se fue. No se registra si alguien faltó.

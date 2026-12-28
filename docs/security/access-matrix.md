@@ -214,5 +214,23 @@ Confirmada por luis, 2026-12-28. Actores: `other` = cualquiera con sesión, sin 
 | Archivo de certificación | leer | ❌ | ❌ | ❌ | ✅ | 🔸 | ✅ | |
 | Todas las tablas nuevas y funciones internas | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
 
+## Citas (migración 13)
+Confirmada por luis, 2026-12-28. Actores: `new` = sin relación con `coach_a` · `athlete` = atleta activo de `coach_a` · `frozen` = congelado, o su coach sin plan · `coach_a` = el dueño · `coach_b` = otro coach. El admin no ve citas de otros. `coach_b` y `admin`, si reservan con `coach_a`, valen como `new` en su propia cita.
+
+| Recurso | Acción | anon | new | athlete | frozen | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|---|
+| `appointments` | leer | ❌ | 🔸 | 🔸 | 🔸 | ✅ | 🔸 | ❌ | Cada quien las suyas |
+| `appointment_types` | leer | ❌ | cond: | ✅ | ❌ | ✅ | cond: | cond: | `cond:` abiertos a gente nueva, de un coach que aparece en Explorar |
+| `locations`, `availability_rules`, `days_off`, `booking_settings`, `athlete_limits`, `busy_blocks` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | 🔸 | ❌ | |
+| `free_slots()`, `bookings_left()`, `book_appointment()` | ejecutar | ❌ | cond: | ✅ | ❌ | ❌ | cond: | cond: | Solo horas libres y dentro del límite. Persona nueva: una cita por coach, en tipos abiertos |
+| `change_appointment()` | ejecutar | ❌ | cond: | cond: | ❌ | ❌ | ❌ | ❌ | La suya, dentro del plazo del coach |
+| `confirm_appointment()` | ejecutar | ❌ | 🔸 | 🔸 | 🔸 | ❌ | ❌ | ❌ | La suya, antes de que empiece |
+| `cancel_appointment()` | ejecutar | ❌ | 🔸 | 🔸 | 🔸 | ✅ | ❌ | ❌ | Antes de que empiece. También sin plan |
+| `get_appointment_place()` (dirección o enlace) | ejecutar | ❌ | cond: | cond: | cond: | ✅ | ❌ | ❌ | Con su cita aceptada, hasta que termina |
+| `create_appointment()`, `move_appointment()`, `respond_appointment()` | ejecutar | ❌ | ❌ | ❌ | ❌ | cond: | 🔸 | ❌ | Con plan. Agendar solo con un atleta activo |
+| Guardar lugares, horarios, días libres, reglas, tipos y excepciones | ejecutar | ❌ | ❌ | ❌ | ❌ | cond: | 🔸 | ❌ | Con plan |
+| Nombre y foto de una persona nueva (`identity.list_my_requesters()`) | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Mientras su cita no se rechace, venza o cancele |
+| Todas las tablas, funciones internas y handlers | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
+
 ## Endpoints
 Ninguno todavía.

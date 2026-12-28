@@ -32,6 +32,13 @@ Se pueden probar con relojes de prueba:
 - [ ] Rutina gratis hecha sin señal que ya no está disponible al sincronizar: qué ve la persona.
 - [ ] Velocidad de Explorar con muchos coaches y contenido.
 
+## Citas
+- [ ] Construir la conexión con Google Calendar cuando el panel web esté armado (decidido por luis, 2026-12-28). Mientras tanto no se descuenta lo ocupado en Google.
+- [ ] Probarla con una cuenta real: conectar, aceptar solo un permiso, desconectar, y revocar desde Google.
+- [ ] Revisión de Google de la app: dominio propio, aviso de privacidad y video. Sin ella, tope de 100 personas; en modo de prueba, la conexión caduca a los 7 días.
+- [ ] Calendario de Apple y Outlook por enlace privado (ADR-037): falta construirlo.
+- [ ] Coach y atleta en zonas horarias distintas, en pantalla.
+
 ## Resto de la app
 - [ ] Pantallas: que nadie vea botones que la base le niega. Aún no hay pantallas.
 - [ ] Web: que ninguna página guardada incluya datos de usuarios (prerender).
