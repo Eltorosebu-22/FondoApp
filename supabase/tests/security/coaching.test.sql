@@ -52,6 +52,7 @@ insert into tap (line) select is((select count(*)::int from coaching.organizatio
 update identity.outbox set status = 'pending', attempts = 0 where event_type = 'CoachRoleGranted' and tenant_id = (select id from t where k = 'a');
 select ops.dispatch_events();
 insert into tap (line) select is((select status || '|' || (select count(*) from coaching.coach_profiles where tenant_id = (select id from t where k = 'a')) from identity.outbox where event_type = 'CoachRoleGranted' and tenant_id = (select id from t where k = 'a')), 'done|1', 'un evento repetido no duplica');
+update coaching.coach_profiles set has_plan = true;
 insert into coaching.athlete_access (tenant_id, athlete_user_id, status) values ((select id from t where k = 'a'), '00000000-0000-4000-8000-0000000000c3', 'active'), ((select id from t where k = 'a'), '00000000-0000-4000-8000-0000000000c4', 'frozen');
 
 -- dueño

@@ -262,13 +262,13 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 
 ### coaching
 - `organizations` — id (= tenant_id), owner_user_id, name, timezone.
-- `coach_profiles` — tenant_id, user_id, slug, brand_name, bio, specialties[], years_experience, education, sports_experience, methodology, modality, social_links, listing_status (unlisted, listed), verified_at. Todo es público si está `listed`.
+- `coach_profiles` — tenant_id, user_id, slug, brand_name, bio, specialties[], years_experience, education, sports_experience, methodology, modality, social_links, city, languages[], photo_updated_at, has_plan (copia de billing), listing_status (unlisted, listed), verified_at. Es público si está `listed` y tiene plan (ADR-053).
 - `coach_contacts` (ADR-044) — tenant_id, contact_visibility (athletes, public, nobody), contact_whatsapp (E.164), whatsapp_greeting, reply_hours, contact_email, booking_url, video_room_url. Otros usuarios solo por `get_coach_contact`.
-- `certifications` — coach_profile_id, name, issuer, year, file_path (bucket privado).
-- `media` — coach_profile_id, kind (photo, video_link), path_or_url, position.
-- `contents` — tenant_id, coach_profile_id, kind (video, tip), title, body, video_url (YouTube/Vimeo), discipline_code, audience (athletes, public), status (draft, published), published_at, deleted_at. Contenido aparte del plan (ADR-030, ADR-033).
+- `certifications` — tenant_id, name, issuer, year. Archivo en `coach-certificates/<tenant_id>/<id>` (privado).
+- `listing_requests` — tenant_id, status (pending, approved, rejected), reason. `content_removals` — content_id, reason. `reports`, `blocks` (ADR-053). La galería de fotos queda para después.
+- `contents` — tenant_id, kind (video, tip), title, body, video_url (YouTube/Vimeo), discipline_code, audience (athletes, public), published_at (null = borrador), deleted_at. Contenido aparte del plan (ADR-030, ADR-033, ADR-053).
 - `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster, para leer el contenido `athletes`.
-- `service_offerings` — nombre, descripción, precio informativo (centavos, MXN), modalidad, duración. Solo vitrina, sin cobro.
+- `service_offerings` — fuera por ahora (ADR-053).
 
 ### roster
 - `coaches` (ADR-045) — tenant_id, coach_user_id, is_listed. Copia local de Identity y Coaching.
@@ -369,8 +369,8 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Solicitudes recibidas | `roster.coaching_requests` | `(tenant_id, status, created_at desc)` + único `(tenant_id, athlete_user_id) where status = 'pending'` |
 | Mis códigos | `roster.invite_codes` | `(tenant_id, created_at desc)` |
 | Canjear código | `roster.invite_codes` | único `(code)` |
-| Contenido gratis en Explorar | `coaching.contents` | `(kind, published_at desc) where status = 'published' and audience = 'public' and deleted_at is null` |
-| Contenido de mis coaches | `coaching.contents` | `(tenant_id, published_at desc) where status = 'published' and deleted_at is null` |
+| Contenido gratis en Explorar | `coaching.contents` | `(published_at desc) where audience = 'public' and published_at is not null and deleted_at is null` |
+| Contenido de mis coaches | `coaching.contents` | `(tenant_id, published_at desc)` |
 | 1RM vigente de un atleta | `delivery.athlete_maxes` | `(athlete_user_id, exercise_id, recorded_at desc)` |
 | Mis rutinas | `training.workouts` | `(tenant_id, updated_at desc) where deleted_at is null` |
 | ¿Qué sesiones/plantillas usan este ejercicio? | `training.workouts` | GIN `(exercise_ids)` (columna mantenida por el RPC de guardado) |
@@ -420,9 +420,8 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | coach_contacts (ADR-044) | C: el suyo. Ad: todos. Los demás, por RPC: WhatsApp, correo y agenda según `contact_visibility`; videollamada solo sus atletas activos | C: el suyo |
 | organizations | C: la suya. Ad: todas | Sistema al crear coach; C: nombre/zona |
 | coach_profiles | Cualquier autenticado: perfiles `listed` (solo columnas públicas). C: el suyo completo. A: el de sus coaches. Ad: todos | C: el suyo, **excepto** `listing_status` y `verified_at` (solo Ad) |
-| contents | C: los suyos. A: los `published` con audience `public` de coaches `listed`, y cualquier `published` de sus coaches activos | C: crear/editar/borrar los suyos. `public` solo se abre a todos si está `listed`. Ad: despublicar |
-| certifications, media | Igual que coach_profiles | C: los suyos. Archivos en bucket privado con path armado por el servidor |
-| service_offerings | Igual que coach_profiles | C: los suyos |
+| contents | C: los suyos. A: lo publicado `public` de coaches visibles y no quitado, y todo lo publicado de sus coaches activos | C con plan: crear/editar/borrar los suyos. Ad: quitar de Explorar con motivo, y devolver |
+| certifications | Igual que coach_profiles; el archivo, solo C y Ad | C: los suyos. El path lo valida la base |
 
 ### roster
 | Tabla | Leer | Escribir (RPC) |

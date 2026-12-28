@@ -169,7 +169,7 @@ insert into tap (line) select is((select count(*)::int from training.workouts), 
 insert into tap (line) select throws_ok($q$select training.get_workout('10000000-0000-4000-8000-000000000001')$q$, 'P0002', null, 'pública sin directorio: otro coach no la abre');
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d9', '{"aal":"aal2"}');
-insert into tap (line) select is((select count(*)::int from training.workouts), 0, 'pública sin directorio: admin no la ve');
+insert into tap (line) select is((select count(*)::int from training.workouts), 1, 'pública sin directorio: admin la ve para poder quitarla (ADR-053)');
 insert into tap (line) select throws_ok($q$select training.get_workout('10000000-0000-4000-8000-000000000001')$q$, 'P0002', null, 'pública sin directorio: admin no la abre');
 
 select tests.act_as_postgres();

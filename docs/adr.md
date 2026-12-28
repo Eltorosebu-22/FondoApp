@@ -421,3 +421,18 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   9. Entre un plan regalado y uno pagado gana el de más atletas. Al desactivar una cuenta se cancela su suscripción.
   10. Los recordatorios de fin de prueba y de renovación los manda Stripe hasta que exista `notifications`. Antes de activar cobros reales hay que confirmar que el de renovación salga al menos 5 días naturales antes.
 - **Consecuencias:** `service_role` solo ejecuta las funciones que usa el worker, no lee ni escribe tablas. Los movimientos no se editan ni se borran, así que un coach con pagos no se puede borrar de la base, solo desactivar. Al terminar la prueba, Stripe marca la suscripción como activa cerca de una hora antes de intentar el cobro; si falla, el plan se quita al recibir el aviso.
+
+## ADR-053 Vitrina del coach: quién aparece, rutinas gratis, moderación y bloqueos
+- **Estado:** Aceptado por luis, 2026-12-28. Precisa ADR-015, ADR-030, ADR-033 y ADR-047. Cambia el punto 9 de ADR-049 solo para rutinas sueltas y gratis.
+- **Contexto:** faltaba decidir si un coach sin plan aparece en Explorar, si alguien sin coach puede guardar una rutina gratis, y qué pasa cuando el admin quita algo. Además, la regla 1.2 de la App Store pide que una app con contenido de usuarios permita reportarlo y bloquear a quien lo publica.
+- **Decisión:**
+  1. En Explorar aparece quien está aprobado por el admin **y** tiene plan. Sin plan se ocultan su perfil y su contenido público; al pagar vuelven solos, sin otra aprobación. `CoachListed` y `CoachUnlisted` significan "se ve" y "no se ve".
+  2. El coach pide aprobación con `request_listing()`, con nombre, enlace, descripción y lo que entrena. El admin aprueba o rechaza con motivo, y puede volver a pedirla (3 por día).
+  3. Cualquier persona con sesión guarda completa una rutina gratis, aunque no tenga coach. El resultado es solo suyo: ningún coach lo ve. Sin coach sigue sin poder guardar rutinas inventadas ni 1RM.
+  4. Lo mismo vale para las rutinas que un coach comparte "solo con mis atletas": se guardan y las ve solo el atleta. Lo que el coach ve es lo que asigna.
+  5. El admin quita un video, consejo o rutina con motivo. Sale de Explorar, los atletas del coach lo siguen viendo, el coach lee el motivo y puede corregirlo, pero solo el admin lo devuelve.
+  6. Reportar un coach, contenido o rutina, y bloquear a un coach. El coach no se entera de quién reportó ni de quién bloqueó. No se puede bloquear al coach con el que se entrena.
+  7. Certificaciones: nombre, institución y año son públicos junto con el perfil; el archivo solo lo abren el coach y el admin. La foto del coach es pública.
+  8. Límites: 300 videos y consejos y 20 certificaciones por coach. Lo borrado se recupera durante 30 días.
+  9. Fuera por ahora: servicios con precio y galería de fotos.
+- **Consecuencias:** un coach podría atender gente fuera de su límite con rutinas públicas, pero no ve sus resultados ni puede darles una fecha. Riesgo aceptado: el admin elige qué coaches aparecen. Una rutina gratis hecha sin señal no entra si al sincronizar ya no está disponible. La app borra el archivo de una certificación antes que su registro; al revés, el archivo queda huérfano. Vender programas de Afondo (por ejemplo, abdomen en 5 semanas) queda para después del MVP y en otro ADR.

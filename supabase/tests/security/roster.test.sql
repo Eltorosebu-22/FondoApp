@@ -212,6 +212,8 @@ insert into tap (line) select throws_ok($q$select roster.send_coaching_request((
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d2', '{"aal":"aal1"}');
 select coaching.update_my_coach_profile(p_slug => 'prueba-roster-b', p_brand_name => 'B');
+select tests.act_as_postgres();
+update coaching.coach_profiles set has_plan = true;
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d9', '{"aal":"aal2"}');
 select coaching.list_coach((select v from kv where k = 'tb')::uuid);

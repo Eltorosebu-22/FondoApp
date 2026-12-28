@@ -25,6 +25,13 @@ Se pueden probar con relojes de prueba:
 - [ ] Llaves y webhook de cobro real en un proyecto de producción, con `STRIPE_ALLOW_LIVE=true`.
 - [ ] Un cobro real pequeño, su recibo y su cancelación.
 
+## Vitrina del coach
+- [ ] Subir la foto y el archivo de una certificación desde la pantalla, y cambiar la foto sin seguir viendo la anterior.
+- [ ] Botones de reportar y bloquear en la app, y un correo de contacto visible. Apple los pide (regla 1.2).
+- [ ] Apple también pide un filtro antes de publicar. Hoy el admin aprueba al coach, no cada publicación: decidir si alcanza.
+- [ ] Rutina gratis hecha sin señal que ya no está disponible al sincronizar: qué ve la persona.
+- [ ] Velocidad de Explorar con muchos coaches y contenido.
+
 ## Resto de la app
 - [ ] Pantallas: que nadie vea botones que la base le niega. Aún no hay pantallas.
 - [ ] Web: que ninguna página guardada incluya datos de usuarios (prerender).

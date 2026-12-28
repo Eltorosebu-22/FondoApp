@@ -103,7 +103,7 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 |---|---|---|---|---|---|---|---|---|---|
 | `training.workouts` `private` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | |
 | `training.workouts` `athletes` | leer | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | |
-| `training.workouts` `public`, coach en el directorio | leer | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Fuera del directorio: igual que `athletes` |
+| `training.workouts` `public`, coach en el directorio | leer | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Fuera del directorio: igual que `athletes`, y el admin sí la ve (migración 12) |
 | `training.workouts` borrada | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | |
 | `training.workout_versions` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Aunque la rutina sea `public` |
 | `get_workout()` | ejecutar | ❌ | cond: | cond: | cond: | ✅ | cond: | cond: | `cond:` solo si puede leer la rutina. Incluye los ejercicios propios del coach que usa esa rutina |
@@ -192,6 +192,27 @@ Edge Functions de cobro:
 | `stripe-webhook` | Interna | Stripe | Firma del aviso, máximo 5 minutos de antigüedad; si no, 401 |
 | `billing-worker` | Interna | pg_cron | Secreto compartido; si no, 401 |
 | `billing` | Privada | El coach desde la web | Su sesión; la base decide con RPC y RLS. Sin sesión, 401 |
+
+## Vitrina del coach (migración 12)
+Confirmada por luis, 2026-12-28. Actores: `other` = cualquiera con sesión, sin coach · `athlete` = atleta activo de `coach_a` · `coach_a` = el dueño · `coach_b` = otro coach. `admin` exige segundo factor.
+
+| Recurso | Acción | anon | other | athlete | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|
+| Perfil y certificaciones (sin archivo) | leer | ❌ | cond: | ✅ | ✅ | cond: | ✅ | Aprobado, con plan y no bloqueado |
+| `coaching.contents` | leer | ❌ | cond: | ✅ | ✅ | cond: | 🔸 | Público, de coach visible, no quitado. El atleta, todo lo publicado. El admin, lo público |
+| Rutina pública (`training.workouts`, `get_workout()`) | leer | ❌ | cond: | ✅ | ✅ | cond: | 🔸 | Igual que `contents` |
+| `save_workout_log()` con rutina suelta o gratis | ejecutar | ❌ | cond: | ✅ | ❌ | cond: | cond: | Solo si puede verla; el registro solo lo ve quien la hizo |
+| `save_content()`, `set_content_deleted()`, `request_listing()` | ejecutar | ❌ | ❌ | ❌ | cond: | 🔸 | ❌ | Con plan; si no, `PT402` |
+| `save_certification()`, `delete_certification()`, `set_my_photo()` | ejecutar | ❌ | ❌ | ❌ | ✅ | 🔸 | ❌ | |
+| `listing_requests`, `content_removals`, `workout_removals` (motivos) | leer | ❌ | ❌ | ❌ | ✅ | 🔸 | ✅ | |
+| `reject_listing()`, `moderate_content()`, `moderate_workout()`, `resolve_reports()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Rechazar y quitar piden motivo |
+| `report()` | ejecutar | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Solo lo que puede ver; 20 por día |
+| `coaching.reports` | leer | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | |
+| `set_coach_blocked()` y `coaching.blocks` | ejecutar, leer | ❌ | 🔸 | ❌ | 🔸 | 🔸 | 🔸 | No a su coach actual ni a sí mismo |
+| Foto (`coach-photos/<tenant>/photo`) | subir, borrar | ❌ | ❌ | ❌ | ✅ | 🔸 | ❌ | JPG, PNG o WebP, 2 MB. Ver: cualquiera con el enlace, sin sesión |
+| Archivo de certificación (`coach-certificates/<tenant>/<id>`) | subir, borrar | ❌ | ❌ | ❌ | ✅ | 🔸 | ❌ | PDF o imagen, 5 MB, solo de una certificación registrada |
+| Archivo de certificación | leer | ❌ | ❌ | ❌ | ✅ | 🔸 | ✅ | |
+| Todas las tablas nuevas y funciones internas | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
 
 ## Endpoints
 Ninguno todavía.

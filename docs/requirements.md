@@ -13,7 +13,7 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 
 ### P0
 - Cuentas y roles (atleta, coach, admin). Una persona puede ser coach y atleta. Todo requiere sesión salvo la landing.
-- Perfil profesional del coach (datos personales, marca, bio, especialidades, experiencia, certificaciones, metodología, servicios con precio informativo, redes, WhatsApp/correo de contacto).
+- Perfil profesional del coach (datos personales, marca, bio, especialidades, experiencia, certificaciones, metodología, redes, WhatsApp/correo de contacto).
 - Directorio de coaches **aprobados** por el admin (insignia "verificado" aparte), visible para usuarios autenticados.
 - Código/link del coach para invitar atletas; solicitud del atleta "quiero entrenar contigo" que el coach acepta o rechaza.
 - Constructor de sesiones: info general (nombre, objetivo, disciplina, dificultad, duración, material, indicaciones) y bloques (en pantalla: Calentamiento, Movilidad y activación, Fuerza, Bloque principal, Cardio, Vuelta a la calma, personalizados).
@@ -47,7 +47,7 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Retención de inactivos (archivado y anonimización).
 
 ### P2
-Traer citas de Calendly, crear salas de Zoom o Meet automáticamente, velocidad de barra, carga excéntrica distinta, programas de varias semanas y programación mensual, autoguardado, galería de fotos del coach, push fuera de las citas, paquetes de citas y clases en grupo, recordatorios por WhatsApp, inglés, gestión de promociones desde el panel, CFDI automático, pruebas E2E móviles (Maestro).
+Servicios con precio en el perfil del coach, programas de Afondo a la venta, traer citas de Calendly, crear salas de Zoom o Meet automáticamente, velocidad de barra, carga excéntrica distinta, programas de varias semanas y programación mensual, autoguardado, galería de fotos del coach, push fuera de las citas, paquetes de citas y clases en grupo, recordatorios por WhatsApp, inglés, gestión de promociones desde el panel, CFDI automático, pruebas E2E móviles (Maestro).
 
 ### Después del MVP: rutinas con IA (ADR-042)
 - El coach escribe la rutina en texto natural y la IA llena un borrador en el editor normal; el coach revisa y guarda.
