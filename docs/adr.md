@@ -405,3 +405,19 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   13. Los códigos de recomendación los crea el admin y dicen de quién son, aunque esa persona no tenga cuenta. Tienen máximo de usos y vencimiento. Sirven solo en la primera compra, una vez por coach, y descuentan solo ese primer pago.
   14. La recomendación se cuenta con ese primer pago, una sola vez, y guarda su monto. Empezar la prueba no cuenta. No hay recompensa automática.
 - **Consecuencias:** nadie puede usar la app como coach sin tarjeta hasta que exista la parte 2, salvo con un plan regalado. Pedir tarjeta traerá menos registros. Alguien con otra cuenta y otra tarjeta puede repetir la prueba, pero tiene que rehacer todo. `billing` avisa con `CoachEntitlementsChanged`; `roster` y `training` guardan su copia con `version`, para que un evento viejo no pise a uno nuevo. Las cortesías vencidas se cierran cada hora. Falta confirmar con un asesor cómo aplica la LFPC a los coaches.
+
+## ADR-052 Cobro con Stripe: pantallas propias, avisos, tarjeta repetida y contracargos
+- **Estado:** Aceptado por luis, 2026-12-28. Completa ADR-051 y precisa ADR-014.
+- **Contexto:** faltaba decidir dónde administra el coach su suscripción, qué pasa con una tarjeta que ya tuvo prueba y qué pasa con un contracargo. Además, Stripe no garantiza el orden de sus avisos, y un descuento de una sola vez se gasta en la primera factura, que en una prueba es de $0.
+- **Decisión:**
+  1. Cambiar de plan, cancelar y ver recibos se hace en pantallas de Afondo. Solo la tarjeta se captura en el componente de Stripe, así que sus datos nunca pasan por Afondo. Se acepta únicamente tarjeta.
+  2. Antes de pagar se muestra una cotización y se guarda lo aceptado en `billing.consents`: monto, descuento, periodicidad, fecha del cobro y versión de los términos. Si el precio cambió desde que lo vio, no se cobra.
+  3. Una prueba por cuenta y una por tarjeta, reconocida por la huella que da Stripe. Si se repite, se cancela sin cobrar, se explica el motivo y puede pagar desde ese día. Varios coaches con la misma tarjeta solo tienen una prueba entre todos.
+  4. Contracargo: queda sin plan al momento, se cancela en Stripe y no puede contratar de nuevo hasta que el admin lo permita o el banco resuelva a favor de Afondo. El mensaje dice qué pasó: "Tu banco nos regresó el cobro de MX$249 del 3 de marzo porque se reportó como no reconocido. Por eso tu cuenta quedó sin plan. Escríbenos para resolverlo".
+  5. Un cobro rechazado se explica aparte: "Tu banco rechazó el cobro. Revisa tu tarjeta", con la fecha en que termina la gracia si la tiene.
+  6. El webhook solo guarda el aviso y responde 200. Un worker pide a Stripe el estado actual y lo guarda, sin confiar en el contenido ni en el orden de los avisos. Si algo falla, reintenta hasta 8 veces. Cada minuto revisa pendientes.
+  7. El código de recomendación se guarda al aceptar y se aplica en Stripe ya empezada la prueba. Se confirma en modo de prueba antes de cobrar de verdad.
+  8. Subir de plan o pasar a anual aplica al momento. Bajar o pasar a mensual, al terminar lo pagado. Con un cobro pendiente no se cambia de plan.
+  9. Entre un plan regalado y uno pagado gana el de más atletas. Al desactivar una cuenta se cancela su suscripción.
+  10. Los recordatorios de fin de prueba y de renovación los manda Stripe hasta que exista `notifications`. Antes de activar cobros reales hay que confirmar que el de renovación salga al menos 5 días naturales antes.
+- **Consecuencias:** `service_role` solo ejecuta las funciones que usa el worker, no lee ni escribe tablas. Los movimientos no se editan ni se borran, así que un coach con pagos no se puede borrar de la base, solo desactivar. Al terminar la prueba, Stripe marca la suscripción como activa cerca de una hora antes de intentar el cobro; si falla, el plan se quita al recibir el aviso.

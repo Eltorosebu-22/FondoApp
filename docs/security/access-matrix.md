@@ -169,5 +169,29 @@ Confirmada por luis, 2026-12-28. Actores: `coach_a` = el dueño · `coach_b` = o
 | Crear o editar rutinas, ejercicios y formatos; invitar | ejecutar | ❌ | ❌ | cond: | 🔸 | — | Solo con un plan vigente; si no, error `PT402`. Leer sí puede |
 | Todas las tablas, límites y funciones internas | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
 
+## Billing, cobro con Stripe (migración 10)
+Confirmada por luis, 2026-12-28. Actores: `coach_a` = el dueño · `coach_b` = otro coach · `other` = cualquier otra persona. `service` = Edge Functions. `admin` exige segundo factor.
+
+| Recurso | Acción | anon | other | coach_a | coach_b | admin | service | Condiciones |
+|---|---|---|---|---|---|---|---|---|
+| `subscriptions`, `subscription_ledger`, `consents` | leer | ❌ | ❌ | ✅ | 🔸 | ✅ | ❌ | |
+| `get_quote()` | ejecutar | ❌ | ❌ | ✅ | 🔸 | ❌ | ❌ | 40 por hora |
+| `prepare_checkout()` | ejecutar | ❌ | ❌ | cond: | 🔸 | ❌ | ❌ | Acepta el cobro, mismo precio que vio, sin suscripción abierta ni contracargo |
+| `prepare_change()` | ejecutar | ❌ | ❌ | cond: | 🔸 | ❌ | ❌ | Con suscripción y sin cobro pendiente |
+| `referral_codes`, `referral_redemptions`, `referral_report` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | |
+| `create_referral_code()`, `set_referral_code_active()`, `clear_dispute()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | |
+| `sync_subscription()`, `record_movement()`, `dispute_won()`, avisos, cliente y contexto de pago | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | |
+| `plan_prices`, `customers`, `trials`, `trial_cards`, `stripe_events` | leer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | |
+| `prices_to_publish()`, `save_plan_price()`, `active_price_id()` (migración 11) | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Confirmada por luis, 2026-12-28 |
+| Todas las tablas | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC. El ledger no se edita ni se borra |
+
+Edge Functions de cobro:
+
+| Función | Clase | Quién la llama | Cómo se valida |
+|---|---|---|---|
+| `stripe-webhook` | Interna | Stripe | Firma del aviso, máximo 5 minutos de antigüedad; si no, 401 |
+| `billing-worker` | Interna | pg_cron | Secreto compartido; si no, 401 |
+| `billing` | Privada | El coach desde la web | Su sesión; la base decide con RPC y RLS. Sin sesión, 401 |
+
 ## Endpoints
 Ninguno todavía.

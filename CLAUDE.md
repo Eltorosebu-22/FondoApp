@@ -81,6 +81,7 @@ coach → `coach` · atleta → `athlete` · organización (tenant) → `organiz
 14. 2FA para admins y coaches de pago; PITR al activarse según ADR-018.
 
 ## Pendientes
+- Lo que falta probar antes de abrir al público: `docs/pruebas-pendientes.md`.
 - Revisar el nombre Afondo en el IMPI, las tiendas y el dominio. Marca y reglas de interfaz: `docs/brand.md`.
 - Confirmar con contador: IVA 16% y emisión de CFDI.
 - Verificar si Vercel Hobby permite uso comercial (si no, Pro desde el primer cobro).

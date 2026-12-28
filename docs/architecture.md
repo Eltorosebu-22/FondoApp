@@ -194,13 +194,13 @@ flowchart TB
 4. `WorkoutCompleted` → aviso al coach. El análisis no usa eventos: se cuenta al momento (ADR-050).
 
 ### 4. Coach contrata o cambia de plan (web)
-1. Next (Route Handler o Edge Function) crea Stripe Checkout con `allow_promotion_codes`; el `tenant_id` viaja en metadata.
-2. Stripe envía webhook → Edge Function `stripe-webhook`: verifica firma → inserta en `billing.inbox` (único por event id) → responde 200.
-3. Worker procesa el inbox: actualiza `subscriptions` + `subscription_ledger` → `CoachEntitlementsChanged` al outbox.
+1. `billing.get_quote()` muestra monto y fecha; `billing.prepare_checkout()` guarda lo aceptado. La Edge Function abre el componente de Stripe con ese consentimiento.
+2. Stripe envía webhook → Edge Function `stripe-webhook`: verifica firma → `receive_stripe_event()` en `billing.stripe_events` (único por id) → responde 200.
+3. Worker (al recibir el aviso y cada minuto con pg_cron + pg_net): pide a Stripe el estado actual → `sync_subscription()` y `record_movement()` → `CoachEntitlementsChanged` al outbox (ADR-052).
 4. Dispatcher: Roster y Training actualizan su copia de `entitlements`.
 
 ### 5. Pago fallido o cancelación (downgrade)
-1. Webhook → inbox → `subscriptions.status = past_due` y `grace_until = +7 días`.
+1. Webhook → worker → `subscriptions.status = past_due` y `grace_until = +7 días` si el coach ya había pagado alguna vez.
 2. pg_cron: al vencer la gracia, el fin de lo pagado o una cortesía, `CoachEntitlementsChanged` (sin plan).
 3. Roster (`on_entitlements_changed`): sin plan se congelan todos y al volver a pagar regresan los mismos. Entre planes, si sobran, siguen los que eligió el coach o los más recientes, y el resto pasa a `frozen`. Si no había elegido, tiene 7 días para hacerlo una vez. Al subir se descongelan los que quepan. Cada cambio emite `CoachingRelationshipStatusChanged` (ADR-051).
 
@@ -323,9 +323,14 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `entitlements` — tenant_id, plan_code, source (none, courtesy, trial, subscription), max_athletes, max_workouts, ends_at, version. Plan vigente; al cambiar emite `CoachEntitlementsChanged`.
 - `courtesies` — tenant_id, plan_code, ends_at, note, granted_by, closed_at. Una abierta por coach (ADR-051).
 - `outbox`.
-- `subscriptions` — tenant_id, plan_code, stripe_customer_id, stripe_subscription_id, status, current_period_end, grace_until.
-- `subscription_ledger` — movimientos inmutables (activación, renovación, fallo, cancelación).
-- `inbox` — webhooks de Stripe: external_id único, payload, firma verificada, status.
+- `subscriptions` — stripe_subscription_id, tenant_id, consent_id, plan_code, bill_interval, status, trial_ends_at, current_period_end, cancel_at_period_end, next_plan_code, grace_until, rejected_reason, disputed_at, dispute_cleared_at, synced_at. Una abierta por coach.
+- `plan_prices`, `customers` — ids de Stripe.
+- `consents` — lo que aceptó el coach antes de cada cobro.
+- `trials`, `trial_cards` — una prueba por cuenta y una por tarjeta (huella).
+- `referral_codes`, `referral_redemptions` y la vista `referral_report` — códigos y a quién trajeron.
+- `subscription_ledger` — movimientos inmutables (paid, failed, refunded, disputed), con `external_key` única.
+- `stripe_events` — avisos de Stripe: id único, tipo, id del objeto, status, attempts. Sin contenido.
+- `inbox` — eventos internos ya procesados.
 
 ### notifications
 - `push_tokens`, `preferences`, `deliveries` (event_id único, channel (email, push, in_app), template, status, provider_id, read_at).
@@ -384,7 +389,9 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Próximas citas del atleta | `scheduling.appointments` | `(athlete_user_id, starts_at) where deleted_at is null` |
 | Dispatcher | `<schema>.outbox` | `(created_at) where status = 'pending'` |
 | Deduplicación | `<schema>.inbox` | único `(event_id)`; `billing.inbox` único `(provider, external_id)` |
-| Suscripción vigente | `billing.subscriptions` | único `(tenant_id) where status in ('active','trialing','past_due')` |
+| Suscripción vigente | `billing.subscriptions` | único `(tenant_id) where status in ('trialing','active','past_due')` sin rechazo ni contracargo |
+| Movimientos del coach | `billing.subscription_ledger` | `(tenant_id, occurred_at desc)` |
+| Avisos por procesar | `billing.stripe_events` | `(next_try_at) where status in ('pending','processing')` |
 | Auditoría por fecha | `audit.log` | BRIN `(occurred_at)` + `(entity_id)` |
 | Roles del hook | `identity.user_roles` | PK `(user_id, role)` |
 
@@ -460,7 +467,8 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | plans | Cualquier autenticado (activos) | Ad |
 | entitlements | C: el suyo. Ad: todos | Solo Sistema |
 | courtesies | Ad | Ad: regalar y quitar, siempre con fecha de fin |
-| subscriptions, subscription_ledger | C: la suya. Ad: todas | Solo Sistema (webhooks vía inbox). Ledger inmutable: nadie edita ni borra |
+| subscriptions, subscription_ledger, consents | C: la suya. Ad: todas | Solo Sistema; el coach acepta con RPC. Ledger inmutable: nadie edita ni borra |
+| referral_codes, referral_report | Ad | Ad: crear, encender y apagar |
 
 ### notifications
 | Tabla | Leer | Escribir |
