@@ -384,3 +384,24 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   5. "Necesita atención" es al día de hoy. Cada coach cambia o apaga sus límites (`delivery.attention_settings`). Iniciales: 2 faltas seguidas, 7 días sin entrenar, sin rutinas esta semana, y esfuerzo de 9 o más 2 veces seguidas. Hoy no cuenta como falta. Quien nunca ha entrenado se cuenta desde su primera rutina.
 - **Medido, 12 semanas:** en FondoApp, 200 atletas y 12,000 rutinas, unos 160 ms. En local, 200 atletas, 80 a 106 ms; 1,000 atletas, unos 390 ms.
 - **Consecuencias:** si para un coach pasa de 500 ms, se agrega la tabla de totales y se llena con los datos existentes, sin cambiar las pantallas. El diseño necesita una pantalla nueva para los límites de atención.
+
+## ADR-051 Prueba de 30 días en lugar de plan Gratis, cortesías, congelar atletas y códigos de recomendación
+- **Estado:** Aceptado por luis, 2026-12-28. Precisa ADR-014. Reemplaza el plan Gratis de ADR-021, el punto 3 de ADR-045 y los 7 días de gracia al cancelar.
+- **Contexto:** con un plan Gratis permanente, un coach puede abrir varias cuentas y entrenar a más gente sin pagar nunca. Además nada cambiaba todavía el plan de un coach, y faltaba definir quién queda activo al bajar y cómo dar descuentos sin que alguien pague siempre con cupón.
+- **Decisión, planes y congelar (migración 9):**
+  1. No hay plan Gratis. Los planes son Starter, Pro y Elite. Un coach nuevo está "sin plan" hasta que empieza su prueba, paga o el admin le regala un plan.
+  2. Sin plan solo ve: sus atletas quedan congelados y no asigna, crea, edita rutinas ni invita. No se borra nada. Al pagar vuelven los mismos atletas que tenía activos.
+  3. Al bajar entre planes de pago siguen activos los que el coach eligió antes y, si no eligió, los más recientes. El resto se congela.
+  4. Si bajó sin haber elegido, tiene 7 días para elegir, una sola vez. Después solo entra un congelado cuando un activo termina la relación o sube de plan. Así no se rotan atletas para pagar menos.
+  5. Al subir de plan nadie pierde su lugar y se descongelan los que quepan.
+  6. El admin puede regalar un plan con fecha de fin (máximo 2 años), sin tarjeta. La nota interna solo la ve el admin.
+- **Decisión, prueba y cobro (parte 2, con Stripe):**
+  7. Prueba de 30 días, con tarjeta, en la web. Una por cuenta y una por tarjeta. Tiene los límites de Starter (15 atletas) y 0 rutinas con IA.
+  8. Al terminar se cobra Starter mensual. Si antes sube a Pro o Elite, paga en ese momento y termina la prueba.
+  9. Si el primer cobro falla, queda sin plan al momento. Los 7 días de gracia son solo para quien ya pagó alguna vez.
+  10. Cancelar: conserva el acceso hasta el fin de la prueba o de lo pagado, sin días extra.
+  11. Antes de empezar se muestran monto, periodicidad y fecha del cobro, y el coach acepta. Se avisa por correo al menos 5 días naturales antes de que termine la prueba y de cada renovación, con la forma de cancelar (artículo 76 Bis de la LFPC, fracciones VIII y IX, DOF 12-dic-2025). El decreto no menciona las pruebas; se aplica igual.
+  12. Subir de plan aplica al momento y se paga la diferencia. Bajar aplica al terminar lo pagado. Sin devoluciones.
+  13. Los códigos de recomendación los crea el admin y dicen de quién son, aunque esa persona no tenga cuenta. Tienen máximo de usos y vencimiento. Sirven solo en la primera compra, una vez por coach, y descuentan solo ese primer pago.
+  14. La recomendación se cuenta con ese primer pago, una sola vez, y guarda su monto. Empezar la prueba no cuenta. No hay recompensa automática.
+- **Consecuencias:** nadie puede usar la app como coach sin tarjeta hasta que exista la parte 2, salvo con un plan regalado. Pedir tarjeta traerá menos registros. Alguien con otra cuenta y otra tarjeta puede repetir la prueba, pero tiene que rehacer todo. `billing` avisa con `CoachEntitlementsChanged`; `roster` y `training` guardan su copia con `version`, para que un evento viejo no pise a uno nuevo. Las cortesías vencidas se cierran cada hora. Falta confirmar con un asesor cómo aplica la LFPC a los coaches.

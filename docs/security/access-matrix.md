@@ -155,5 +155,19 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 | `update_attention_settings()` | ejecutar | ❌ | ❌ | ✅ | 🔸 | ❌ | Solo los suyos |
 | `delivery.attention_settings` | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
 
+## Billing, planes y cortesías (migración 9)
+Confirmada por luis, 2026-12-28. Actores: `coach_a` = el dueño · `coach_b` = otro coach · `other` = cualquier otra persona, también sus atletas. `admin` exige segundo factor.
+
+| Recurso | Acción | anon | other | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `billing.plans` | leer | ❌ | ✅ | ✅ | ✅ | ✅ | Solo activos; el admin, todos |
+| `billing.entitlements` | leer | ❌ | ❌ | ✅ | 🔸 | ✅ | |
+| `billing.courtesies` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | |
+| `grant_courtesy()`, `end_courtesy()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ✅ | Plan de pago, fecha futura, máximo 2 años |
+| `roster.choose_active_athletes()` | ejecutar | ❌ | ❌ | cond: | 🔸 | ❌ | Antes de bajar, las veces que quiera; después, una vez en 7 días |
+| `roster.unfreeze_athlete()` | ejecutar | ❌ | ❌ | cond: | 🔸 | ❌ | Solo si hay lugar en el plan |
+| Crear o editar rutinas, ejercicios y formatos; invitar | ejecutar | ❌ | ❌ | cond: | 🔸 | — | Solo con un plan vigente; si no, error `PT402`. Leer sí puede |
+| Todas las tablas, límites y funciones internas | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
+
 ## Endpoints
 Ninguno todavía.

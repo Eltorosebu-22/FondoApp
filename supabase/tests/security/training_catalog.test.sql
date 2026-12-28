@@ -52,6 +52,8 @@ insert into kv select 'tb', (select identity.become_coach())::text;
 select tests.act_as_postgres();
 select ops.dispatch_events();
 select ops.dispatch_events();
+update roster.entitlements set plan_code = 'starter', max_athletes = 3;
+update training.entitlements set plan_code = 'starter', max_workouts = 10;
 insert into tap (line) select is((select concat_ws(',', (select count(*) from training.disciplines), (select count(*) from training.body_regions), (select count(*) from training.muscles), (select count(*) from training.exercise_groups), (select count(*) from training.workout_formats where code is not null))), '5,15,44,9,35', 'listas de Afondo cargadas');
 
 -- admin

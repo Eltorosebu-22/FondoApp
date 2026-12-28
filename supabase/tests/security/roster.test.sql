@@ -53,11 +53,13 @@ insert into kv select 'tb', (select identity.become_coach())::text;
 select tests.act_as_postgres();
 select ops.dispatch_events();
 select ops.dispatch_events();
+update roster.entitlements set plan_code = 'starter', max_athletes = 3;
+update training.entitlements set plan_code = 'starter', max_workouts = 10;
 
 -- códigos y límite
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
-insert into tap (line) select is((select plan_code || max_athletes from roster.entitlements), 'free3', 'empieza en Gratis con 3');
+insert into tap (line) select is((select plan_code || max_athletes from roster.entitlements), 'starter3', 'coach ve su plan y su límite');
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
 insert into kv select 'c1', (select code from roster.create_invite_code('x'))::text;

@@ -7,7 +7,7 @@ Decisiones con su porqué: `docs/adr.md`. Detalle técnico: `docs/architecture.m
 
 Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HYROX/Hybrid, etc.) diseñan sesiones por bloques en minutos y se las asignan a sus atletas. El atleta las ve bloque por bloque, marca lo completado y registra sus resultados. Mercado inicial: **México** (MXN, español).
 
-**Usuarios:** atleta (gratis), coach (plan gratis limitado o de pago), admin de la plataforma.
+**Usuarios:** atleta (gratis), coach (prueba de 30 días y después plan de pago), admin de la plataforma.
 
 ## 2. Alcance
 
@@ -31,8 +31,8 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Atleta: ver por bloque, marcar completado, registrar resultados reales por serie, score (AMRAP/For Time), RPE y nota; historial. Funciona **offline** para la sesión del día.
 - Al entrenar, el atleta elige anotar sus series o solo seguir los ejercicios uno por uno, y cambia cuando quiera (ADR-040).
 - Mapa corporal: la sesión muestra en rojo los músculos que trabaja; el atleta marca en el cuerpo lo que sintió y el coach lo ve.
-- Suscripción del coach por escalones (solo web) con plan gratis, pago anual y códigos promocionales.
-- Downgrade con 7 días de gracia y congelamiento de atletas excedentes.
+- Suscripción del coach por escalones (solo web) con prueba de 30 días con tarjeta, pago anual y códigos promocionales.
+- Downgrade con congelamiento de atletas excedentes; 7 días de gracia si falla el cobro.
 - Baja de atleta por el coach: se borran las rutinas puestas; el atleta conserva lo que anotó (ADR-048).
 - Admin: aprobar/quitar coaches del directorio, verificar, gestionar planes, ejercicios globales, desactivar usuarios, versión mínima de la app.
 - Contacto por WhatsApp entre coach y atleta, con control de quién ve el número (ADR-036).
@@ -68,7 +68,7 @@ Cobros de coach a atleta dentro de la plataforma (marketplace), chat, nutrición
 5. Una sesión asignada no cambia aunque el coach edite la original (snapshot).
 6. El atleta puede editar o borrar un registro durante **7 días**; después es solo lectura. Una rutina a medias cuenta como hecha y muestra el avance. Un coach solo ve lo hecho con él en la relación actual; los 1RM viajan con el atleta. Sin coach, el atleta solo ve lo suyo y no anota nada nuevo (ADR-049).
 7. Límites del plan: atletas activos y sesiones creadas por el coach (los logs del atleta no cuentan).
-8. Downgrade: 7 días de gracia; luego el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (solo ve lo que anotó; todas sus rutinas quedan en pausa, también las hechas, y no recibe nuevas). Se reactivan al subir de plan.
+8. No hay plan gratis. Sin plan, el coach solo ve su cuenta y todos sus atletas quedan congelados. Si falla el cobro hay 7 días de gracia, salvo en el primero; si cancela, queda sin plan al terminar lo que pagó. Al bajar de plan: el coach elige qué atletas siguen activos dentro del límite, antes o hasta 7 días después, una sola vez (ADR-051); el resto queda congelado (solo ve lo que anotó; todas sus rutinas quedan en pausa, también las hechas, y no recibe nuevas). Se reactivan al subir de plan.
 9. Retención: inactivo = 12 meses sin entrar. Aviso al mes 11; al mes 12 se archiva el detalle y queda el resumen (restaurable); anonimización a los 36 meses. Coaches de pago no se archivan.
 10. La suscripción se compra solo en la web; las apps no muestran precios ni botones de compra.
 11. "Plan" significa solo la suscripción a la plataforma. Los atletas de un coach son "Mis atletas" (`roster`).
@@ -79,14 +79,14 @@ MXN, **IVA (16%) incluido**. Regla: ningún plan cuesta más que la opción popu
 
 | Plan | Atletas activos | Sesiones | Rutinas con IA al mes* | Mensual | Anual (2 meses gratis) |
 |---|---|---|---|---|---|
-| Gratis | 3 | 10 | 3 | MX$0 | — |
+| Prueba, 30 días con tarjeta (ADR-051) | 15 | ilimitadas | 0 | MX$0 | — |
 | Starter | 15 | ilimitadas | 15 | MX$249 | MX$2,490 |
 | Pro | 40 | ilimitadas | 40 | MX$549 | MX$5,490 |
 | Elite | 100 | ilimitadas | 100 | MX$749 | MX$7,490 |
 
 \* ADR-042. La función llega después del MVP.
 
-Promociones con cupones y códigos de Stripe (porcentaje o monto; una vez, N meses o siempre; primera compra; vencimiento; máximo de usos). Los precios viven en `billing.plans`, nunca en código.
+Promociones con códigos de Stripe (porcentaje o monto), creados por el admin y ligados a quien recomienda: solo primera compra, una vez por coach, descuentan solo el primer pago, con vencimiento y máximo de usos. El admin también puede regalar un plan con fecha de fin (ADR-051). Los precios viven en `billing.plans`, nunca en código.
 
 ### Competencia (dic-2026)
 | App | Precio | Fuente |

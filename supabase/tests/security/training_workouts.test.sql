@@ -52,13 +52,15 @@ insert into kv select 'tb', (select identity.become_coach())::text;
 select tests.act_as_postgres();
 select ops.dispatch_events();
 select ops.dispatch_events();
+update roster.entitlements set plan_code = 'starter', max_athletes = 3;
+update training.entitlements set plan_code = 'starter', max_workouts = 10;
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d2', '{"aal":"aal1"}');
 insert into kv select 'eb', (select training.create_exercise('De B', 'legs'))::text;
 insert into kv select 'fb', (select training.create_format('FB', 'hybrid', 'sets'))::text;
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
-insert into tap (line) select is((select max_workouts from training.entitlements), 10, 'Gratis: 10 rutinas');
+insert into tap (line) select is((select max_workouts from training.entitlements), 10, 'límite de 10 rutinas');
 insert into kv select 'e', (select training.create_exercise('Curl', 'arms', '[{"code":"biceps_brachii","role":"primary"}]'))::text;
 insert into tap (line) select lives_ok($q$select training.create_workout('10000000-0000-4000-8000-000000000001', 'Pierna')$q$, 'crea');
 insert into tap (line) select lives_ok($q$select training.create_workout('10000000-0000-4000-8000-000000000001')$q$, 'reintento con el mismo id');
@@ -275,7 +277,7 @@ select training.create_workout('10000000-0000-4000-8000-000000000007');
 select training.create_workout('10000000-0000-4000-8000-000000000008');
 select training.create_workout('10000000-0000-4000-8000-000000000009');
 select training.create_workout('10000000-0000-4000-8000-000000000010');
-insert into tap (line) select throws_ok($q$select training.create_workout('10000000-0000-4000-8000-000000000011')$q$, '54000', null, 'rutina 11 en Gratis');
+insert into tap (line) select throws_ok($q$select training.create_workout('10000000-0000-4000-8000-000000000011')$q$, '54000', null, 'rutina 11 con límite de 10');
 insert into tap (line) select throws_ok($q$select training.copy_workout('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000012')$q$, '54000', null, 'copiar con el límite lleno');
 insert into tap (line) select lives_ok($q$select training.set_workout_deleted('10000000-0000-4000-8000-000000000002', true)$q$, 'borra una');
 insert into tap (line) select lives_ok($q$select training.copy_workout('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000012')$q$, 'se liberó el lugar');

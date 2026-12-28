@@ -53,7 +53,7 @@ Formato: **Actor → Comando → Evento** · *Política (cuando X, entonces Y)*.
 - Cuando **AthleteJoinedRoster / WorkoutAssigned / CoachingRequestSent** → Notifications envía correo (push en P2).
 - Cuando **CoachingRelationshipEnded** → Delivery cancela asignaciones futuras; el coach pierde acceso a logs.
 - Cuando **WorkoutCompleted** → actualizar métricas (proyección) y avisar al coach.
-- Cuando **PaymentFailed / SubscriptionCanceled** → 7 días de gracia; luego `CoachEntitlementsChanged` al plan gratis y el coach elige qué atletas siguen activos; el resto queda congelado.
+- Cuando **PaymentFailed / SubscriptionCanceled** → 7 días de gracia si falla el cobro (no en el primero); al cancelar, hasta el fin de lo pagado. Luego `CoachEntitlementsChanged` sin plan: todos sus atletas quedan congelados y solo puede ver (ADR-051).
 
 ## Bounded contexts
 | Contexto | Schema | Tipo |
@@ -105,7 +105,7 @@ Backoffice **no** es contexto: es UI que llama RPCs de administración de cada c
 
 ### Reglas de negocio que salieron del Event Storming
 - Training Delivery = un solo contexto (asignación + ejecución + logs).
-- Downgrade: 7 días de gracia; el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (solo ve lo que anotó; todas sus rutinas quedan en pausa). Se reactivan al subir de plan.
+- Downgrade: 7 días de gracia solo si falla el cobro (no el primero); sin plan solo se puede ver; el coach elige qué atletas siguen activos dentro del límite; el resto queda congelado (solo ve lo que anotó; todas sus rutinas quedan en pausa). Un congelado entra cuando un activo termina o al subir de plan (ADR-051).
 - "Plan" = solo suscripción a la plataforma. Atletas del coach = "Mis atletas" (`roster`).
 - Futuro (fuera del MVP): la sincronización con relojes será para atletas **Premium** (el atleta pagaría a la plataforma por el costo de almacenamiento). Requiere ADR cuando se haga.
 - Fin de relación: se borran las asignaciones de ese atleta, para los dos. Conserva solo lo que anotó. No se restauran (ADR-048).
@@ -201,8 +201,8 @@ flowchart TB
 
 ### 5. Pago fallido o cancelación (downgrade)
 1. Webhook → inbox → `subscriptions.status = past_due` y `grace_until = +7 días`.
-2. pg_cron diario: al vencer la gracia, `CoachEntitlementsChanged` (plan gratis).
-3. Roster: si hay más atletas activos que el límite, el coach elige cuáles siguen; si no elige, quedan los más recientes y el resto pasa a `frozen`. Al subir de plan se descongelan.
+2. pg_cron: al vencer la gracia, el fin de lo pagado o una cortesía, `CoachEntitlementsChanged` (sin plan).
+3. Roster (`on_entitlements_changed`): sin plan se congelan todos y al volver a pagar regresan los mismos. Entre planes, si sobran, siguen los que eligió el coach o los más recientes, y el resto pasa a `frozen`. Si no había elegido, tiene 7 días para hacerlo una vez. Al subir se descongelan los que quepan. Cada cambio emite `CoachingRelationshipStatusChanged` (ADR-051).
 
 ### 6. Coach se vuelve público
 1. El coach pide aparecer en el directorio (puede ser por correo).
@@ -275,7 +275,7 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `invite_codes` — tenant_id, code (único), label, expires_at (7 días), used_at, used_by, revoked_at. Uno por atleta, de un solo uso (ADR-045).
 - `coaching_relationships` — tenant_id, coach_user_id, athlete_user_id, status (active, frozen, ended), started_at, ended_at, ended_by, deleted_at (baja del lado del coach), version (viaja en los eventos).
 - `coaching_requests` — tenant_id, athlete_user_id, message, status (pending, accepted, declined).
-- `entitlements` — tenant_id, plan_code, max_athletes, grace_until, source_event_id (copia local de Billing).
+- `entitlements` — tenant_id, plan_code, max_athletes, version, keep_athletes (a quiénes conservar si baja), choice_until (hasta cuándo puede elegir), source_event_id (copia local de Billing).
 
 ### training
 - `disciplines` — catálogo global extensible.
@@ -318,7 +318,11 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - RPC `free_slots(coach, type, from, to)` y `book_appointment(...)`. Restricción de exclusión por `tenant_id` y rango de tiempo en citas activas.
 
 ### billing
-- `plans` — code, name, max_athletes, max_workouts, max_ai_drafts_month (ADR-042), price_cents, currency (MXN), stripe_price_id, active.
+- `plans` — code, name, position, max_athletes, max_workouts (null = sin límite), max_ai_drafts_month (ADR-042), price_month_cents, price_year_cents, currency (MXN), is_active. `none` = sin plan, no se vende.
+- `coaches` — tenant_id, coach_user_id.
+- `entitlements` — tenant_id, plan_code, source (none, courtesy, trial, subscription), max_athletes, max_workouts, ends_at, version. Plan vigente; al cambiar emite `CoachEntitlementsChanged`.
+- `courtesies` — tenant_id, plan_code, ends_at, note, granted_by, closed_at. Una abierta por coach (ADR-051).
+- `outbox`.
 - `subscriptions` — tenant_id, plan_code, stripe_customer_id, stripe_subscription_id, status, current_period_end, grace_until.
 - `subscription_ledger` — movimientos inmutables (activación, renovación, fallo, cancelación).
 - `inbox` — webhooks de Stripe: external_id único, payload, firma verificada, status.
@@ -454,6 +458,8 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | Tabla | Leer | Escribir |
 |---|---|---|
 | plans | Cualquier autenticado (activos) | Ad |
+| entitlements | C: el suyo. Ad: todos | Solo Sistema |
+| courtesies | Ad | Ad: regalar y quitar, siempre con fecha de fin |
 | subscriptions, subscription_ledger | C: la suya. Ad: todas | Solo Sistema (webhooks vía inbox). Ledger inmutable: nadie edita ni borra |
 
 ### notifications
