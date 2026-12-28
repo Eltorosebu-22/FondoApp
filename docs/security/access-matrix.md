@@ -145,5 +145,15 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 | `record_max()` | ejecutar | ❌ | ❌ | ❌ | ✅ | cond: | cond: | ❌ | `cond:` atleta activo y ejercicio suyo o de Afondo |
 | Todas las tablas, `athlete_maxes` directo, funciones internas | leer o escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
 
+## Delivery, análisis (migración 8)
+**Confirmada por luis, 2026-12-28.** Actores: `coach_a` = el dueño · `other` = cualquier otra persona, también sus atletas.
+
+| Recurso | Acción | anon | other | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `get_analysis()` | ejecutar | ❌ | ❌ | ✅ | 🔸 | ❌ | Solo sus atletas activos; 4 o 12 semanas |
+| `delivery.attention_settings` | leer | ❌ | ❌ | ✅ | 🔸 | ❌ | |
+| `update_attention_settings()` | ejecutar | ❌ | ❌ | ✅ | 🔸 | ❌ | Solo los suyos |
+| `delivery.attention_settings` | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+
 ## Endpoints
 Ninguno todavía.

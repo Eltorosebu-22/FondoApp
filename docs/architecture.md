@@ -191,7 +191,7 @@ flowchart TB
 1. Expo guarda en cola local (MMKV) el log, sus series y el mapa corporal, con un UUID generado en el cliente.
 2. Al recuperar señal: `delivery.save_workout_log(registro, versión)` por cada log, en orden. El RPC es idempotente (upsert por id del cliente), valida que la asignación sea suya; al editar, que `editable_until` no haya pasado. Si la asignación ya no existe, lo guarda solo para el atleta (ADR-049).
 3. Si la app está por debajo de `ops.app_versions.min_version`, se fuerza actualización antes de sincronizar.
-4. `WorkoutCompleted` → proyección de métricas (`athlete_week_stats`) y aviso al coach.
+4. `WorkoutCompleted` → aviso al coach. El análisis no usa eventos: se cuenta al momento (ADR-050).
 
 ### 4. Coach contrata o cambia de plan (web)
 1. Next (Route Handler o Edge Function) crea Stripe Checkout con `allow_promotion_codes`; el `tenant_id` viaja en metadata.
@@ -300,7 +300,7 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `workout_logs` — id (lo genera la app), athlete_user_id, tenant_id (null si se sincronizó cuando la asignación ya no existía), assignment_id (null al terminar la relación), shared (el coach la ve), title, discipline_code, started_at, completed_at, editable_until (completed_at + 7 días), duration_s, tracking (sets, guided, mixed), rpe, notes, items_total, items (solo lo hecho), scores (marcas por bloque), felt (mapa corporal por zona, 1–3), region_sets (series por zona), version, payload_hash (ADR-049).
 - `set_results` — clave: log_id, item_key, set_no, segment_no (grupo de cluster o bajada; 1 por defecto). athlete_user_id, exercise_id (el que hizo, puede ser el alternativo), completed_at, reps, load_g, weight_mode (total, per_hand, added, assisted), load_level (banda o máquina), rir, distance_m, duration_ms, calories.
 - `athlete_maxes` — id (lo genera la app), athlete_user_id, exercise_id, base_exercise_id (el de Afondo del que salió), exercise_name, load_g, tenant_id (null si lo puso el atleta), recorded_by, recorded_at. Solo se agregan filas; el vigente es el más reciente (ADR-031). Se lee por `list_athlete_maxes()`.
-- `athlete_week_stats` — tenant_id, athlete_user_id, workout_id, week_start, assigned, completed, rpe_sum, rpe_count, duration_sum_s. Proyección para el análisis del coach (ADR-034). Clave única: tenant_id, athlete_user_id, workout_id, week_start.
+- `attention_settings` — tenant_id, missed_in_row, idle_days, warn_no_workouts, high_effort, high_effort_times. Límites de "Necesita atención" de cada coach; null = apagado. El análisis se cuenta al momento con `get_analysis()` (ADR-050).
 - `metrics_*` (P2) — proyecciones de progreso.
 
 ### scheduling (ADR-037)
@@ -436,7 +436,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | assignments, snapshots | A: las suyas, solo si está activo. C: las de *mis atletas* en su tenant. Las canceladas, nadie | C: asignar y ajustar solo a *mi atleta* activo; mover, quitar o ajustar solo en `scheduled`. A: empezar la suya |
 | workout_logs, set_results | A: los suyos siempre. C: los de *mis atletas* hechos con él en la relación actual (`shared`) | A: guardar los suyos (reenviar no duplica), editarlos y borrarlos hasta `editable_until` (7 días). C: nunca |
 | athlete_maxes | A: los suyos. C: todos los de *mis atletas*, sin decir qué otro coach los puso | A: los suyos, si tiene coach. C: de *mi atleta* activo. Nadie edita ni borra |
-| athlete_week_stats | C: los de *mis atletas* en su tenant | Solo Sistema |
+| attention_settings | C: los suyos | C: los suyos |
 | athlete_access | C y A: la fila que les corresponde | Solo Sistema |
 
 ### scheduling

@@ -372,3 +372,15 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   9. Sin coach, el atleta solo ve: conserva todo, pero no anota resultados ni 1RM nuevos. La app se lo dice: "Podrás anotar cuando entrenes con un coach". Sí entra lo que hizo sin señal antes de terminar, y puede corregir o borrar lo de sus últimos 7 días. Un congelado sí tiene coach.
   10. El mapa corporal se marca por zona (15) y vive en el registro (`felt`), sin tabla aparte.
 - **Consecuencias:** las rutinas gratis de la vitrina dicen "Se guarda en tu historial"; al construirlas hay que decidir si alguien sin coach puede registrarlas. No hay forma de restaurar para un coach el historial de un atleta que regresa. Compartir historial con un coach nuevo, si se pide, será una decisión del atleta en otro ADR. El análisis del coach (`athlete_week_stats`, ADR-034) va en la siguiente migración y se alimenta de `WorkoutCompleted`, `WorkoutLogEdited` y `WorkoutLogDeleted`. Dos teléfonos que registran la misma rutina: entra el primero.
+
+## ADR-050 Análisis del coach calculado al momento
+- **Estado:** Aceptado por luis, 2026-12-28. Reemplaza de ADR-034 la proyección `athlete_week_stats` y los límites fijos de "Necesita atención".
+- **Contexto:** ADR-034 pedía una tabla de totales actualizada por eventos. Mover, quitar, editar, borrar o terminar la relación obliga a corregir esos totales; si una corrección falla, el resumen queda mal sin avisar.
+- **Decisión:**
+  1. `delivery.get_analysis(semanas)` cuenta las asignaciones y registros reales en cada consulta, con los permisos de quien la llama (RLS). Sin tabla de totales, sin eventos.
+  2. Periodos de 4 o 12 semanas cerradas, de lunes a domingo, en la zona horaria del coach. Con 4 semanas se compara contra las 4 anteriores.
+  3. Una rutina hecha otro día cuenta como hecha en la semana en que estaba asignada.
+  4. Solo cuentan los atletas activos de hoy. Quien se fue o está congelado sale del análisis, también de las semanas pasadas.
+  5. "Necesita atención" es al día de hoy. Cada coach cambia o apaga sus límites (`delivery.attention_settings`). Iniciales: 2 faltas seguidas, 7 días sin entrenar, sin rutinas esta semana, y esfuerzo de 9 o más 2 veces seguidas. Hoy no cuenta como falta. Quien nunca ha entrenado se cuenta desde su primera rutina.
+- **Medido, 12 semanas:** en FondoApp, 200 atletas y 12,000 rutinas, unos 160 ms. En local, 200 atletas, 80 a 106 ms; 1,000 atletas, unos 390 ms.
+- **Consecuencias:** si para un coach pasa de 500 ms, se agrega la tabla de totales y se llena con los datos existentes, sin cambiar las pantallas. El diseño necesita una pantalla nueva para los límites de atención.

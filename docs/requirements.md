@@ -26,7 +26,7 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Contenido del coach aparte del plan: sesiones sueltas, videos por enlace (YouTube/Vimeo) y consejos de texto, con borrador. El coach elige quién lo ve: **solo sus atletas** (cualquier coach) o **todos** en Explorar y su perfil (solo coach aprobado).
 - Panel web interactivo: armar la sesión arrastrando ejercicios y asignar arrastrando la sesión al día del atleta, con deshacer. Los cambios del calendario se envían juntos al confirmar. Todo se puede hacer también sin arrastrar.
 - Panel del coach con una tarea por página (ADR-034). En la ficha del atleta, el coach ve lo ya asignado y agrega sesiones a partir de una fecha, eligiendo días y semanas; los días ocupados no se tocan.
-- Análisis del coach: cumplimiento, sesiones hechas, esfuerzo, atletas que necesitan atención, por atleta y por sesión. Progreso del atleta: 1RM y series por músculo.
+- Análisis del coach: cumplimiento, sesiones hechas, esfuerzo, atletas que necesitan atención, por atleta y por sesión. Progreso del atleta: 1RM y series por músculo. El coach ajusta cuándo un atleta necesita atención (ADR-050).
 - 1RM de cada atleta por ejercicio: la app convierte los porcentajes a kilos.
 - Atleta: ver por bloque, marcar completado, registrar resultados reales por serie, score (AMRAP/For Time), RPE y nota; historial. Funciona **offline** para la sesión del día.
 - Al entrenar, el atleta elige anotar sus series o solo seguir los ejercicios uno por uno, y cambia cuando quiera (ADR-040).
