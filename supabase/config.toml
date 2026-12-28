@@ -10,7 +10,7 @@ enabled = true
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
-schemas = ["public", "graphql_public", "identity", "coaching", "roster", "training", "delivery", "billing", "scheduling"]
+schemas = ["public", "graphql_public", "identity", "coaching", "roster", "training", "delivery", "billing", "scheduling", "notifications"]
 # Extra schemas to add to the search_path of every request.
 extra_search_path = ["public", "extensions"]
 # The maximum number of rows returns from a view, table, or stored procedure. Limits payload size
@@ -422,4 +422,11 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.billing]
+verify_jwt = false
+
+# Avisos. Validan secreto compartido y firma de Resend.
+[functions.notifications-worker]
+verify_jwt = false
+
+[functions.resend-webhook]
 verify_jwt = false

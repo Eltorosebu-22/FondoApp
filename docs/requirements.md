@@ -41,13 +41,13 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Disponibilidad del coach: horarios por semana, ubicaciones, tipos de cita, reglas y días libres (ADR-038).
 - Reservas: el atleta reserva, cambia o cancela con cada uno de sus coaches en horas libres; la gente nueva puede pedir una cita inicial si el coach lo permite.
 - Límite de citas por atleta en cada tipo (por día, semana, mes o una sola vez), con excepciones por atleta (ADR-039).
-- Recordatorios de citas para atleta y coach, por push y correo.
+- Avisos en el teléfono y en la app, configurables por el coach; cada quien silencia los suyos (ADR-055).
 - Conexiones: entrar con Google y con Apple, Google Calendar, enlace de Calendly o Cal.com, enlace de Zoom y calendario ICS.
-- Correo transaccional (invitación, solicitud, asignación, cita).
+- Correo solo para recordatorio de cita del atleta y próximos cobros del coach (ADR-055).
 - Retención de inactivos (archivado y anonimización).
 
 ### P2
-Servicios con precio en el perfil del coach, programas de Afondo a la venta, traer citas de Calendly, crear salas de Zoom o Meet automáticamente, velocidad de barra, carga excéntrica distinta, programas de varias semanas y programación mensual, autoguardado, galería de fotos del coach, push fuera de las citas, paquetes de citas y clases en grupo, recordatorios por WhatsApp, inglés, gestión de promociones desde el panel, CFDI automático, pruebas E2E móviles (Maestro).
+Servicios con precio en el perfil del coach, programas de Afondo a la venta, traer citas de Calendly, crear salas de Zoom o Meet automáticamente, velocidad de barra, carga excéntrica distinta, programas de varias semanas y programación mensual, autoguardado, galería de fotos del coach, mensajes escritos por el coach a sus atletas, paquetes de citas y clases en grupo, recordatorios por WhatsApp, inglés, gestión de promociones desde el panel, CFDI automático, pruebas E2E móviles (Maestro).
 
 ### Después del MVP: rutinas con IA (ADR-042)
 - El coach escribe la rutina en texto natural y la IA llena un borrador en el editor normal; el coach revisa y guarda.

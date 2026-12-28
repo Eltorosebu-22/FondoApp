@@ -335,7 +335,12 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `inbox` — eventos internos ya procesados.
 
 ### notifications
-- `push_tokens`, `preferences`, `deliveries` (event_id único, channel (email, push, in_app), template, status, provider_id, read_at).
+- `notices` — la lista de avisos dentro de Afondo. Índice `(user_id, created_at desc)`.
+- `deliveries` — lo que sale por push o correo: status, attempts, expires_at. Índice parcial de pendientes `(next_try_at)`.
+- `charge_notices` — prueba de cada aviso de cobro, inmutable una vez enviado.
+- `coach_settings`, `preferences` — qué avisa el coach y qué silencia cada quien.
+- `push_tokens`, `push_tickets`, `inbox`.
+- Tareas: recordatorios cada 5 min (índice `scheduling.appointments_upcoming_idx`), cobros cada hora, envío cada minuto, limpieza diaria.
 
 ### audit
 - `log` — occurred_at, actor_user_id, schema, table, action (CHECK), entity_id, before, after. Solo triggers.
@@ -473,8 +478,11 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 ### notifications
 | Tabla | Leer | Escribir |
 |---|---|---|
-| push_tokens, preferences | El propio | El propio |
-| deliveries | Ad | Solo Sistema |
+| notices | El propio. Ad: todos, menos los de citas | El propio, marcar leído (RPC) |
+| preferences | El propio | El propio (RPC) |
+| coach_settings | C: los suyos | C: los suyos (RPC) |
+| charge_notices | C: los suyos. Ad: todos | Solo Sistema |
+| push_tokens, deliveries, push_tickets | Solo Sistema | Solo Sistema |
 
 ### Reglas de tiempo y estado a probar
 - No agregar atleta por encima de `max_athletes`; no crear sesión por encima de `max_workouts`.

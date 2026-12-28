@@ -449,3 +449,18 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   6. Quien reserva sin ser atleta deja ver su nombre y foto a ese coach. Con una cita aceptada ve la dirección o el enlace, hasta que termina.
   7. Google Calendar entra en este módulo, en su propia migración. Los recordatorios de ADR-038 se construyen con `notifications`, que es quien los envía. Se calculan al revisar las citas próximas, sin tabla de recordatorios por enviar.
 - **Consecuencias:** toda escritura en la agenda bloquea la fila del coach en `scheduling.coaches`; las reservas de un mismo coach se forman una tras otra. El coach conserva la lista de citas con quien ya se fue. No se registra si alguien faltó.
+
+## ADR-055 Avisos: qué llega al teléfono, qué por correo y la prueba de los cobros
+- **Estado:** Aceptado por luis, 2026-12-28. Precisa ADR-038. Reemplaza el punto 10 de ADR-052.
+- **Contexto:** faltaba decidir qué suena en el teléfono, qué se manda por correo y quién avisa de los cobros. El plan gratis de Resend permite 100 correos al día en toda la plataforma, y alguien podría crear cuentas para gastarlos.
+- **Decisión:**
+  1. El coach elige qué avisos suenan, los suyos y los de sus atletas, y cuánto antes se recuerda una cita: 1, 2, 3, 6 o 12 horas. "Rutina terminada" viene apagado; lo demás, encendido. Los push de rutinas y solicitudes pasan al MVP.
+  2. Cada persona silencia los suyos. Que el coach agende, acepte, cambie o cancele una cita llega siempre.
+  3. Todo aviso queda en la lista dentro de Afondo durante 90 días, suene o no. El admin lee los de todos para dar soporte, menos los de citas, que siguen privadas (ADR-054).
+  4. Por correo solo van el recordatorio de cita del atleta y los próximos cobros. Un cambio o una cancelación no se manda por correo.
+  5. Contra el abuso: un correo de recordatorio por persona al día, solo a correos confirmados, y máximo 80 al día en toda la plataforma. Los 20 restantes quedan para cobros, que además salen primero. Al teléfono, máximo 50 avisos por persona al día.
+  6. Afondo avisa al coach 7 días antes de que termine la prueba y de cada renovación, con monto, fecha y cómo cancelar. Si cambia de plan, sale otro aviso con el dato nuevo. Se reintenta por varios días.
+  7. `notifications.charge_notices` guarda a qué correo se mandó, el texto exacto, cuándo salió y si llegó o rebotó. Una vez enviado no se edita ni se borra. Lo leen el coach y el admin.
+  8. Poner varias rutinas de una vez, o una serie de citas, es un solo aviso.
+  9. Los correos son HTML escrito en la Edge Function, sin React Email: son dos.
+- **Consecuencias:** quien no tenga la app no se entera de una cancelación hasta que entre a la web o se lo digan. Con más de 80 recordatorios al día, los que sobran no salen por correo; ahí toca el plan de pago. Hay que apagar los recordatorios de Stripe para no mandar doble. Los eventos anteriores a este módulo se cierran sin avisar. El texto guardado contiene datos personales: el aviso de privacidad debe decir cuánto se conserva.

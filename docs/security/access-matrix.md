@@ -232,5 +232,26 @@ Confirmada por luis, 2026-12-28. Actores: `new` = sin relación con `coach_a` ·
 | Nombre y foto de una persona nueva (`identity.list_my_requesters()`) | leer | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Mientras su cita no se rechace, venza o cancele |
 | Todas las tablas, funciones internas y handlers | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
 
+## Avisos (migración 14)
+Confirmada por luis, 2026-12-28. Actores: `athlete` = cualquier persona con sesión · `coach_a` = el dueño · `coach_b` = otro coach.
+
+| Recurso | Acción | anon | athlete | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `notices` | leer | ❌ | 🔸 | 🔸 | 🔸 | cond: | Cada quien los suyos. Admin con 2FA: los de todos, menos los de citas |
+| `preferences` | leer | ❌ | 🔸 | 🔸 | 🔸 | 🔸 | Cada quien los suyos |
+| `coach_settings` | leer | ❌ | ❌ | ✅ | 🔸 | ❌ | |
+| `charge_notices` | leer | ❌ | ❌ | ✅ | 🔸 | ✅ | Admin con 2FA |
+| `charge_notices` | editar o borrar | ❌ | ❌ | ❌ | ❌ | ❌ | Ni Sistema: una vez enviado solo se anota, una vez, si llegó o rebotó |
+| `push_tokens`, `deliveries`, `push_tickets`, `inbox` | leer | ❌ | ❌ | ❌ | ❌ | ❌ | Solo Sistema |
+| `register_push_token()`, `remove_push_token()`, `mark_notices_read()`, `save_preferences()` | ejecutar | ❌ | 🔸 | 🔸 | 🔸 | 🔸 | Solo lo suyo. Máximo 5 teléfonos |
+| `save_coach_settings()` | ejecutar | ❌ | ❌ | ✅ | 🔸 | ❌ | |
+| `claim_deliveries()`, `finish_delivery()`, `tickets_to_check()`, `finish_tickets()`, `record_email_result()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | Solo `service_role` |
+| Todas las tablas, funciones internas y handlers | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
+
+| Endpoint | Tipo | Quién lo llama | Sin permiso |
+|---|---|---|---|
+| `notifications-worker` | interno | pg_cron con secreto compartido | 401 |
+| `resend-webhook` | interno | Resend con firma | 401 |
+
 ## Endpoints
 Ninguno todavía.

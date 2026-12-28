@@ -20,7 +20,7 @@ Se pueden probar con relojes de prueba:
 
 ## Antes de cobrar de verdad
 - [ ] Configurar en Stripe: reintentos durante 1 semana y después cancelar la suscripción.
-- [ ] El recordatorio de renovación sale al menos 5 días naturales antes, y el de fin de prueba también. En modo de prueba Stripe no los envía.
+- [ ] Apagar en Stripe los recordatorios de fin de prueba y de renovación: ya los manda Afondo 7 días antes (ADR-055).
 - [ ] Un abogado revisa términos, cancelación y "sin devoluciones" (LFPC). Un contador revisa IVA y CFDI.
 - [ ] Llaves y webhook de cobro real en un proyecto de producción, con `STRIPE_ALLOW_LIVE=true`.
 - [ ] Un cobro real pequeño, su recibo y su cancelación.
@@ -38,6 +38,15 @@ Se pueden probar con relojes de prueba:
 - [ ] Revisión de Google de la app: dominio propio, aviso de privacidad y video. Sin ella, tope de 100 personas; en modo de prueba, la conexión caduca a los 7 días.
 - [ ] Calendario de Apple y Outlook por enlace privado (ADR-037): falta construirlo.
 - [ ] Coach y atleta en zonas horarias distintas, en pantalla.
+
+## Avisos
+- [ ] **Antes de cobrar de verdad:** subir `notifications-worker` y `resend-webhook`, con sus secretos (`RESEND_API_KEY`, `MAIL_FROM`, `RESEND_WEBHOOK_SECRET`, `NOTIFICATIONS_WORKER_SECRET`) y en Vault `notifications_worker_url` y `notifications_worker_secret`. Hasta entonces no sale ningún correo ni push; solo se probaron con Resend y Expo simulados.
+- [ ] Cuenta de Resend, dominio propio verificado y un correo real recibido, que no caiga en spam.
+- [ ] Un aviso real en un iPhone y en un Android. Hace falta la app instalada.
+- [ ] Tocar un aviso abre la pantalla correcta, y el botón del correo también: `/citas` y `/configuracion/suscripcion` todavía no existen.
+- [ ] El correo de cobro llega 7 días antes, con reloj de prueba de Stripe.
+- [ ] Los correos de confirmar cuenta y cambiar contraseña los manda Supabase, no este módulo. En producción necesitan su propio servicio y cuentan aparte de los 80.
+- [ ] Decidir cuántos años se guarda la prueba de los avisos de cobro.
 
 ## Resto de la app
 - [ ] Pantallas: que nadie vea botones que la base le niega. Aún no hay pantallas.
