@@ -1,0 +1,21 @@
+{
+  "title": "Atletas",
+  "seats": "{used} de {max} lugares",
+  "invite": "Invitar atleta",
+  "searchLabel": "Buscar atleta",
+  "filters": { "all": "Todos", "attention": "Necesitan atención", "ok": "Al día", "frozen": "Congelados" },
+  "columns": { "athlete": "Atleta", "last": "Último entreno", "week": "Esta semana", "completion": "Cumplimiento", "status": "Estado" },
+  "never": "Aún no entrena",
+  "noWeek": "Sin rutinas",
+  "week": "{done} de {total}",
+  "noData": "Sin datos",
+  "ok": "Al día",
+  "frozen": "Congelado",
+  "completionHint": "Cumplimiento: rutinas hechas de las asignadas en las últimas 4 semanas.",
+  "emptyFilter": "Nadie con ese filtro",
+  "empty": { "title": "Todavía no tienes atletas", "text": "Crea un código y mándaselo. En cuanto lo use, aparece aquí." },
+  "attention": { "missed": "Faltó a {count} seguidas", "idle": "{days} días sin entrenar", "no_workouts": "Sin rutinas esta semana", "high_effort": "Esfuerzo {effort} o más, {times} veces seguidas" },
+  "request": { "text": "{name} quiere entrenar contigo", "accept": "Aceptar", "decline": "Rechazar", "accepted": "{name} ya es tu atleta", "declined": "Rechazaste la solicitud" },
+  "codes": { "title": "Invitar atleta", "text": "Cada código sirve para una persona y vence. Mándaselo por WhatsApp o como prefieras.", "label": "¿Para quién es?", "labelHint": "Opcional, solo tú lo ves", "create": "Crear código", "active": "Códigos sin usar", "none": "No tienes códigos sin usar.", "copy": "Copiar", "copied": "Copiaste el código {code}", "revoke": "Anular", "revoked": "Anulaste el código", "expires": "Vence el {date}", "full": "Ya usaste todos tus lugares. Sube de plan o da de baja a alguien para invitar." },
+  "over": { "title": "Tienes más atletas que lugares", "text": "Elige con quiénes sigues. Los demás quedan congelados: conservan su historial, pero no reciben rutinas.", "choose": "Elegir atletas", "save": "Seguir con {count}", "saved": "Listo. Guardamos a quiénes sigues entrenando." }
+}

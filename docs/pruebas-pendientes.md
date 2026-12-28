@@ -3,7 +3,8 @@
 Lo que **no** está probado todavía. Se palomea al probarlo; nada de aquí se da por bueno antes. Lo ya probado vive en `supabase/tests/security/`.
 
 ## Cobro (Stripe), en modo de prueba
-Necesitan la pantalla de pago:
+La pantalla ya existe; falta poner `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` en `nextjs-app/.env.local`:
+- [ ] El recorrido completo en pantalla: contratar, cambiar de plan, cancelar, seguir, cambiar tarjeta y ver recibos. Solo se probó hasta el resumen antes de pagar.
 - [ ] Capturar una tarjeta en el componente de Stripe y empezar la prueba. Hasta hoy la suscripción se creó directo por la API.
 - [ ] Tarjeta que pide confirmación del banco (3D Secure), al contratar y al subir de plan. Al subir, Stripe responde error si el banco pide confirmar: decidir qué ve el coach.
 - [ ] Cambiar la tarjeta con un cobro pendiente: se reintenta y vuelve el plan. Solo probado con un Stripe simulado.
@@ -26,7 +27,8 @@ Se pueden probar con relojes de prueba:
 - [ ] Un cobro real pequeño, su recibo y su cancelación.
 
 ## Vitrina del coach
-- [ ] Subir la foto y el archivo de una certificación desde la pantalla, y cambiar la foto sin seguir viendo la anterior.
+- [x] Subir y quitar la foto, y subir el archivo de una certificación, desde la pantalla.
+- [ ] Cambiar la foto por otra sin seguir viendo la anterior.
 - [ ] Botones de reportar y bloquear en la app, y un correo de contacto visible. Apple los pide (regla 1.2).
 - [ ] Apple también pide un filtro antes de publicar. Hoy el admin aprueba al coach, no cada publicación: decidir si alcanza.
 - [ ] Rutina gratis hecha sin señal que ya no está disponible al sincronizar: qué ve la persona.
@@ -43,14 +45,18 @@ Se pueden probar con relojes de prueba:
 - [ ] **Antes de cobrar de verdad:** subir `notifications-worker` y `resend-webhook`, con sus secretos (`RESEND_API_KEY`, `MAIL_FROM`, `RESEND_WEBHOOK_SECRET`, `NOTIFICATIONS_WORKER_SECRET`) y en Vault `notifications_worker_url` y `notifications_worker_secret`. Hasta entonces no sale ningún correo ni push; solo se probaron con Resend y Expo simulados.
 - [ ] Cuenta de Resend, dominio propio verificado y un correo real recibido, que no caiga en spam.
 - [ ] Un aviso real en un iPhone y en un Android. Hace falta la app instalada.
-- [ ] Tocar un aviso abre la pantalla correcta, y el botón del correo también: `/citas` y `/configuracion/suscripcion` todavía no existen.
+- [ ] Tocar un aviso abre la pantalla correcta, y el botón del correo también (`/citas` y `/plan`).
 - [ ] El correo de cobro llega 7 días antes, con reloj de prueba de Stripe.
 - [ ] Los correos de confirmar cuenta y cambiar contraseña los manda Supabase, no este módulo. En producción necesitan su propio servicio y cuentan aparte de los 80.
 - [ ] Decidir cuántos años se guarda la prueba de los avisos de cobro.
 
 ## Resto de la app
-- [ ] Pantallas: que nadie vea botones que la base le niega. Aún no hay pantallas.
-- [ ] Web: que ninguna página guardada incluya datos de usuarios (prerender).
+- [ ] Pantallas del panel como coach **sin plan**: que no aparezcan botones que la base le niega. Se recorrieron como coach con plan, admin y atleta.
+- [x] Web: ninguna página guardada incluye datos de usuarios (prerender).
+- [ ] Guardar en el repo las pruebas de navegador del panel. Se corrieron a mano contra desarrollo.
+- [ ] Crear cuenta, confirmar el correo y cambiar la contraseña con un correo real. Antes, poner en Supabase la dirección del sitio y la de regreso.
+- [ ] Exigir los dos pasos a los coaches de pago también en la base (regla 14). Hoy solo se exige al admin.
+- [ ] Cerrar cuenta y pedir copia de datos: no existen en la base, por eso no están en Configuración.
 - [ ] App: registrar un entrenamiento sin señal y sincronizar al volver, también si la relación terminó mientras tanto.
 - [ ] Por la API, que un atleta que vuelve con un coach puede anotar de nuevo. Probado en la base; la prueba por la API era débil.
 - [ ] Carga: muchos coaches y atletas a la vez. Solo se midió el análisis de un coach.

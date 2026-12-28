@@ -42,7 +42,7 @@ export const chargeEmail = (data: Charge, appUrl: string): Email => {
       `Después se renueva cada ${period}, hasta que canceles.`,
       `Si no quieres seguir, cancela antes de esa fecha en Configuración, Suscripción, Cancelar. No se te cobrará.`,
     ],
-    { label: 'Ver o cancelar mi suscripción', url: `${appUrl}/configuracion/suscripcion` },
+    { label: 'Ver o cancelar mi suscripción', url: `${appUrl}/plan` },
     'Te avisamos antes de cada cobro. Este correo no se puede apagar.',
   )
 }

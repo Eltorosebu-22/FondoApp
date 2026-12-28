@@ -1,0 +1,22 @@
+{
+  "app": "Afondo",
+  "coach": "Coach",
+  "menu": { "label": "Panel", "open": "Abrir menú", "close": "Cerrar menú", "people": "Personas", "training": "Entrenamiento", "share": "Compartir", "home": "Inicio", "analysis": "Análisis", "athletes": "Atletas", "calendar": "Calendario", "appointments": "Citas", "workouts": "Rutinas", "exercises": "Ejercicios", "content": "Contenido", "profile": "Mi perfil público", "notices": "Avisos", "settings": "Configuración", "admin": "Administración", "unread": "Tienes avisos sin leer", "logout": "Salir de la cuenta" },
+  "plan": { "none": "Sin plan", "start": "Empieza tu prueba gratis", "seats": "{used} de {max} atletas", "needed": "Necesitas un plan para hacer cambios. Tus datos siguen aquí.", "see": "Ver planes" },
+  "stepper": { "less": "Menos: {label}", "more": "Más: {label}" },
+  "notFound": { "title": "No encontramos esta página", "text": "Puede que el enlace esté mal o que ya no exista.", "go": "Ir a Afondo" },
+  "undo": "Deshacer",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "save": "Guardar cambios",
+  "saved": "Guardado",
+  "saving": "Guardando",
+  "search": "Buscar",
+  "view": "Ver",
+  "all": "Todos",
+  "copied": "Copiado",
+  "loading": "Cargando",
+  "errorLabel": "Error",
+  "error": { "network": "No hay conexión. Revisa tu internet e intenta de nuevo.", "generic": "No se pudo completar. Intenta de nuevo.", "forbidden": "No tienes permiso para hacer esto.", "conflict": "Alguien cambió esto mientras lo editabas. Recarga para ver lo último.", "section": "No pudimos cargar esta parte.", "retry": "Intentar de nuevo" },
+  "disciplines": { "strength": "Fuerza", "functional": "Funcional", "running": "Carrera", "mobility": "Movilidad", "hybrid": "Híbrido" }
+}

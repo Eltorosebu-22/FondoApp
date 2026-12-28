@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
+/* Colores de docs/brand.md §4. El rojo queda reservado para el mapa corporal. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0b1126);
+  --surface: light-dark(#e9edfb, #18203f);
+  --soft: light-dark(#f4f6fd, #121935);
+  --ink: light-dark(#0e1638, #f2f4fd);
+  --mute: light-dark(#56607f, #a9b3d3);
+  --primary: light-dark(#1b3fc4, #93a9ff);
+  --on-primary: light-dark(#ffffff, #0b1126);
+  --edge: light-dark(#7480a5, #7784b0);
+  --side: light-dark(#0e1638, #18203f);
+  --ok: light-dark(#ddf3e7, #0f3d2c);
+  --ok-ink: light-dark(#0a5c3b, #a6e8c8);
+  --warn: light-dark(#ffe8cc, #4a2a06);
+  --warn-ink: light-dark(#7a3d00, #ffd3a1);
+  --err: light-dark(#f9ddf0, #4b1239);
+  --err-ink: light-dark(#8a1460, #ffb8e3);
+  --off: light-dark(#eef0f6, #1f2745);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-edge: var(--edge);
+  --color-side: var(--side);
+  --color-now: #ffd21f;
+  --color-night: #0e1638;
+  --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-err: var(--err);
+  --color-err-ink: var(--err-ink);
+  --color-off: var(--off);
+  --font-sans: var(--font-archivo), Arial, sans-serif;
+  --radius-card: 28px;
+  --radius-field: 16px;
+  --ease-brand: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@layer base {
+  body { background: var(--bg); color: var(--ink); font-size: 16px; line-height: 24px; }
+  h1, .wide { font-stretch: 125%; font-weight: 850; letter-spacing: -0.03em; text-wrap: balance; }
+  h2 { font-size: 20px; line-height: 26px; font-weight: 700; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .on-night :focus-visible { outline-color: #ffffff; }
+  dialog::backdrop { background: rgb(14 22 56 / 0.55); }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }

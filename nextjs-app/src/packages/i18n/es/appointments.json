@@ -1,0 +1,10 @@
+{
+  "title": "Citas", "tabs": { "agenda": "Agenda", "hours": "Disponibilidad", "types": "Tipos de cita", "places": "Ubicaciones", "reminders": "Recordatorios" },
+  "week": "Del {from} al {to}", "before": "Antes", "after": "Después", "new": "Nueva cita", "noAthletes": "Para agendar necesitas un atleta activo.", "invite": "Invitar a alguien", "someone": "Alguien", "empty": "No hay citas esta semana",
+  "asks": "{name} pide: {title}", "accept": "Aceptar", "decline": "Rechazar", "past": "Elige una hora que no haya pasado", "dayOff": "No trabajas", "addAt": "Agendar el {day} a las {time}",
+  "kinds": { "in_person": "Presencial", "video": "Videollamada" }, "status": { "requested": "Por aceptar", "scheduled": "Agendada", "confirmed": "Confirmada" }, "guest": "Aún no es tu atleta", "seeAthlete": "Ver atleta",
+  "change": "Cambiar", "changeTitle": "Cambiar cita", "cancel": "Cancelar cita", "cancelTitle": "Cancelar cita", "cancelText": "Le avisamos a la otra persona en ese momento.", "cancelOne": "Solo esta cita", "cancelSeries": "Esta y las que siguen", "keep": "No cancelar",
+  "athlete": "Atleta", "pick": "Elegir atleta", "type": "Tipo de cita", "noType": "Sin tipo", "where": "¿Dónde?", "place": "Ubicación", "needPlace": "Primero agrega un lugar.", "addPlace": "Agregar ubicación", "needRoom": "Tu atleta verá el enlace cuando guardes tu sala.", "addRoom": "Poner mi sala",
+  "day": "Día", "time": "Hora", "length": "Duración", "repeat": "Repetir", "weeks": "{count, plural, one {Solo esta vez} other {# semanas}}", "clash": "Ya tienes cita con {name} a esa hora.", "isDayOff": "Ese día lo marcaste como libre.", "odd": "Esa hora no existe por el cambio de horario.", "book": "Agendar", "saveChange": "Guardar cambio",
+  "created": "{count, plural, one {Agendaste la cita} other {Agendaste # citas}}", "moved": "Cambiaste la cita", "accepted": "Aceptaste la cita", "declined": "Rechazaste la cita", "cancelled": "Cancelaste la cita"
+}

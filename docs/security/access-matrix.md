@@ -254,4 +254,13 @@ Confirmada por luis, 2026-12-28. Actores: `athlete` = cualquier persona con sesi
 | `resend-webhook` | interno | Resend con firma | 401 |
 
 ## Endpoints
-Ninguno todavía.
+Rutas del panel web. Deciden qué se muestra; los datos los protege la base. Probado el 2026-12-28 en navegador.
+
+| Ruta | Anónimo | Atleta | Coach | Admin |
+|---|---|---|---|---|
+| `/entrar`, `/crear-cuenta`, `/olvide` | abre | a su inicio | a su inicio | a su inicio |
+| `/auth/confirmar` | abre | abre | abre | abre |
+| `/descarga`, `/bienvenida`, `/nueva-contrasena` | a `/entrar` | abre | abre | abre |
+| Panel (`/inicio`, `/atletas`, `/citas`, `/plan`, …) | a `/entrar` | a `/descarga` | abre | solo si también es coach |
+| `/admin` | a `/entrar` | a `/descarga` | a `/inicio` | abre; sin dos pasos solo ofrece activarlos |
+| `/codigo` | a `/entrar` | con dos pasos activados, todo lleva aquí hasta poner el código | igual | igual |

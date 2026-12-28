@@ -1,0 +1,4 @@
+{
+  "title": "Rutinas", "note": "Ármalas una vez y asígnalas cuando quieras", "limit": "{used} de {max} rutinas de tu plan", "new": "Nueva rutina", "search": "Buscar rutina", "type": "Tipo", "deletedOnes": "Borradas", "deletedText": "Se borran para siempre a los 30 días.",
+  "empty": "Todavía no tienes rutinas", "emptyText": "Crea la primera, agrégale bloques y asígnala a tus atletas.", "none": "No hay rutinas así", "noExercises": "Sin ejercicios todavía", "edit": "Editar", "copy": "Copiar", "delete": "Borrar", "restore": "Recuperar", "assign": "Asignar", "name": "Nombre", "create": "Crear y armar", "copied": "Copiaste {name}", "deleted": "Borraste {name}. La puedes recuperar 30 días.", "restored": "Recuperaste {name}"
+}

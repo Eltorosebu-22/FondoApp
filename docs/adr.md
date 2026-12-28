@@ -464,3 +464,12 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   8. Poner varias rutinas de una vez, o una serie de citas, es un solo aviso.
   9. Los correos son HTML escrito en la Edge Function, sin React Email: son dos.
 - **Consecuencias:** quien no tenga la app no se entera de una cancelación hasta que entre a la web o se lo digan. Con más de 80 recordatorios al día, los que sobran no salen por correo; ahí toca el plan de pago. Hay que apagar los recordatorios de Stripe para no mandar doble. Los eventos anteriores a este módulo se cierran sin avisar. El texto guardado contiene datos personales: el aviso de privacidad debe decir cuánto se conserva.
+
+## ADR-056 Panel web: cómo se entra y qué ve el atleta
+- **Estado:** Aceptado por luis, 2026-12-28. Precisa ADR-055 (sus consecuencias) y ADR-008.
+- **Contexto:** al construir el panel había que decidir el acceso y qué hace un atleta que entra a la web.
+- **Decisión:**
+  1. Se entra con correo y contraseña, con correo confirmado. Google se agrega antes de abrir al público, junto con Google Calendar.
+  2. La web es solo para coaches y admin. El atleta que entra solo ve "Baja la app": ahí no puede ver sus avisos ni sus citas.
+  3. Quien activa la verificación en dos pasos no abre ninguna página hasta poner su código. Para el admin es obligatoria, y la base también la exige.
+- **Consecuencias:** quien no tenga la app no se entera de una cancelación hasta instalarla o hasta que se lo digan. El botón "Ver mi cita" del correo lleva a "Baja la app". Para los coaches, los dos pasos se piden en la web, pero la base todavía no los exige.
