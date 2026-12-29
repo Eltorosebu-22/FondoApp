@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Cambia tu contraseña</title>
+</head>
+<body style="margin:0;padding:0;background:#F4F6FD">
+<div style="display:none;max-height:0;overflow:hidden">Elige una contraseña nueva para tu cuenta.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6FD">
+  <tr><td align="center" style="padding:24px 16px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:Archivo,Arial,sans-serif;color:#0E1638">
+      <tr><td style="padding:22px 28px;background:#0E1638;border-radius:24px 24px 0 0;color:#FFFFFF;font-size:22px;line-height:26px;font-weight:bold;letter-spacing:-0.5px"><span style="color:#FFD21F">A</span>FONDO</td></tr>
+      <tr><td style="padding:28px;background:#FFFFFF;border-radius:0 0 24px 24px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr><td style="padding:0 0 16px"><h1 style="margin:0;font-size:26px;line-height:31px;font-weight:bold">Cambia tu contraseña</h1></td></tr>
+          <tr><td style="padding:0 0 16px;font-size:16px;line-height:24px">Pediste cambiar la contraseña de tu cuenta. El enlace vence en 1 hora y sirve una sola vez.</td></tr>
+          <tr><td style="padding:8px 0 24px">
+            <a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&amp;type=recovery&amp;ir=/nueva-contrasena" style="display:inline-block;padding:14px 26px;background:#1B3FC4;color:#FFFFFF;border-radius:999px;font-size:17px;line-height:24px;font-weight:bold;text-decoration:none">Elegir contraseña nueva</a>
+          </td></tr>
+          <tr><td style="padding:0 0 16px;font-size:14px;line-height:20px;color:#56607F">Si el botón no abre, copia esta dirección en tu navegador:<br><a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&amp;type=recovery&amp;ir=/nueva-contrasena" style="color:#1B3FC4;word-break:break-all">{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&amp;type=recovery&amp;ir=/nueva-contrasena</a></td></tr>
+          <tr><td style="padding:16px 0 0;border-top:1px solid #E9EDFB;font-size:14px;line-height:20px;color:#56607F">Si no lo pediste, ignora este correo. Tu contraseña sigue igual.</td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

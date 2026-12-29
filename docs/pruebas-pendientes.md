@@ -48,6 +48,9 @@ Se pueden probar con relojes de prueba:
 - [ ] Tocar un aviso abre la pantalla correcta, y el botón del correo también (`/citas` y `/plan`).
 - [ ] El correo de cobro llega 7 días antes, con reloj de prueba de Stripe.
 - [ ] Los correos de confirmar cuenta y cambiar contraseña los manda Supabase, no este módulo. En producción necesitan su propio servicio y cuentan aparte de los 80.
+- [ ] Conectar Resend en Supabase (SMTP), subir su límite de correos por hora y pegar las plantillas de `supabase/templates/` (el README dice dónde va cada una).
+- [ ] Con las plantillas ya pegadas: abrir un enlace real de confirmar y otro de cambiar contraseña en un navegador distinto. Si funciona, quitar "Ábrelo en este navegador" de `auth.json` (`signup.sent` y `forgot.sent`).
+- [ ] Resend ya es de pago (2026-12-29): subir el tope de 80 recordatorios al día antes de llegar a ese número de personas con cita.
 - [ ] Decidir cuántos años se guarda la prueba de los avisos de cobro.
 
 ## Página de inicio y textos legales
