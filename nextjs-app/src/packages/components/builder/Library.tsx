@@ -16,7 +16,7 @@ export const Library = ({ catalog, canAdd, onAdd }: { catalog: CatalogInterface;
   const [group, setGroup] = useState('')
   const usable = catalog.exercises.filter((e) => !e.archived && (e.mine || catalog.useAfondo))
   const list = usable.filter((e) => (!group || e.group === group) && matches(e.name, query))
-  if (!usable.length) return <p className="text-mute">{t('empty')} <Link href="/ejercicios" className="font-semibold text-primary underline underline-offset-4">{t('create')}</Link></p>
+  if (!usable.length) return <p className="text-mute">{t('empty')} <Link href="/ejercicios" className="font-semibold text-link underline underline-offset-4">{t('create')}</Link></p>
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <SearchField label={t('search')} value={query} onSearch={setQuery} />
@@ -25,7 +25,7 @@ export const Library = ({ catalog, canAdd, onAdd }: { catalog: CatalogInterface;
         {list.slice(0, PAGE).map((e) => (
           <li key={e.id} draggable={canAdd} onDragStart={(event) => event.dataTransfer.setData('text/plain', `ejercicio:${e.id}`)} className="flex min-h-14 items-center gap-2 border-t border-surface">
             <span className={`min-w-0 flex-1 ${canAdd ? 'cursor-grab' : ''}`}><strong className="block leading-5">{e.name}</strong><span className="text-[14px] leading-5 text-mute">{catalog.groups.find((g) => g.code === e.group)?.name}</span></span>
-            <IconButton icon="plus" label={t('add', { name: e.name })} disabled={!canAdd} onClick={() => onAdd(e)} className="text-primary!" />
+            <IconButton icon="plus" label={t('add', { name: e.name })} disabled={!canAdd} onClick={() => onAdd(e)} className="bg-surface text-link!" />
           </li>
         ))}
         {!list.length && <li className="py-6 text-center text-mute">{t('none')}</li>}

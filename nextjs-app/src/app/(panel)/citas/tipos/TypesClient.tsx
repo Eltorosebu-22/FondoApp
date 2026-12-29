@@ -2,35 +2,48 @@
 
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { useIsWide } from '@/packages/hooks/useIsWide'
 import { useBookingStore } from '@/packages/hooks/useStore/useBookingStore'
 import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
 import type { AppointmentTypeInterface, BookingInterface } from '@/packages/types/AppointmentInterface'
 import { Button } from '@/packages/ui/Button'
-import { Badge, EmptyState } from '@/packages/ui/Layout'
-import { TypeDialog } from '../components/TypeDialog'
+import { IconTile } from '@/packages/ui/IconTile'
+import { Badge, EmptyState, HeaderActions, HeaderNote } from '@/packages/ui/Layout'
+import { PickRow } from '@/packages/ui/PickRow'
+import { SidePanel } from '@/packages/ui/SidePanel'
+import { TypeEditor } from '../components/TypeEditor'
 
 export const TypesClient = ({ initial }: { initial: BookingInterface }) => {
   const t = useTranslations('booking')
   const { hasPlan } = useSessionStore()
+  const isWide = useIsWide()
   const store = useBookingStore(initial)
   const { types } = store.booking
-  const [editing, setEditing] = useState<AppointmentTypeInterface | null>(null)
-  const create = () => setEditing({ id: crypto.randomUUID(), name: '', minutes: 60, kind: 'in_person', audience: 'athletes', autoConfirm: true, changeLimitHours: 12, max: 1, period: 'week' })
-  const add = hasPlan && <Button icon="plus" onClick={create}>{t('types.new')}</Button>
-  if (!types.length) return <>{<EmptyState title={t('types.empty')} text={t('types.emptyText')} action={add} />}{editing && <TypeDialog type={editing} isNew store={store} onClose={() => setEditing(null)} />}</>
+  const [draft, setDraft] = useState<AppointmentTypeInterface | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const saved = types.find((x) => x.id === picked) ?? (isWide && !draft ? types[0] : undefined)
+  const current = hasPlan ? saved ?? draft : null
+  const close = () => { setDraft(null); setPicked(null) }
+  const create = () => { setPicked(null); setDraft({ id: crypto.randomUUID(), name: '', minutes: 60, kind: 'in_person', audience: 'athletes', autoConfirm: true, changeLimitHours: 12, max: 1, period: 'week' }) }
+  const add = hasPlan && types.length < 20 && <Button icon="plus" onClick={create}>{t('types.new')}</Button>
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-mute">{t('types.text')}</p>{types.length < 20 && add}</div>
-      <ul className="grid gap-3 lg:grid-cols-2">
-        {types.map((x) => (
-          <li key={x.id} className="flex flex-wrap items-center gap-3 rounded-card border border-surface p-5">
-            <div className="min-w-0 flex-1 basis-52"><strong className="block break-words">{x.name}</strong><span className="text-mute">{x.minutes} min, {t(x.kind === 'video' ? 'video' : 'inPerson')}, {x.max === null ? t('types.noLimit') : t(`types.per.${x.period}`, { count: x.max })}</span></div>
-            <Badge tone={x.audience === 'anyone' ? 'now' : 'plain'}>{t(`types.audience.${x.audience}`)}</Badge>
-            {hasPlan && <Button small tone="quiet" onClick={() => setEditing(x)}>{t('edit')}</Button>}
-          </li>
-        ))}
-      </ul>
-      {editing && <TypeDialog key={editing.id} type={types.find((x) => x.id === editing.id) ?? editing} isNew={!types.some((x) => x.id === editing.id)} store={store} onClose={() => setEditing(null)} />}
+      <HeaderNote>{t('types.text')}</HeaderNote>
+      {types.length > 0 && <HeaderActions>{add}</HeaderActions>}
+      <div className={`grid items-start gap-6 ${current ? 'xl:grid-cols-[minmax(0,1fr)_400px]' : ''}`}>
+        {!types.length ? <EmptyState title={t('types.empty')} text={t('types.emptyText')} action={add} /> : (
+          <ul className="flex min-w-0 flex-col gap-3">
+            {types.map((x) => (
+              <li key={x.id}><PickRow isPicked={x.id === current?.id} onPick={hasPlan ? () => { setDraft(null); setPicked(x.id) } : undefined}>
+                <IconTile name="appointments" tone={x.kind === 'video' ? 'video' : 'inPerson'} size={52} />
+                <span className="min-w-0 flex-1 basis-44"><strong className="block break-words">{x.name}</strong><span className="block text-mute">{x.minutes} min, {t(x.kind === 'video' ? 'video' : 'inPerson').toLowerCase()}, {(x.max === null ? t('types.noLimit') : t(`types.per.${x.period}`, { count: x.max })).toLowerCase()}</span></span>
+                <Badge tone={x.audience === 'anyone' ? 'now' : 'plain'}>{t(`types.audience.${x.audience}`)}</Badge>
+              </PickRow></li>
+            ))}
+          </ul>
+        )}
+        {current && <SidePanel title={t(saved ? 'types.editTitle' : 'types.new')} onClose={close}><TypeEditor key={current.id} type={current} isNew={!saved} store={store} onDeleted={close} onSaved={() => { setDraft(null); setPicked(isWide ? current.id : null) }} /></SidePanel>}
+      </div>
     </>
   )
 }

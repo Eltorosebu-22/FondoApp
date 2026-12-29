@@ -7,6 +7,8 @@ import { useAgendaStore } from '@/packages/hooks/useStore/useAgendaStore'
 import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
 import type { AgendaInterface, AppointmentInterface } from '@/packages/types/AppointmentInterface'
 import { Button } from '@/packages/ui/Button'
+import { Icon } from '@/packages/ui/Icon'
+import { Avatar, HeaderActions, HeaderNote } from '@/packages/ui/Layout'
 import { addDays, dayMonth, dayOf, longDay, timeOf } from '@/packages/utils/dates'
 import { AppointmentDetail } from './components/AppointmentDetail'
 import { AppointmentDialog, type Draft } from './components/AppointmentDialog'
@@ -28,20 +30,21 @@ export const AgendaClient = ({ initial }: { initial: AgendaInterface }) => {
     setDraft({ id: crypto.randomUUID(), day, minutes, appointment: null })
   }
   const when = (a: AppointmentInterface) => `${longDay(dayOf(a.startsAt, timezone))}, ${timeOf(a.startsAt, timezone)}`
-  const link = 'inline-flex min-h-12 items-center rounded-full bg-surface px-5 font-bold'
+  const link = 'inline-flex size-12 items-center justify-center rounded-full bg-surface text-link hover:bg-surface-over active:bg-surface-down'
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <h2 className="mr-auto">{t('week', { from: dayMonth(from), to: dayMonth(addDays(from, 6)) })}</h2>
-        <Link href={`/citas?semana=${addDays(from, -7)}`} className={link}>{t('before')}</Link>
-        <Link href={`/citas?semana=${addDays(from, 7)}`} className={link}>{t('after')}</Link>
+      <HeaderNote>{t('week', { from: dayMonth(from), to: dayMonth(addDays(from, 6)) })}</HeaderNote>
+      <HeaderActions>
+        <Link href={`/citas?semana=${addDays(from, -7)}`} aria-label={t('before')} title={t('before')} className={link}><Icon name="left" /></Link>
+        <Link href={`/citas?semana=${addDays(from, 7)}`} aria-label={t('after')} title={t('after')} className={link}><Icon name="right" /></Link>
         {canAdd && <Button icon="plus" onClick={() => open(today >= from && today <= addDays(from, 6) ? today : from < today ? today : from, 540)}>{t('new')}</Button>}
-      </div>
-      {!athletes.length && <p className="text-mute">{t('noAthletes')} <Link href="/atletas" className="font-semibold text-primary underline underline-offset-4">{t('invite')}</Link></p>}
+      </HeaderActions>
+      {!athletes.length && <p className="text-mute">{t('noAthletes')} <Link href="/atletas" className="font-semibold text-link underline underline-offset-4">{t('invite')}</Link></p>}
       {requests.map((r) => (
-        <section key={r.id} className="flex flex-wrap items-center gap-3 rounded-card bg-now px-6 py-4 text-night">
+        <section key={r.id} className="flex flex-wrap items-center gap-3 rounded-card bg-note px-5 py-3.5">
+          <Avatar name={r.name || t('someone')} />
           <div className="min-w-0 flex-1 basis-60"><strong>{t('asks', { name: r.name || t('someone'), title: r.title })}</strong><p>{when(r)}, {r.place ?? t('kinds.video')}</p></div>
-          {hasPlan && <><Button small tone="nightOutline" busy={isBusy(r.id)} onClick={() => startRespond(r.id, false)}>{t('decline')}</Button><Button small tone="night" busy={isBusy(r.id)} onClick={() => startRespond(r.id, true)}>{t('accept')}</Button></>}
+          {hasPlan && <><Button tone="text" className="text-ink!" busy={isBusy(r.id)} onClick={() => startRespond(r.id, false)}>{t('decline')}</Button><Button tone="night" busy={isBusy(r.id)} onClick={() => startRespond(r.id, true)}>{t('accept')}</Button></>}
         </section>
       ))}
       <WeekGrid agenda={agenda} onOpen={open} onSelect={setSelected} />

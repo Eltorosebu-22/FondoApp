@@ -8,6 +8,7 @@ import type { Interval, PlanInterface } from '@/packages/types/BillingInterface'
 import { Button } from '@/packages/ui/Button'
 import { Dialog } from '@/packages/ui/Dialog'
 import { CheckField } from '@/packages/ui/Field'
+import { Note } from '@/packages/ui/Note'
 import { changesNow, openSubscription } from '@/packages/utils/billing'
 import { money } from '@/packages/utils/text'
 
@@ -24,9 +25,9 @@ export const ChangeDialog = ({ plan, interval, store, date, onClose }: Props) =>
   return (
     <Dialog open onClose={onClose} title={t('changeTo', { name: plan.name })}>
       <p>{text}</p>
-      {tooMany > 0 && <p className="rounded-field bg-warn px-4 py-3 text-warn-ink">{t('change.tooMany', { max: plan.maxAthletes, count: tooMany })}</p>}
+      {tooMany > 0 && <Note tone="warn">{t('change.tooMany', { max: plan.maxAthletes, count: tooMany })}</Note>}
       <CheckField label={t('change.accept', { amount })} checked={ok} onCheck={setOk} />
-      <p className="text-[14px] text-mute"><Link href="/terminos" target="_blank" className="font-semibold text-primary underline underline-offset-4">{t('terms')}</Link></p>
+      <p className="text-[14px] text-mute"><Link href="/terminos" target="_blank" className="font-semibold text-link underline underline-offset-4">{t('terms')}</Link></p>
       <Button disabled={!ok} busy={isBusy('change')} onClick={async () => { if (await startChange(plan.code, interval)) onClose() }}>{t('change.confirm')}</Button>
     </Dialog>
   )

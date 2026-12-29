@@ -26,7 +26,7 @@ export const SentMail = ({ email, store, onEdit }: { email: string; store: Retur
       {store.error && <FormError>{store.error}</FormError>}
       <Button tone="outline" busy={store.isSaving} disabled={left > 0} onClick={resend}>{left > 0 ? t('resendIn', { count: left }) : t('resend')}</Button>
       <Button tone="quiet" onClick={onEdit}>{t('otherEmail')}</Button>
-      <Link href="/entrar" className="self-start font-semibold text-primary underline underline-offset-4">{t('login')}</Link>
+      <Link href="/entrar" className="self-start font-semibold text-link underline underline-offset-4">{t('login')}</Link>
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { useAuthStore } from '@/packages/hooks/useStore/useAuthStore'
 import { Button } from '@/packages/ui/Button'
 import { ConfirmDialog } from '@/packages/ui/Dialog'
 
-export const LogoutButton = ({ tone = 'quiet', small }: { tone?: 'quiet' | 'onColor'; small?: boolean }) => {
+export const LogoutButton = ({ tone = 'quiet', small }: { tone?: 'quiet' | 'outline' | 'onColor'; small?: boolean }) => {
   const t = useTranslations('common.logout')
   const { isSaving, error, startLogout } = useAuthStore()
   const [asking, setAsking] = useState(false)

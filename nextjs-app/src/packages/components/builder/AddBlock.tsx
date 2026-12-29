@@ -19,11 +19,11 @@ export const AddBlock = ({ formats, onAdd }: { formats: FormatInterface[]; onAdd
   }
   return (
     <>
-      <Button tone="outline" icon="plus" onClick={() => setOpen(true)}>{t('block.add')}</Button>
+      <Button tone="outline" icon="plus" className="self-start" onClick={() => setOpen(true)}>{t('block.add')}</Button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t('block.add')} note={t('block.addText')}>
         <TextField label={t('block.name')} hint={t('block.nameHint')} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
         <ul className="grid gap-2 sm:grid-cols-2">
-          {formats.map((f) => { const detail = blockText({ key: '', name: '', items: [], base_type: f.baseType, parameters: f.parameters }); return <li key={f.id}><button type="button" onClick={() => pick(f)} className="min-h-14 w-full rounded-[20px] border-2 border-surface px-4 py-2 text-left hover:border-primary"><strong className="block">{f.name}</strong>{detail !== f.name && <span className="text-[14px] leading-5 text-mute">{detail}</span>}</button></li> })}
+          {formats.map((f) => { const detail = blockText({ key: '', name: '', items: [], base_type: f.baseType, parameters: f.parameters }); return <li key={f.id}><button type="button" onClick={() => pick(f)} className="min-h-14 w-full rounded-[20px] border-2 border-surface px-4 py-2 text-left hover:border-link"><strong className="block">{f.name}</strong>{detail !== f.name && <span className="text-[14px] leading-5 text-mute">{detail}</span>}</button></li> })}
         </ul>
       </Dialog>
     </>

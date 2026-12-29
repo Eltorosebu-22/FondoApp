@@ -1,7 +1,7 @@
 export type Interval = 'month' | 'year'
 export interface PlanInterface { code: string; name: string; position: number; maxAthletes: number; maxWorkouts: number | null; prices: Partial<Record<Interval, number>> }
 export interface SubscriptionInterface {
-  plan: string; interval: Interval; status: string; trialEndsAt: string | null; periodEnd: string | null; isEnding: boolean; graceUntil: string | null
+  id: string; plan: string; interval: Interval; status: string; trialEndsAt: string | null; periodEnd: string | null; isEnding: boolean; graceUntil: string | null
   nextPlan: string | null; nextInterval: Interval | null; isDisputed: boolean; rejectedReason: string | null
 }
 export interface BillingInterface {

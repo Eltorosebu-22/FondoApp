@@ -47,15 +47,16 @@ export const supaReadLogs = async (db: Db, tenantId: string, athleteId: string, 
     .eq('tenant_id', tenantId).eq('athlete_user_id', athleteId).order('completed_at', { ascending: false }).limit(limit))
   if (error) return { data: null, error }
   const assigned = data.map((l) => l.assignment_id).filter((id) => id !== null)
-  const links = assigned.length ? await run(d.from('assignments').select('id, snapshot_id').in('id', assigned)) : null
+  const links = assigned.length ? await run(d.from('assignments').select('id, snapshot_id, workout_id').in('id', assigned)) : null
   const ids = [...new Set((links?.data ?? []).map((a) => a.snapshot_id))]
   const copies = ids.length ? await run(d.from('snapshots').select('id, content:data->content, exercises:data->exercises').in('id', ids)) : null
+  const workoutOf = new Map((links?.data ?? []).map((a) => [a.id, a.workout_id]))
   const copyOf = new Map((links?.data ?? []).map((a) => [a.id, copies?.data?.find((c) => c.id === a.snapshot_id)]))
   return {
     data: data.map((l) => {
       const copy = l.assignment_id ? copyOf.get(l.assignment_id) : null
       return {
-        id: l.id, title: l.title, day: dayOf(l.completed_at, timezone), minutes: Math.round(l.duration_s / 60), rpe: l.rpe, notes: l.notes,
+        id: l.id, workoutId: (l.assignment_id && workoutOf.get(l.assignment_id)) || null, title: l.title, day: dayOf(l.completed_at, timezone), minutes: Math.round(l.duration_s / 60), rpe: l.rpe, notes: l.notes,
         felt: l.felt as Record<string, number>, regionSets: l.region_sets as Record<string, number>, items: l.items as LogInterface['items'], itemsTotal: l.items_total,
         scores: l.scores as LogInterface['scores'], sets: [...l.set_results].sort((a, b) => a.set_no - b.set_no || a.segment_no - b.segment_no),
         asked: copy ? { content: copy.content as unknown as ContentInterface, names: Object.fromEntries((copy.exercises as { id: string; name: string }[]).map((e) => [e.id, e.name])) } : null,

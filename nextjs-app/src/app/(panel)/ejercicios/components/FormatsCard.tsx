@@ -27,8 +27,8 @@ export const FormatsCard = ({ store, canEdit }: { store: ReturnType<typeof useCa
         {catalog.formats.map((f) => (
           <div key={f.id} className="border-t border-surface">
             {f.mine
-              ? <div className="flex min-h-[60px] items-center justify-between gap-3"><span><strong className="block">{f.name}</strong><span className="text-[14px] text-mute">{blockText({ key: '', name: '', items: [], base_type: f.baseType, parameters: f.parameters })}</span></span>{canEdit && <Button small tone="quiet" busy={isBusy(f.id)} onClick={() => startArchiveFormat(f)}>{t('remove')}</Button>}</div>
-              : <Switch label={f.name} hint={blockText({ key: '', name: '', items: [], base_type: f.baseType, parameters: f.parameters })} checked={f.inUse} disabled={!canEdit || isBusy(f.id)} onToggle={() => startUseFormat(f)} />}
+              ? <div className="flex min-h-[76px] items-center justify-between gap-3"><span><strong className="block">{f.name}</strong><span className="text-mute">{blockText({ key: '', name: '', items: [], base_type: f.baseType, parameters: f.parameters })}</span></span>{canEdit && <Button small tone="quiet" busy={isBusy(f.id)} onClick={() => startArchiveFormat(f)}>{t('remove')}</Button>}</div>
+              : <Switch label={f.name} hint={blockText({ key: '', name: '', items: [], base_type: f.baseType, parameters: f.parameters })} checked={f.inUse} disabled={!canEdit} busy={isBusy(f.id)} onToggle={() => startUseFormat(f)} />}
           </div>
         ))}
       </div>

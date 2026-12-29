@@ -492,3 +492,31 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   2. Pro, Elite y cualquier plan anual se pagan el mismo día, sin prueba. El código de recomendación aplica a ese pago.
   3. Quien empieza pagando ya no tiene prueba después. La pantalla lo dice antes de elegir.
 - **Consecuencias:** entra dinero antes, pero algunos coaches con muchos atletas pueden irse sin probar. La base decide si hay prueba en `billing.quote_for`; la web solo lo muestra.
+
+## ADR-059 Los precios pueden cambiar, con 2 meses de aviso
+- **Estado:** Aceptado por luis, 2026-12-29. Completa ADR-051 y ADR-052.
+- **Contexto:** el coach acepta un cobro automático de cierto monto "hasta que cancele". Sin decir que puede cambiar, parecía un precio fijo para siempre.
+- **Decisión:**
+  1. Los términos y el texto que se acepta al contratar o cambiar de plan dicen que el precio puede cambiar y que se avisa por correo al menos 2 meses antes.
+  2. El precio nuevo aplica en la primera renovación después de esa fecha. Lo ya pagado no cambia. Quien no quiera seguir cancela antes.
+- **Consecuencias:** una suscripción abierta conserva su precio de Stripe hasta que se construyan el aviso y el cambio. Ningún precio se sube a quien ya paga antes de tenerlos. Falta que lo revise un abogado.
+
+## ADR-060 Reglas legales: precio nuevo con aceptación, 18 años, devoluciones y cuánto se guarda
+- **Estado:** Aceptado por luis, 2026-12-29. Reemplaza el punto 2 de ADR-059 (el precio nuevo se cobraba si no cancelaba) y precisa el punto 12 de ADR-051 ("sin devoluciones").
+- **Contexto:** la Ley Federal de Protección al Consumidor anula las cláusulas que dejan al proveedor cambiar el contrato por su cuenta o librarse de su responsabilidad (art. 90), pide consentimiento expreso para los cobros automáticos (art. 76 Bis) y da una compensación mínima de 20% si el servicio falla por culpa del proveedor (arts. 92 Bis y 92 Ter). Los textos no lo respetaban.
+- **Decisión:**
+  1. El precio nuevo se avisa por correo al menos 2 meses antes y solo se cobra si el coach lo acepta. Si no responde, su suscripción termina al final de lo pagado.
+  2. Afondo es para mayores de 18 años, coaches y atletas. Se declara al crear la cuenta.
+  3. Se devuelve por cobros equivocados, por cobrar después de cancelar y por fallas nuestras. No por cambiar de opinión.
+  4. Aceptaciones, cobros y avisos de cobro se guardan 10 años desde que termina la relación (Código de Comercio, art. 49).
+- **Consecuencias:** algunos coaches se irán solo por no contestar el aviso. Coaches de equipos juveniles no pueden usar Afondo con sus atletas. Lo que los textos prometen y aún no existe está en `docs/pruebas-pendientes.md`, "Lo que prometen los textos legales": nada de eso se abre al público sin construirse. Los textos no los ha revisado un abogado.
+
+## ADR-061 Pagar en pantallas de Afondo, con los campos de Stripe
+- **Estado:** Aceptado por luis, 2026-12-29. Precisa el punto 1 de ADR-052: la tarjeta se capturaba en una página de Stripe dentro de un cuadro.
+- **Contexto:** esa página no usaba la letra, los colores ni los estados de Afondo, y al terminar no había pantalla de confirmación.
+- **Decisión:**
+  1. Se paga en `/plan/pagar`: primero se revisa y acepta, después se pone la tarjeta. `/plan/tarjeta` cambia la tarjeta y `/plan/listo` confirma.
+  2. Solo los campos de la tarjeta son de Stripe (Payment Element sobre Checkout Sessions, `ui_mode: 'elements'`). Los datos de la tarjeta siguen sin pasar por Afondo.
+  3. Antes de cobrar se compara el total de Stripe con el que se aceptó. Si no coincide, no se cobra.
+  4. `/plan/listo` no da nada por pagado: espera a que la base tenga la suscripción. Si tarda más de un minuto, pide no volver a pagar.
+- **Consecuencias:** la pantalla y la Edge Function `billing` se publican juntas: una versión nueva con la otra vieja no deja pagar, aunque tampoco cobra.

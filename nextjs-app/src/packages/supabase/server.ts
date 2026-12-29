@@ -2,6 +2,7 @@ import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { cache } from 'react'
 import type { Database } from '@/packages/types/database'
 import type { UnitsInterface } from '@/packages/types/SessionInterface'
@@ -12,6 +13,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from './env'
 
 // Lee con el token de la persona: RLS aplica igual que desde el navegador.
 export const serverDb = async (): Promise<Db> => {
+  await connection() // Supabase revisa la hora para saber si el token venció: solo al pedir la página.
   const store = await cookies()
   return createServerClient<Database>(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {

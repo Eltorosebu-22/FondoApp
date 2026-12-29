@@ -12,7 +12,7 @@ export const CoachSection = () => {
         <ul className="flex flex-col gap-6 lg:gap-8">
           {POINTS.map(([key, icon]) => (
             <li key={key} className="flex gap-[18px]">
-              <span className="flex size-[60px] shrink-0 items-center justify-center rounded-[18px] bg-surface"><NavIcon name={icon} accent="var(--primary)" size={32} /></span>
+              <span className="flex size-[60px] shrink-0 items-center justify-center rounded-[18px] bg-surface"><NavIcon name={icon} accent="var(--link)" size={32} /></span>
               <div><h3 className="text-[20px] leading-7 font-bold">{t(`coach.${key}`)}</h3><p className="pt-1 text-mute">{t(`coach.${key}Text`)}</p></div>
             </li>
           ))}

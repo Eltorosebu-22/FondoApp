@@ -6,4 +6,4 @@ export interface NoticeSettingsInterface {
 export interface AccountInterface { name: string; brand: string; email: string; city: string }
 export interface ContactInterface { whatsapp: string; greeting: string; replyHours: string; email: string; visibility: 'athletes' | 'public' | 'nobody'; bookingUrl: string; videoRoomUrl: string }
 export interface PreferencesInterface { weight: 'kg' | 'lb'; distance: 'km' | 'mi'; weekStart: 'monday' | 'sunday'; timezone: string }
-export interface SettingsInterface { account: AccountInterface; contact: ContactInterface; preferences: PreferencesInterface; notices: NoticeSettingsInterface }
+export interface SettingsInterface { account: AccountInterface; contact: ContactInterface; preferences: PreferencesInterface; notices: NoticeSettingsInterface; photo: { tenantId: string; at: string | null } }

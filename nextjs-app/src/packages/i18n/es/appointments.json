@@ -1,6 +1,6 @@
 {
   "title": "Citas", "tabs": { "agenda": "Agenda", "hours": "Disponibilidad", "types": "Tipos de cita", "places": "Ubicaciones", "reminders": "Recordatorios" },
-  "week": "Del {from} al {to}", "before": "Antes", "after": "Después", "new": "Nueva cita", "noAthletes": "Para agendar necesitas un atleta activo.", "invite": "Invitar a alguien", "someone": "Alguien", "empty": "No hay citas esta semana",
+  "week": "Del {from} al {to}", "before": "Semana anterior", "after": "Semana siguiente", "unconfirmed": "sin confirmar", "new": "Nueva cita", "noAthletes": "Para agendar necesitas un atleta activo.", "invite": "Invitar a alguien", "someone": "Alguien", "empty": "No hay citas esta semana",
   "asks": "{name} pide: {title}", "accept": "Aceptar", "decline": "Rechazar", "past": "Elige una hora que no haya pasado", "dayOff": "No trabajas", "addAt": "Agendar el {day} a las {time}",
   "kinds": { "in_person": "Presencial", "video": "Videollamada" }, "status": { "requested": "Por aceptar", "scheduled": "Agendada", "confirmed": "Confirmada" }, "guest": "Aún no es tu atleta", "seeAthlete": "Ver atleta",
   "change": "Cambiar", "changeTitle": "Cambiar cita", "cancel": "Cancelar cita", "cancelTitle": "Cancelar cita", "cancelText": "Le avisamos a la otra persona en ese momento.", "cancelOne": "Solo esta cita", "cancelSeries": "Esta y las que siguen", "keep": "No cancelar",

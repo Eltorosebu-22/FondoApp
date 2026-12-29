@@ -10,7 +10,7 @@ import { FormError } from '../components/FormParts'
 import { NewPassword, focusFirstError, passwordOk } from '../components/NewPassword'
 import { SentMail } from './SentMail'
 
-const link = 'font-semibold text-primary underline underline-offset-4'
+const link = 'font-semibold text-link underline underline-offset-4'
 export const SignupForm = () => {
   const t = useTranslations('auth')
   const store = useAuthStore()
@@ -41,6 +41,7 @@ export const SignupForm = () => {
           privacy: (text) => <Link href="/privacidad" target="_blank" className={link}>{text}</Link>,
         })}
       />
+      <p className="text-[14px] leading-5 text-mute">{t('signup.privacyNote')}</p>
       {error && <FormError>{error}</FormError>}
       <Button type="submit" busy={isSaving}>{t(isSaving ? 'signup.saving' : 'signup.submit')}</Button>
       <p className="text-mute">{t('signup.hasAccount')} <Link href="/entrar" className={link}>{t('signup.login')}</Link></p>

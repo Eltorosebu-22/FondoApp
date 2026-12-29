@@ -1,3 +1,4 @@
+import type { Discipline } from '@/packages/constants/disciplines'
 import { panelContext } from '@/packages/supabase/server'
 import { supaReadAssignments } from '@/packages/supabase/services/apiDelivery'
 import { supaReadActiveAthletes } from '@/packages/supabase/services/apiRoster'
@@ -14,7 +15,7 @@ export const CalendarData = async ({ searchParams }: { searchParams: Promise<Rec
   return (
     <CalendarClient key={from} picked={typeof rutina === 'string' ? rutina : null} initial={{
       from, days: 7, today, athletes: athletes.data, assignments: assignments.data, busy: [],
-      workouts: workouts.data.filter((w) => !w.deleted && !w.isEmpty).map(({ id, title, minutes }) => ({ id, title, minutes })),
+      workouts: workouts.data.filter((w) => !w.deleted && !w.isEmpty).map(({ id, title, minutes, discipline }) => ({ id, title, minutes, discipline: discipline as Discipline })),
     }} />
   )
 }

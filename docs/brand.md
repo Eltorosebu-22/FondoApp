@@ -47,16 +47,23 @@ Contraste calculado con la fórmula de WCAG 2.x. Mínimo AA: 4.5:1 en texto norm
 ### Base
 | Rol | Claro | Oscuro | Contraste claro / oscuro |
 |---|---|---|---|
-| `bg` fondo | #FFFFFF | #0B1126 | |
-| `surface` superficie | #E9EDFB | #18203F | |
+| `soft` fondo del panel y de la app, detrás de todo | #F4F6FD | #0B1126 | |
+| `bg` tarjeta: lo que se lee o se llena. Fondo del sitio y del registro | #FFFFFF | #121935 (en el sitio #0B1126) | |
+| `surface` suave: filtros, íconos, etiquetas, resúmenes | #E1E7FA | #222C57 | |
 | `text` sobre `bg` | #0E1638 | #F2F4FD | 17.6 / 17.0 |
-| `text-muted` sobre `surface` | #56607F | #A9B3D3 | 5.3 / 7.6 |
-| `primary` sobre `bg` | #1B3FC4 | #93A9FF | 8.2 / 8.3 |
-| `on-primary` sobre `primary` | #FFFFFF | #0B1126 | 8.2 / 8.3 |
+| `text-muted` sobre `surface` | #56607F | #A9B3D3 | 5.0 / 6.4 |
+| `primary` relleno de botones, filtros e interruptores | #1B3FC4 | #1B3FC4 | |
+| `on-primary` sobre `primary` | #FFFFFF | #FFFFFF | 8.2 / 8.2 |
+| `link` texto, bordes, foco y gráficas en azul, sobre `bg` | #1B3FC4 | #93A9FF | 8.2 / 7.7 |
+| `note` indicaciones, con texto normal | #FFF6D1 | #3B3414 | 16.3 / 11.3 |
 | `now` (toca ahora) con texto #0E1638 | #FFD21F | #FFD21F | 12.1 / 12.1 |
-| `border` sobre `bg` | #7480A5 | #7784B0 | 3.9 / 5.0 |
+| `border` sobre `bg` | #7480A5 | #7784B0 | 3.9 / 4.7 |
 
-El amarillo nunca es texto ni borde sobre fondo claro: no alcanza contraste.
+El amarillo nunca es texto ni borde sobre fondo claro: no alcanza contraste. La excepción es el borde de lo que está por agregarse o por aceptarse, que además lo dice con texto.
+
+**Claro y oscuro son el mismo diseño.** En oscuro cambian fondos, textos y líneas; los controles conservan su azul, su amarillo y su círculo blanco. Sigue al equipo, o la persona fija Claro u Oscuro en Configuración, Preferencias (se guarda en ese dispositivo).
+
+**Citas:** agenda con presencial `primary` y videollamada `now`; horarios libres presencial #C9D4FA y videollamada #FFE98A; el día de hoy #FFFBEB (oscuro #1D2136). **Sin leer:** punto #FF8A3D.
 
 ### Estados (siempre con icono o texto, nunca solo color)
 | Estado | Claro fondo / texto | Oscuro fondo / texto | Contraste |
@@ -64,7 +71,7 @@ El amarillo nunca es texto ni borde sobre fondo claro: no alcanza contraste.
 | Completado | #DDF3E7 / #0A5C3B | #0F3D2C / #A6E8C8 | 6.9 / 8.6 |
 | Aviso | #FFE8CC / #7A3D00 | #4A2A06 / #FFD3A1 | 7.0 / 9.2 |
 | Error | #F9DDF0 / #8A1460 | #4B1239 / #FFB8E3 | 7.0 / 9.1 |
-| Desactivado | #EEF0F6 / #56607F | #1F2745 / #A9B3D3 | 5.4 / 7.0 |
+| Desactivado | #E3E5EB / #5B6170 | #262C42 / #A3A9BD | 4.9 / 5.9 |
 
 ### Mapa corporal
 **El rojo está reservado para músculos.** Por eso el error es ciruela y ningún botón es rojo.
@@ -95,7 +102,7 @@ Google Fonts, licencia OFL. Ancha (125 %, peso 850) solo en títulos y logo; nor
 | Título grande | 40 / 42 | 850 ancha |
 | Título | 28 / 32 | 850 ancha |
 | Subtítulo | 20 / 26 | 700 |
-| Botón | 18 / 24 | 700 |
+| Botón | 17 / 24 | 700 |
 | Texto | 16 / 24 | 400 |
 | Etiqueta | 14 / 20 | 600 |
 
@@ -138,7 +145,31 @@ Las rutinas se ordenan por fecha y cada una dice qué coach la puso; un filtro m
 | Fila de lista | Mínimo 60 px: nombre, detalle y estado o acción. |
 | Aviso sin señal | "Sin señal. Tu serie se guardó en el teléfono. Se envía sola al volver la conexión." |
 
-Foco de teclado: contorno de 3 px en `primary`, separado 2 px. Sobre azul, contorno blanco.
+### Estados de los controles
+Vienen del tablero "Superficies y estados". En el código son variables de `globals.css`.
+
+| Botón | Normal | Encima | Presionado |
+|---|---|---|---|
+| Principal (uno por pantalla) | #1B3FC4 | #1635A8 | #112A87 |
+| Ahora | #FFD21F | #F2C200 | #DDB000 |
+| Secundario (borde y texto azul) | #FFFFFF | #EEF2FE | #E1E7FA |
+| Suave | #E1E7FA | #D3DCF7 | #C3CFF3 |
+| Oscuro (sobre amarillo) | #0E1638 | #1D2750 | #2A3568 |
+| De baja (borde y texto ciruela) | #FFFFFF | #F9DDF0 | #F2C4E3 |
+
+- **Desactivado** es siempre gris, sin importar el tipo, y al lado se dice qué falta: "Acepta el cobro para continuar". **Ocupado** conserva su color y gira.
+- **Campo:** borde de 1 px; escribiendo, 2 px azul con halo; con error, 2 px ciruela.
+- **Casilla** redonda de 32 px; **interruptor** de 56 × 34.
+- **Aviso en la página:** siempre con ícono (`Note`).
+- **Fila de ajuste** (`SettingRow`, `Switch`): 76 px, línea divisoria arriba, sin ícono, qué es, detalle de 16 px y el control a la derecha.
+- **Ícono en recuadro** (`IconTile`): 40, 44 o 52 px, fondo `surface`; en Citas, azul claro si es presencial y amarillo claro si es videollamada. En Avisos es un círculo. Va en listas para decir de qué es cada cosa, no en ajustes.
+- **Pestañas:** en píldora dentro de Citas; subrayadas en la ficha del atleta y en Análisis.
+- **Acciones dentro de una lista:** texto azul. En ajustes llevan borde.
+- **Tarjeta:** borde de 1 px en `surface`. Configuración va sin tarjeta, directo sobre el fondo, y se guarda desde el encabezado.
+- **Lista con editor** (`PickRow`, `SidePanel`): lo elegido lleva borde azul de 2 px y se edita al lado; en pantallas chicas, encima.
+- **Plan:** la pirámide llena 1, 2 o 3 escalones (Starter, Pro, Elite).
+
+Foco de teclado: contorno de 3 px en `link`, separado 2 px. Sobre azul, contorno blanco.
 
 ## 7. Movimiento
 Curva `cubic-bezier(.2, .8, .2, 1)`.

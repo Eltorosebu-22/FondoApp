@@ -1,6 +1,6 @@
 {
-  "title": "Calendario", "weekOf": "Semana del {from} al {to}", "hint": "Arrastra, mueve o quita rutinas", "range": "Del {from} al {to}",
-  "before": "Antes", "after": "Después", "repeat": "Repetir semana", "yours": "Tus rutinas", "yoursText": "Arrastra una a un día, o tócala y luego toca los días.", "search": "Buscar rutina",
+  "title": "Calendario", "weekOf": "Semana del {from} al {to}", "hint": "Arrastra, mueve o quita rutinas", "range": "Del {from} al {to}", "span": "{from} al {to}",
+  "before": "Semanas anteriores", "after": "Semanas siguientes", "toAdd": "Por agregar", "repeat": "Repetir semana", "yours": "Tus rutinas", "yoursText": "Arrastra una a un día, o tócala y luego toca los días.", "search": "Buscar rutina",
   "athlete": "Atleta", "put": "Poner a {name} el {day}", "pastDay": "Ese día ya pasó", "full": "Máximo 3 rutinas por día", "pickFirst": "Primero toca una rutina de tu lista",
   "changes": "Cambios", "everyone": "Ponerla a todos ese día", "adjustFor": "Ajustar solo para {name}", "remove": "Quitar", "removeTitle": "¿Quitar esta rutina?", "removeText": "{name} ya no verá {title} ese día. Para regresarla tendrás que ponerla otra vez.", "removed": "Quitaste la rutina", "close": "Cerrar",
   "pendingChanges": "{count, plural, one {# cambio sin asignar} other {# cambios sin asignar}}", "discard": "Descartar", "apply": "Asignar", "saved": "Asignaste los cambios",

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import type { BillingInterface } from '@/packages/types/BillingInterface'
+import { Note } from '@/packages/ui/Note'
 import { openSubscription } from '@/packages/utils/billing'
 import { money } from '@/packages/utils/text'
 
@@ -21,5 +22,5 @@ export const StatusNote = ({ billing, date }: { billing: BillingInterface; date:
   else if (open) lines.push({ text: t('active', { name: nameOf(open.plan), date: date(open.periodEnd) }) })
   if (open?.nextPlan && !open.isEnding) lines.push({ text: t('next', { name: nameOf(open.nextPlan), date: date(open.periodEnd) }) })
   if (plan.code === 'none' && !open && !lines.length) lines.push({ text: canTry ? t('start') : t('none') })
-  return lines.map((line) => <p key={line.text} role={line.isBad ? 'alert' : undefined} className={`rounded-card px-6 py-4 ${line.isBad ? 'bg-err text-err-ink' : 'bg-soft'}`}>{line.text}</p>)
+  return lines.map((line) => <Note key={line.text} tone={line.isBad ? 'err' : 'info'}>{line.text}</Note>)
 }

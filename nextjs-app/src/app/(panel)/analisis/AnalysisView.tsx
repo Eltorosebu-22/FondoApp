@@ -6,7 +6,7 @@ import { useState } from 'react'
 import type { Discipline } from '@/packages/constants/disciplines'
 import type { AnalysisView as Data } from '@/packages/supabase/services/apiAnalysis'
 import { ButtonLink } from '@/packages/ui/Button'
-import { Badge, Card, EmptyState, Meter, PageHeader } from '@/packages/ui/Layout'
+import { Card, EmptyState, Meter, PageHeader } from '@/packages/ui/Layout'
 import { Stat } from '@/packages/ui/Stat'
 import { useAttentionText } from '../atletas/components/useAttentionText'
 import { dayMonth, relativeDay } from '@/packages/utils/dates'
@@ -14,12 +14,13 @@ import { percent } from '@/packages/utils/text'
 import { SortTable, type Column } from './SortTable'
 import { WeeksChart } from './WeeksChart'
 
-type Tab = 'athletes' | 'workouts'
+const TABS = ['general', 'athletes', 'workouts'] as const
+type Tab = (typeof TABS)[number]
 export const AnalysisView = ({ data, weeks }: { data: Data; weeks: 4 | 12 }) => {
   const t = useTranslations('analysis')
   const common = useTranslations('common.disciplines')
   const attention = useAttentionText()
-  const [tab, setTab] = useState<Tab>('athletes')
+  const [tab, setTab] = useState<Tab>('general')
   const { assigned, completed, previous, today, names } = data
   const rate = percent(completed, assigned)
   const change = previous?.assigned ? rate - percent(previous.completed, previous.assigned) : null
@@ -50,6 +51,8 @@ export const AnalysisView = ({ data, weeks }: { data: Data; weeks: 4 | 12 }) => 
       } />
       {!assigned && !completed ? <EmptyState title={t('empty')} text={t('emptyText')} action={<ButtonLink href="/calendario">{t('goCalendar')}</ButtonLink>} /> : (
         <>
+          <div role="group" aria-label={t('sections')} className="flex gap-1 overflow-x-auto border-b border-surface">{TABS.map((k) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`min-h-12 border-b-[3px] px-4 font-bold whitespace-nowrap focus-visible:-outline-offset-3 ${tab === k ? 'border-link text-link' : 'border-transparent text-mute hover:text-ink'}`}>{t(`tabs.${k}`)}</button>)}</div>
+          {tab === 'general' && <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label={t('rate')} value={assigned ? `${rate}%` : t('noData')} note={change === null ? undefined : change === 0 ? t('same') : t(change > 0 ? 'up' : 'down', { n: Math.abs(change) })} />
             <Stat label={t('doneTitle')} value={String(completed)} note={t('assignedNote', { count: assigned })} />
@@ -62,10 +65,9 @@ export const AnalysisView = ({ data, weeks }: { data: Data; weeks: 4 | 12 }) => 
               {!doneTotal ? <p className="text-mute">{t('noDone')}</p> : <ul className="flex flex-col gap-4 pt-1">{[...data.disciplines].sort((a, b) => b.completed - a.completed).map((d) => <li key={d.code}><span className="flex justify-between pb-1.5"><span>{common(d.code as Discipline)}</span><strong className="tabular-nums">{d.completed}</strong></span><Meter value={percent(d.completed, doneTotal)} label={common(d.code as Discipline)} /></li>)}</ul>}
             </Card>
           </div>
-          <Card>
-            <div role="group" aria-label={t('table')} className="flex gap-2 pb-3">{(['athletes', 'workouts'] as const).map((k) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`min-h-11 rounded-full px-[18px] text-[14px] font-bold ${tab === k ? 'bg-primary text-on-primary' : 'bg-surface'}`}>{t(`tabs.${k}`)} <Badge tone={tab === k ? 'now' : 'off'}>{k === 'athletes' ? people.length : data.workouts.length}</Badge></button>)}</div>
-            {tab === 'athletes' ? <SortTable key="a" rows={people} columns={athleteColumns} rowKey={(a) => a.athlete_user_id} initial="rate" /> : <SortTable key="w" rows={data.workouts} columns={workoutColumns} rowKey={(w) => w.workout_id} initial="rate" />}
-          </Card>
+          </>}
+          {tab === 'athletes' && <Card><SortTable rows={people} columns={athleteColumns} rowKey={(a) => a.athlete_user_id} initial="rate" /></Card>}
+          {tab === 'workouts' && <Card><SortTable rows={data.workouts} columns={workoutColumns} rowKey={(w) => w.workout_id} initial="rate" /></Card>}
         </>
       )}
     </>

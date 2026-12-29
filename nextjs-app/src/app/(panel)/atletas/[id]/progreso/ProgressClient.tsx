@@ -40,7 +40,7 @@ export const ProgressClient = ({ initial, units }: { initial: ProgressInterface;
       <Card title={t('max')} note={t('maxText')}>
         {lifts.length > 0 && <Chips label={t('exercise')} value={picked} onPick={setPicked} options={lifts.map(([value, label]) => ({ value, label }))} />}
         {last ? (
-          <><p className="wide pt-4 text-[34px] leading-10">{weightText(last.grams, units.weight)}</p>
+          <><p className="wide py-4 text-[34px] leading-10">{weightText(last.grams, units.weight)}</p>
             {first && first !== last && <p className="text-mute">{t('gain', { gain: `${last.grams >= first.grams ? '+' : '−'}${weightText(Math.abs(last.grams - first.grams), units.weight)}`, date: monthYear(first.day) })}</p>}
             <MaxChart points={history} unit={units.weight} /></>
         ) : <p className="py-4 text-mute">{t('empty')}</p>}

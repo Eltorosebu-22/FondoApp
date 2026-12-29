@@ -22,7 +22,7 @@ export const supaReadBilling = async (db: Db, tenantId: string, timezone: string
       })),
       plan: { code: mine.data?.plan_code ?? 'none', source: (mine.data?.source ?? 'none') as BillingInterface['plan']['source'], endsAt: mine.data?.ends_at ?? null, maxAthletes: mine.data?.max_athletes ?? 0 },
       subscription: s && {
-        plan: s.plan_code, interval: s.bill_interval as Interval, status: s.status, trialEndsAt: s.trial_ends_at, periodEnd: s.current_period_end, isEnding: s.cancel_at_period_end, graceUntil: s.grace_until,
+        id: s.stripe_subscription_id, plan: s.plan_code, interval: s.bill_interval as Interval, status: s.status, trialEndsAt: s.trial_ends_at, periodEnd: s.current_period_end, isEnding: s.cancel_at_period_end, graceUntil: s.grace_until,
         nextPlan: s.next_plan_code, nextInterval: s.next_bill_interval as Interval | null, isDisputed: s.disputed_at !== null && s.dispute_cleared_at === null, rejectedReason: s.rejected_reason,
       },
       athletes: athletes.data?.length ?? 0, canTry: !s, timezone,
@@ -30,7 +30,7 @@ export const supaReadBilling = async (db: Db, tenantId: string, timezone: string
     error: null,
   }
 }
-export const supaReadPlanCode = (db: Db, tenantId: string) => run(db.schema('billing').from('entitlements').select('plan_code').eq('tenant_id', tenantId).maybeSingle())
+export const supaReadLastSubscription = (db: Db, tenantId: string) => run(db.schema('billing').from('subscriptions').select('stripe_subscription_id').eq('tenant_id', tenantId).order('created_at', { ascending: false }).limit(1).maybeSingle())
 
 const orCode = <T extends object>(result: Result<unknown>): Result<T> => {
   if (result.error) return { data: null, error: result.error }

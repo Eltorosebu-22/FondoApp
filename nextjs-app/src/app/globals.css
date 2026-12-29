@@ -1,15 +1,20 @@
 @import "tailwindcss";
 
-/* Colores de docs/brand.md §4. El rojo queda reservado para el mapa corporal. */
+/* Colores del tablero "Superficies y estados" (docs/brand.md §4). El rojo queda reservado para el mapa corporal.
+   En oscuro cambian fondos, textos y líneas; el azul, el amarillo y la tinta de los controles son los mismos. */
 :root {
   color-scheme: light dark;
+  --link: light-dark(#1b3fc4, #93a9ff);
+  --note: light-dark(#fff6d1, #3b3414);
+  --rest: light-dark(#c3ccf2, #3d4a86);
+  --today: light-dark(#fffbeb, #1d2136);
   --bg: light-dark(#ffffff, #0b1126);
-  --surface: light-dark(#e9edfb, #18203f);
-  --soft: light-dark(#f4f6fd, #121935);
+  --surface: light-dark(#e1e7fa, #222c57);
+  --soft: light-dark(#f4f6fd, #0b1126);
   --ink: light-dark(#0e1638, #f2f4fd);
   --mute: light-dark(#56607f, #a9b3d3);
-  --primary: light-dark(#1b3fc4, #93a9ff);
-  --on-primary: light-dark(#ffffff, #0b1126);
+  --primary: #1b3fc4;
+  --on-primary: #ffffff;
   --edge: light-dark(#7480a5, #7784b0);
   --side: light-dark(#0e1638, #18203f);
   --ok: light-dark(#ddf3e7, #0f3d2c);
@@ -18,10 +23,34 @@
   --warn-ink: light-dark(#7a3d00, #ffd3a1);
   --err: light-dark(#f9ddf0, #4b1239);
   --err-ink: light-dark(#8a1460, #ffb8e3);
-  --off: light-dark(#eef0f6, #1f2745);
+  --off: light-dark(#e3e5eb, #262c42);
+  --off-ink: light-dark(#5b6170, #a3a9bd);
+  --ring: light-dark(#c9d4fa, #33447f);
+  /* Encima y presionado, por tipo de botón (tablero "Superficies y estados"). */
+  --primary-over: #1635a8;
+  --primary-down: #112a87;
+  --surface-over: light-dark(#d3dcf7, #2b3768);
+  --surface-down: light-dark(#c3cff3, #354279);
+  --outline-over: light-dark(#eef2fe, #1b2547);
+  --outline-down: light-dark(#e1e7fa, #222c57);
+  --err-over: light-dark(#f9ddf0, #4b1239);
+  --err-down: light-dark(#f2c4e3, #5f1a49);
 }
+/* La persona puede fijar claro u oscuro en Preferencias; si no, manda su equipo. */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+/* En el panel las tarjetas blancas van sobre un fondo suave. El sitio y el registro siguen en blanco. */
+body:has(.panel) { --bg: light-dark(#ffffff, #121935); }
 
 @theme inline {
+  --color-link: var(--link);
+  --color-note: var(--note);
+  --color-rest: var(--rest);
+  --color-today: var(--today);
+  --color-free: #c9d4fa;
+  --color-video: #ffe98a;
+  --color-busy: #d9deef;
+  --color-unread: #ff8a3d;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-soft: var(--soft);
@@ -40,19 +69,35 @@
   --color-err: var(--err);
   --color-err-ink: var(--err-ink);
   --color-off: var(--off);
+  --color-off-ink: var(--off-ink);
+  --color-ring: var(--ring);
+  --color-primary-over: var(--primary-over);
+  --color-primary-down: var(--primary-down);
+  --color-surface-over: var(--surface-over);
+  --color-surface-down: var(--surface-down);
+  --color-outline-over: var(--outline-over);
+  --color-outline-down: var(--outline-down);
+  --color-err-over: var(--err-over);
+  --color-err-down: var(--err-down);
+  --color-now-over: #f2c200;
+  --color-now-down: #ddb000;
+  --color-night-over: #1d2750;
+  --color-night-down: #2a3568;
   --font-sans: var(--font-archivo), Arial, sans-serif;
   --radius-card: 28px;
-  --radius-field: 16px;
+  --radius-field: 18px;
   --ease-brand: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @layer base {
   body { background: var(--bg); color: var(--ink); font-size: 16px; line-height: 24px; }
   h1, .wide { font-stretch: 125%; font-weight: 850; letter-spacing: -0.03em; text-wrap: balance; }
+  body:has(.panel) { background: var(--soft); }
+  .title { font-size: 26px; line-height: 32px; font-stretch: 125%; font-weight: 850; letter-spacing: -0.03em; text-wrap: balance; }
   html:has(.site) { scroll-behavior: smooth; }
   h2 { font-size: 20px; line-height: 26px; font-weight: 700; }
   button:not(:disabled), summary { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
   .on-night :focus-visible { outline-color: #ffffff; }
   dialog::backdrop { background: rgb(14 22 56 / 0.55); transition: opacity 280ms var(--ease-brand); }
   dialog, .toast { transition: opacity 280ms var(--ease-brand), transform 280ms var(--ease-brand); }

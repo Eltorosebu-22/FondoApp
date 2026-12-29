@@ -24,7 +24,7 @@ const NavLink = ({ item, active, collapsed, dot }: { item: Item; active: boolean
     <Link href={item.href} title={t(item.key)} aria-current={active ? 'page' : undefined} className={`flex h-11 shrink-0 items-center gap-[15px] overflow-hidden rounded-full pl-[17px] whitespace-nowrap ${active ? 'bg-now font-bold text-night' : 'font-semibold hover:bg-white/10'}`}>
       <span className="relative flex">
         <NavIcon name={item.key} accent={active ? '#1B3FC4' : '#FFD21F'} />
-        {dot && <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-[#FF8A3D] ring-2 ring-side"><span className="sr-only">{t('unread')}</span></span>}
+        {dot && <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-unread ring-2 ring-side"><span className="sr-only">{t('unread')}</span></span>}
       </span>
       <span className={collapsed ? 'sr-only' : ''}>{t(item.key)}</span>
     </Link>
@@ -35,7 +35,7 @@ const Links = ({ collapsed, path }: Props & { path: string }) => {
   const t = useTranslations('common')
   const { session } = useSessionStore()
   // Suscripción vive dentro de Configuración.
-  const is = (href: string) => path === href || path.startsWith(`${href}/`) || (href === '/configuracion' && path === '/plan')
+  const is = (href: string) => path === href || path.startsWith(`${href}/`) || (href === '/configuracion' && (path === '/plan' || path.startsWith('/plan/')))
   return (
     <div className="flex h-full flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-3 pt-5 pb-3.5 [scrollbar-width:none]">
       <div className="mb-3.5 flex h-12 shrink-0 items-center gap-3 px-[13px]">

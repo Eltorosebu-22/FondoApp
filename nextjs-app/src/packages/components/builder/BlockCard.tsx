@@ -30,30 +30,30 @@ export const BlockCard = ({ block, index, total, isActive, names, units, formats
   const hover = (event: DragEvent, key: string) => { event.preventDefault(); event.stopPropagation(); setOver(key) }
   const choices = formats.filter((f) => f.inUse || f.id === block.format_id)
   return (
-    <section aria-label={block.name} onClick={onActive} onDragOver={(e) => hover(e, 'end')} onDragLeave={() => setOver(null)} onDrop={(e) => drop(e, null)} className={`rounded-card border-2 p-4 sm:p-5 ${isActive ? 'border-primary' : 'border-surface'}`}>
-      <div className="flex items-center gap-2 pb-2">
+    <section aria-label={block.name} onClick={onActive} onDragOver={(e) => hover(e, 'end')} onDragLeave={() => setOver(null)} onDrop={(e) => drop(e, null)} className={`rounded-card border-2 bg-surface p-3 sm:p-4 ${isActive ? 'border-link' : 'border-transparent'}`}>
+      <div className="flex items-center gap-2 pb-2 pl-2 [&_button]:hover:bg-bg!">
         <div className="min-w-0 flex-1"><h2 className="truncate">{block.name}</h2><p className="text-mute">{blockText(block)}</p></div>
         <IconButton icon="up" label={t('block.up', { name: block.name })} disabled={index === 0} onClick={() => onMove(-1)} />
         <IconButton icon="down" label={t('block.down', { name: block.name })} disabled={index === total - 1} onClick={() => onMove(1)} />
         <IconButton icon="edit" label={t('block.edit', { name: block.name })} onClick={() => setOpen(true)} />
       </div>
       {block.notes && <p className="pb-2 whitespace-pre-line text-mute">{block.notes}</p>}
-      <ul>
+      <ul className="flex flex-col gap-2">
         {block.items.map((item) => {
           const name = names.get(item.exercise_id ?? '') ?? t('unknown')
           return (
-            <li key={item.key} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', `puesto:${item.key}`)} onDragOver={(e) => hover(e, item.key)} onDrop={(e) => drop(e, item.key)} className={`border-t-2 ${over === item.key ? 'border-primary' : 'border-surface'}`}>
-              <button type="button" onClick={() => onEdit(item.key)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl px-1 py-2 text-left hover:bg-soft">
+            <li key={item.key} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', `puesto:${item.key}`)} onDragOver={(e) => hover(e, item.key)} onDrop={(e) => drop(e, item.key)} className={`rounded-[20px] border-2 bg-bg ${over === item.key ? 'border-link' : 'border-transparent'}`}>
+              <button type="button" onClick={() => onEdit(item.key)} className="flex min-h-14 w-full flex-wrap items-center gap-x-3 rounded-[18px] px-3 py-2 text-left hover:bg-outline-over">
                 <Icon name="drag" className="cursor-grab text-mute" />
-                <span className="min-w-0 flex-1"><strong className="block">{name}</strong><span className="block text-mute">{itemText(item, units.weight) || t('noAmount')}{item.rest_ms ? ` · ${t('restText', { time: durationText(item.rest_ms) })}` : ''}</span>{item.superset_next && <span className="block text-[14px] font-semibold text-primary">{t('superset')}</span>}</span>
-                <Icon name="right" size={18} className="text-mute" />
+                <span className="min-w-0 flex-1"><strong className="block break-words">{name}</strong>{item.rest_ms ? <span className="block text-[14px] leading-5 text-mute">{t('restText', { time: durationText(item.rest_ms) })}</span> : null}{item.superset_next && <span className="block text-[14px] font-semibold text-link">{t('superset')}</span>}</span>
+                <strong className={`max-w-[60%] text-right ${itemText(item, units.weight) ? '' : 'font-normal text-mute'}`}>{itemText(item, units.weight) || t('noAmount')}</strong>
               </button>
             </li>
           )
         })}
       </ul>
-      {!block.items.length && <p className={`rounded-[20px] border-2 border-dashed px-4 py-6 text-center text-mute ${over ? 'border-primary' : 'border-surface'}`}>{t('dropHere')}</p>}
-      {block.items.length < 40 && <Button small tone="quiet" icon="plus" className="mt-3" onClick={onAdd}>{t('addExercise')}</Button>}
+      {!block.items.length && <p className={`rounded-[20px] border-2 border-dashed bg-bg px-4 py-6 text-center text-mute ${over ? 'border-link' : 'border-edge'}`}>{t('dropHere')}</p>}
+      {block.items.length < 40 && <Button small tone="text" icon="plus" className="mt-2" onClick={onAdd}>{t('addExercise')}</Button>}
       <Dialog open={open} onClose={() => setOpen(false)} title={t('block.title')} footer={<><Button tone="danger" onClick={onRemove}>{t('block.remove')}</Button><Button onClick={() => setOpen(false)}>{t('done')}</Button></>}>
         <TextField label={t('block.name')} maxLength={60} defaultValue={block.name} onBlur={(e) => { if (e.target.value.trim()) onBlock({ name: e.target.value.trim() }) }} />
         <SelectField label={t('block.format')} value={block.format_id ?? ''} onChange={(e) => { const f = formats.find((x) => x.id === e.target.value); if (f) onBlock({ format_id: f.id, base_type: f.baseType, parameters: f.parameters }) }}>

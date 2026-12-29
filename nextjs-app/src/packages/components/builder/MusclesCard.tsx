@@ -17,7 +17,7 @@ export const MusclesCard = ({ items, catalog }: { items: ItemInterface[]; catalo
     regions.forEach((zone) => { zones[zone] = (zones[zone] ?? 0) + setsOf(item) })
   }
   const list = Object.entries(zones).sort((a, b) => b[1] - a[1])
-  if (!list.length) return null
+  if (!list.length) return <Card title={t('title')}><p className="text-mute">{t('empty')}</p></Card>
   return (
     <Card title={t('title')}>
       <BodyMap label={t('title')} levels={Object.fromEntries(list.map(([zone, sets]) => [zone, Math.ceil((sets / list[0][1]) * 3)]))} />

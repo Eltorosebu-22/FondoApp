@@ -21,7 +21,7 @@ export const ForgotForm = () => {
       {!sent && <TextField label={t('email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}
       {error && <FormError>{error}</FormError>}
       {!sent && <Button type="submit" busy={isSaving}>{t('forgot.submit')}</Button>}
-      <Link href="/entrar" className="self-start font-semibold text-primary underline underline-offset-4">{t('forgot.back')}</Link>
+      <Link href="/entrar" className="self-start font-semibold text-link underline underline-offset-4">{t('forgot.back')}</Link>
     </form>
   )
 }

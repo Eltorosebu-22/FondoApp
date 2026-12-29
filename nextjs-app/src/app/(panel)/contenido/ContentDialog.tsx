@@ -33,7 +33,7 @@ export const ContentDialog = ({ item, store, onClose }: { item: ContentItemInter
         {isNew && <Chips label={t('kind')} value={form.kind} onPick={(kind) => set({ kind, id: '' })} options={(['video', 'tip', 'workout'] as const).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} />}
         {isWorkout ? isNew && (data.workouts.length
           ? <SelectField label={t('which')} value={form.id} error={tried ? wrong.workout : ''} onChange={(e) => set({ id: e.target.value })}><option value="">{t('pick')}</option>{data.workouts.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</SelectField>
-          : <p className="text-mute">{t('noWorkouts')} <Link href="/rutinas" className="font-semibold text-primary underline underline-offset-4">{t('goWorkouts')}</Link></p>)
+          : <p className="text-mute">{t('noWorkouts')} <Link href="/rutinas" className="font-semibold text-link underline underline-offset-4">{t('goWorkouts')}</Link></p>)
           : <><TextField label={t('name')} maxLength={120} value={form.title} error={tried ? wrong.title : ''} onChange={(e) => set({ title: e.target.value })} />
             {form.kind === 'video' && <TextField label={t('video')} hint={t('videoHint')} type="url" value={form.videoUrl} error={tried ? wrong.video : ''} onChange={(e) => set({ videoUrl: e.target.value })} />}
             <TextArea label={form.kind === 'tip' ? t('tip') : t('explain')} rows={form.kind === 'tip' ? 9 : 4} maxLength={5000} value={form.body} error={tried ? wrong.body : ''} onChange={(e) => set({ body: e.target.value })} /></>}

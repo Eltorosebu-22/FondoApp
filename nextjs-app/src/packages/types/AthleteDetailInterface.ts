@@ -5,6 +5,7 @@ export interface AssignmentInterface { id: string; athleteId: string; workoutId:
 export interface SetResultInterface { item_key: string; set_no: number; segment_no: number; exercise_id: string | null; reps: number | null; load_g: number | null; weight_mode: string | null; load_level: number | null; rir: number | null; distance_m: number | null; duration_ms: number | null; calories: number | null }
 export interface LogInterface {
   id: string
+  workoutId: string | null
   title: string
   day: string
   minutes: number

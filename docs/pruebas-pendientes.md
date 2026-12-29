@@ -3,12 +3,12 @@
 Lo que **no** está probado todavía. Se palomea al probarlo; nada de aquí se da por bueno antes. Lo ya probado vive en `supabase/tests/security/`.
 
 ## Cobro (Stripe), en modo de prueba
-La pantalla ya existe; falta poner `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` en `nextjs-app/.env.local`:
-- [ ] El recorrido completo en pantalla: contratar, cambiar de plan, cancelar, seguir, cambiar tarjeta y ver recibos. Solo se probó hasta el resumen antes de pagar.
-- [ ] Capturar una tarjeta en el componente de Stripe y empezar la prueba. Hasta hoy la suscripción se creó directo por la API.
-- [ ] Tarjeta que pide confirmación del banco (3D Secure), al contratar y al subir de plan. Al subir, Stripe responde error si el banco pide confirmar: decidir qué ve el coach.
+Probado en pantalla con Stripe real el 2026-12-29: contratar Pro con tarjeta, tarjeta rechazada, cambiar tarjeta con confirmación del banco, ver recibos y cancelar. Falta:
+- [ ] Empezar la prueba de 30 días de Starter con tarjeta desde `/plan/pagar`.
+- [ ] Subir y bajar de plan, y seguir después de cancelar, en pantalla.
+- [ ] Tarjeta que pide confirmación del banco (3D Secure) al contratar y al subir de plan. Al subir, Stripe responde error si el banco pide confirmar: decidir qué ve el coach.
 - [ ] Cambiar la tarjeta con un cobro pendiente: se reintenta y vuelve el plan. Solo probado con un Stripe simulado.
-- [ ] Contratar Pro o Elite desde el inicio, sin prueba y con código: se cobra ese día y el descuento va en ese pago (ADR-058).
+- [ ] Contratar con código: el descuento va en ese pago (ADR-058). Sin código ya se probó.
 - [ ] Apple Pay y Google Pay: su huella puede ser distinta a la de la tarjeta física y permitir otra prueba.
 
 Se pueden probar con relojes de prueba:
@@ -20,11 +20,13 @@ Se pueden probar con relojes de prueba:
 - [ ] Se pierde un aviso de Stripe y la revisión de cada minuto lo corrige.
 
 ## Antes de cobrar de verdad
+- [ ] Poner en Stripe el nombre público "Afondo": hoy el formulario de tarjeta muestra el de la cuenta de Stripe.
 - [ ] Configurar en Stripe: reintentos durante 1 semana y después cancelar la suscripción.
 - [ ] Apagar en Stripe los recordatorios de fin de prueba y de renovación: ya los manda Afondo 7 días antes (ADR-055).
 - [ ] Un abogado revisa términos, cancelación y "sin devoluciones" (LFPC). Un contador revisa IVA y CFDI.
 - [ ] Llaves y webhook de cobro real en un proyecto de producción, con `STRIPE_ALLOW_LIVE=true`.
 - [ ] Un cobro real pequeño, su recibo y su cancelación.
+- [ ] **Antes de subir un precio:** construir el aviso por correo con al menos 2 meses, el botón para aceptarlo y el fin de la suscripción de quien no acepta (ADR-060). Hoy cambiar `billing.plans` solo afecta a quien contrata después.
 
 ## Vitrina del coach
 - [x] Subir y quitar la foto, y subir el archivo de una certificación, desde la pantalla.
@@ -51,14 +53,30 @@ Se pueden probar con relojes de prueba:
 - [ ] Conectar Resend en Supabase (SMTP), subir su límite de correos por hora y pegar las plantillas de `supabase/templates/` (el README dice dónde va cada una).
 - [ ] Con las plantillas ya pegadas: abrir un enlace real de confirmar y otro de cambiar contraseña en un navegador distinto. Si funciona, quitar "Ábrelo en este navegador" de `auth.json` (`signup.sent` y `forgot.sent`).
 - [ ] Resend ya es de pago (2026-12-29): subir el tope de 80 recordatorios al día antes de llegar a ese número de personas con cita.
-- [ ] Decidir cuántos años se guarda la prueba de los avisos de cobro.
+- [x] Cuántos años se guarda la prueba de los avisos de cobro: 10 (ADR-060).
 
 ## Página de inicio y textos legales
 - [ ] **Antes de abrir al público:** completar en `/terminos` y `/privacidad` lo marcado con [Falta: ...] y que lo revise un abogado. Al terminar, cambiar `TERMS_VERSION` y quitar el aviso de borrador y el `noindex`.
 - [ ] Cambiar las fotos de muestra (Pexels) por definitivas.
 - [ ] Correo de contacto: falta el enlace "Contacto" del diseño.
 - [ ] Pedir la aceptación de los términos al entrar con Google y al crear cuenta desde la app.
-- [ ] Decidir cuántos años se guarda la aceptación de los términos.
+- [x] Cuántos años se guarda la aceptación de los términos: 10 (ADR-060).
+
+## Lo que prometen los textos legales
+Los textos ya lo dicen, pero **todavía no existe o no se ha comprobado**. No se abre al público sin esto:
+- [ ] Datos del responsable: nombre o razón social, domicilio, teléfono, correo de contacto, correo de privacidad y quién lo atiende. La ley los exige antes de cobrar.
+- [ ] Consentimiento expreso para datos sensibles, aparte de los términos, antes de guardar esfuerzo, músculos y comentarios. La base debe negar el guardado sin él, y se debe poder retirar.
+- [ ] Correos de cobro funcionando: el aviso 7 días antes de cada renovación (subir `notifications-worker`).
+- [ ] Cerrar cuenta: qué se borra, qué queda bloqueado y su borrado al vencer el plazo. Hoy un coach con pagos no se puede borrar.
+- [ ] Copia de datos en un archivo, y cómo se atiende y registra una solicitud en 20 y 15 días hábiles.
+- [ ] Volver a pedir la aceptación cuando cambie la versión de los textos, y mandar el correo que lo avisa.
+- [ ] Las cuentas creadas desde la app o con Google también declaran 18 años y aceptan los textos.
+- [ ] Decidir cuánto se guarda la bitácora (`audit.log`). Hoy no se borra nunca.
+- [ ] Plan escrito para avisar a las personas afectadas si hay un acceso no autorizado.
+- [ ] Devoluciones: probar desde Stripe a la misma tarjeta, y cómo se calcula la parte no usada y el 20% de compensación.
+- [ ] Botones de reportar en la app, y que alguien los atienda.
+- [ ] En producción: respaldos de 7 días (plan de pago de Supabase) y región de la base.
+- [ ] Aceptar los contratos de tratamiento de datos de Supabase, Vercel, Stripe, Resend y Expo.
 
 ## Resto de la app
 - [ ] Pantallas del panel como coach **sin plan**: que no aparezcan botones que la base le niega. Se recorrieron como coach con plan, admin y atleta.

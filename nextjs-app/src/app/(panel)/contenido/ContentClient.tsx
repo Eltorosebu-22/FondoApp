@@ -7,9 +7,11 @@ import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
 import type { ContentItemInterface, ContentPageInterface } from '@/packages/types/ContentInterface'
 import { Button } from '@/packages/ui/Button'
 import { Chips } from '@/packages/ui/Field'
-import { Badge, EmptyState, PageHeader } from '@/packages/ui/Layout'
+import { IconTile } from '@/packages/ui/IconTile'
+import { Badge, Card, EmptyState, PageHeader } from '@/packages/ui/Layout'
 import { ContentDialog } from './ContentDialog'
 
+const ICONS = { video: 'video', tip: 'content', workout: 'workouts' } as const
 export const ContentClient = ({ initial }: { initial: ContentPageInterface }) => {
   const t = useTranslations('content')
   const { hasPlan } = useSessionStore()
@@ -26,19 +28,19 @@ export const ContentClient = ({ initial }: { initial: ContentPageInterface }) =>
     <>
       <PageHeader title={t('title')} note={t('note')} actions={add} />
       {!items.length ? <EmptyState title={t('empty')} text={t('emptyText')} /> : (
-        <>
-          <Chips label={t('filter')} value={filter} onPick={setFilter} options={[{ value: 'all', label: t('all') }, { value: 'athletes', label: t('status.athletes') }, { value: 'public', label: t('everyone') }, ...(items.length > alive.length ? [{ value: 'deleted', label: t('deletedOnes') }] : [])]} />
-          <ul className="overflow-hidden rounded-card border border-surface">
+        <Card className="max-w-[900px]" title={t('yours')} action={<Chips tone="night" label={t('filter')} value={filter} onPick={setFilter} options={[{ value: 'all', label: t('all') }, { value: 'athletes', label: t('status.athletes') }, { value: 'public', label: t('everyone') }, ...(items.length > alive.length ? [{ value: 'deleted', label: t('deletedOnes') }] : [])]} />}>
+          <ul>
             {list.map((x) => (
-              <li key={x.id} className="flex flex-wrap items-center gap-3 border-t border-surface px-5 py-3.5 first:border-t-0">
-                <div className="min-w-0 flex-1 basis-60"><strong className="block break-words">{x.title}</strong><span className="text-mute">{t(`kinds.${x.kind}`)}</span>{x.removedReason && <p className="text-[14px] text-err-ink">{t('takenWhy', { reason: x.removedReason })}</p>}</div>
+              <li key={x.id} className="flex flex-wrap items-center gap-4 border-t border-surface py-3.5">
+                <IconTile name={ICONS[x.kind]} size={52} />
+                <div className="min-w-0 flex-1 basis-52"><strong className="block break-words">{x.title}</strong><span className="text-mute">{t(`kinds.${x.kind}`)}</span>{x.removedReason && <p className="text-[14px] text-err-ink">{t('takenWhy', { reason: x.removedReason })}</p>}</div>
                 {status(x)}
-                {hasPlan && (x.isDeleted ? <Button small tone="outline" busy={store.isSaving} onClick={() => store.startRemove(x)}>{t('restore')}</Button> : <Button small tone="quiet" onClick={() => setEditing(x)}>{t('edit')}</Button>)}
+                {hasPlan && (x.isDeleted ? <Button small tone="outline" busy={store.isSaving} onClick={() => store.startRemove(x)}>{t('restore')}</Button> : <Button small tone="text" onClick={() => setEditing(x)}>{t('edit')}</Button>)}
               </li>
             ))}
             {!list.length && <li className="p-10 text-center text-mute">{t('none')}</li>}
           </ul>
-        </>
+        </Card>
       )}
       {editing && <ContentDialog key={editing.id || 'new'} item={editing} store={store} onClose={() => setEditing(null)} />}
     </>

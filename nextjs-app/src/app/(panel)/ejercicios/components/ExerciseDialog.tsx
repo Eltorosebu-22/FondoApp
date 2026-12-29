@@ -50,7 +50,7 @@ export const ExerciseDialog = ({ exercise, catalog, isSaving, onClose, onSave, o
               <div className="flex flex-wrap gap-2 pb-3">
                 {catalog.muscles.filter((m) => m.region === region.code).map((m) => {
                   const role = form.muscles.find((x) => x.code === m.code)?.role
-                  return <button key={m.code} type="button" aria-pressed={Boolean(role)} onClick={() => cycle(m.code)} className={`min-h-11 rounded-full border-2 px-3.5 text-[14px] font-semibold ${role === 'primary' ? 'border-primary bg-primary text-on-primary' : role ? 'border-primary' : 'border-surface bg-surface'}`}>{m.name}{role && `, ${t(role)}`}</button>
+                  return <button key={m.code} type="button" aria-pressed={Boolean(role)} onClick={() => cycle(m.code)} className={`min-h-11 rounded-full border-2 px-3.5 text-[14px] font-semibold ${role === 'primary' ? 'border-primary bg-primary text-on-primary' : role ? 'border-link' : 'border-surface bg-surface'}`}>{m.name}{role && `, ${t(role)}`}</button>
                 })}
               </div>
             </details>

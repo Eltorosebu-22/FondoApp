@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import type { useAgendaStore } from '@/packages/hooks/useStore/useAgendaStore'
 import type { AppointmentInterface, Kind } from '@/packages/types/AppointmentInterface'
 import { Button } from '@/packages/ui/Button'
+import { Note } from '@/packages/ui/Note'
 import { Dialog } from '@/packages/ui/Dialog'
 import { Chips, SelectField, TextField } from '@/packages/ui/Field'
 import { Stepper } from '@/packages/ui/Stepper'
@@ -43,14 +44,14 @@ export const AppointmentDialog = ({ draft, store, onClose }: { draft: Draft; sto
         )}
         <div><p className="pb-1.5 text-[14px] leading-5 font-semibold">{t('where')}</p><Chips label={t('where')} value={form.kind} onPick={(kind) => set({ kind })} options={(['in_person', 'video'] as const).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} /></div>
         {form.kind === 'in_person' ? needsPlace
-          ? <p className="text-mute">{t('needPlace')} <Link href="/citas/ubicaciones" className="font-semibold text-primary underline underline-offset-4">{t('addPlace')}</Link></p>
+          ? <p className="text-mute">{t('needPlace')} <Link href="/citas/ubicaciones" className="font-semibold text-link underline underline-offset-4">{t('addPlace')}</Link></p>
           : <SelectField label={t('place')} value={form.locationId} onChange={(e) => set({ locationId: e.target.value })}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</SelectField>
-          : !hasVideoRoom && <p className="text-mute">{t('needRoom')} <Link href="/configuracion?seccion=conexiones" className="font-semibold text-primary underline underline-offset-4">{t('addRoom')}</Link></p>}
+          : !hasVideoRoom && <p className="text-mute">{t('needRoom')} <Link href="/configuracion?seccion=conexiones" className="font-semibold text-link underline underline-offset-4">{t('addRoom')}</Link></p>}
         <div className="grid grid-cols-2 gap-3"><TextField label={t('day')} type="date" required min={today} value={form.day} onChange={(e) => set({ day: e.target.value })} /><TextField label={t('time')} type="time" required step={300} value={form.time} onChange={(e) => set({ time: e.target.value })} /></div>
         <Stepper label={t('length')} value={form.length} min={15} max={240} step={15} text={`${form.length} min`} onStep={(length) => set({ length })} />
         {!old && <Stepper label={t('repeat')} value={form.weeks} min={1} max={26} text={t('weeks', { count: form.weeks })} onStep={(weeks) => set({ weeks })} />}
-        {clash && <p className="rounded-2xl bg-warn px-4 py-3 text-warn-ink">{t('clash', { name: clash.name || t('someone') })}</p>}
-        {!clash && daysOff.includes(form.day) && <p className="rounded-2xl bg-warn px-4 py-3 text-warn-ink">{t('isDayOff')}</p>}
+        {clash && <Note tone="warn">{t('clash', { name: clash.name || t('someone') })}</Note>}
+        {!clash && daysOff.includes(form.day) && <Note tone="warn">{t('isDayOff')}</Note>}
         {start && dayOf(start, timezone) !== form.day && <p className="text-mute">{t('odd')}</p>}
         {error && <p role="alert" className="text-err-ink"><strong>Error:</strong> {error}</p>}
         <Button type="submit" busy={isBusy('appointment')} disabled={needsPlace || Boolean(clash)}>{old ? t('saveChange') : t('book')}</Button>

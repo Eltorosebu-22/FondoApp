@@ -1,6 +1,6 @@
 {
   "title": "Ejercicios", "note": "Con estos armas tus rutinas", "new": "Nuevo ejercicio", "search": "Buscar ejercicio", "group": "Grupo", "all": "Todos", "mine": "Míos", "archivedOnes": "Archivados", "byAfondo": "Afondo",
-  "none": "No hay ejercicios así", "empty": "Aún no hay ejercicios", "emptyText": "Crea los tuyos con su video y los músculos que trabajan.", "video": "Video", "edit": "Editar", "copy": "Hacer mi versión", "restore": "Recuperar", "more": "Ver más",
+  "none": "No hay ejercicios así", "empty": "Aún no hay ejercicios", "emptyText": "Crea los tuyos con su video y los músculos que trabajan.", "video": "Video", "edit": "Editar", "copy": "Copiar", "copyText": "Hacer tu propia versión de este ejercicio", "restore": "Recuperar", "more": "Ver más",
   "editTitle": "Editar ejercicio", "name": "Nombre", "needName": "Escribe el nombre", "videoLabel": "Enlace del video", "videoHint": "Opcional. De YouTube o Vimeo", "badVideo": "Debe ser un enlace de YouTube o Vimeo", "gear": "Material", "gearHint": "Opcional. Sepáralo con comas: barra, banco", "badGear": "Máximo 10, de 40 letras cada uno",
   "technique": "Cómo se hace", "muscles": "Músculos que trabaja", "musclesHint": "Toca una vez si es el principal y dos veces si solo ayuda.", "primary": "principal", "secondary": "ayuda", "save": "Guardar", "archive": "Archivar",
   "saved": "Guardaste {name}", "copied": "{name} ya está en tus ejercicios", "archived": "Archivaste {name}", "restored": "Recuperaste {name}",

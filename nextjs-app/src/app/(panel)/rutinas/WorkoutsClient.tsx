@@ -6,11 +6,14 @@ import { useState, type FormEvent } from 'react'
 import { DISCIPLINES, type Discipline } from '@/packages/constants/disciplines'
 import { useWorkoutsStore } from '@/packages/hooks/useStore/useWorkoutsStore'
 import type { WorkoutsInterface } from '@/packages/store/slices/workouts.slice'
-import { Button, ButtonLink } from '@/packages/ui/Button'
+import { Button, ButtonLink, IconButton } from '@/packages/ui/Button'
 import { Dialog } from '@/packages/ui/Dialog'
 import { Chips, SearchField, TextField } from '@/packages/ui/Field'
-import { Badge, EmptyState, PageHeader } from '@/packages/ui/Layout'
+import { IconTile } from '@/packages/ui/IconTile'
+import { EmptyState, PageHeader } from '@/packages/ui/Layout'
 import { matches } from '@/packages/utils/text'
+
+const GRID = 'lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_90px_70px_300px] lg:gap-4'
 
 export const WorkoutsClient = ({ initial }: { initial: WorkoutsInterface }) => {
   const t = useTranslations('workouts')
@@ -34,30 +37,31 @@ export const WorkoutsClient = ({ initial }: { initial: WorkoutsInterface }) => {
         <>
           <div className="flex flex-wrap items-center gap-4">
             <SearchField label={t('search')} value={query} onSearch={setQuery} />
-            <Chips label={t('type')} value={filter} onPick={setFilter} options={[{ value: 'all', label: common('all') }, ...DISCIPLINES.filter((d) => alive.some((w) => w.discipline === d)).map((d) => ({ value: d as string, label: common(`disciplines.${d}`) })), ...(workouts.some((w) => w.deleted) ? [{ value: 'deleted', label: t('deletedOnes') }] : [])]} />
+            <Chips label={t('type')} value={filter} onPick={setFilter} options={[{ value: 'all', label: t('all') }, ...DISCIPLINES.filter((d) => alive.some((w) => w.discipline === d)).map((d) => ({ value: d as string, label: common(`disciplines.${d}`) })), ...(workouts.some((w) => w.deleted) ? [{ value: 'deleted', label: t('deletedOnes') }] : [])]} />
           </div>
           {filter === 'deleted' && <p className="text-mute">{t('deletedText')}</p>}
-          <ul className="overflow-hidden rounded-card border border-surface">
+          <section className="overflow-hidden rounded-card border border-surface bg-bg">
+            <div aria-hidden="true" className={`hidden bg-soft px-6 py-3 font-semibold text-mute ${GRID}`}><span className="pl-[68px]">{t('workout')}</span><span>{t('main')}</span><span>{t('type')}</span><span>{t('takes')}</span></div>
+            <ul>
             {list.map((w) => (
-              <li key={w.id} className="flex flex-wrap items-center gap-3 border-t border-surface px-5 py-3.5 first:border-t-0">
-                <div className="min-w-0 flex-1 basis-60">
-                  {w.deleted || !canCreate ? <strong>{w.title}</strong> : <Link href={`/rutinas/${w.id}`} className="font-bold underline-offset-4 hover:underline">{w.title}</Link>}
-                  <p className="truncate text-mute">{w.isEmpty ? t('noExercises') : w.exerciseIds.map((id) => exerciseNames[id]).filter(Boolean).slice(0, 4).join(', ')}</p>
-                </div>
-                <Badge>{common(`disciplines.${w.discipline as Discipline}`)}</Badge>
-                <span className="w-16 text-mute tabular-nums">{w.minutes && `${w.minutes} min`}</span>
+              <li key={w.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-surface px-5 py-3 first:border-t-0 sm:px-6 ${GRID}`}>
+                <div className="flex w-full min-w-0 items-center gap-4 lg:w-auto"><IconTile name={w.discipline as Discipline} size={52} />{w.deleted || !canCreate ? <strong className="min-w-0 break-words">{w.title}</strong> : <Link href={`/rutinas/${w.id}`} className="min-w-0 font-bold break-words underline-offset-4 hover:underline">{w.title}</Link>}</div>
+                <p className="w-full truncate text-mute lg:w-auto">{w.isEmpty ? t('noExercises') : w.exerciseIds.map((id) => exerciseNames[id]).filter(Boolean).slice(0, 4).join(', ')}</p>
+                <span>{common(`disciplines.${w.discipline as Discipline}`)}</span>
+                <span className="tabular-nums">{w.minutes && `${w.minutes} min`}</span>
                 {canCreate && (w.deleted
-                  ? <Button small tone="outline" busy={isBusy(w.id)} onClick={() => startDelete(w)}>{t('restore')}</Button>
-                  : <div className="flex flex-wrap gap-2">
-                    <ButtonLink small tone="quiet" href={`/rutinas/${w.id}`}>{t('edit')}</ButtonLink>
-                    {!isFull && <Button small tone="quiet" busy={isBusy(w.id)} onClick={() => startCopy(w)}>{t('copy')}</Button>}
-                    <Button small tone="quiet" busy={isBusy(w.id)} onClick={() => startDelete(w)}>{t('delete')}</Button>
-                    {!w.isEmpty && <ButtonLink small tone="outline" href={`/calendario?rutina=${w.id}`}>{t('assign')}</ButtonLink>}
+                  ? <div className="ml-auto"><Button small tone="outline" busy={isBusy(w.id)} onClick={() => startDelete(w)}>{t('restore')}</Button></div>
+                  : <div className="ml-auto flex items-center">
+                    <ButtonLink small tone="text" href={`/rutinas/${w.id}`}>{t('edit')}</ButtonLink>
+                    {!isFull && <Button small tone="text" busy={isBusy(w.id)} onClick={() => startCopy(w)}>{t('copy')}</Button>}
+                    {!w.isEmpty && <ButtonLink small tone="text" href={`/calendario?rutina=${w.id}`}>{t('assign')}</ButtonLink>}
+                    <IconButton icon="trash" label={t('deleteOne', { name: w.title })} disabled={isBusy(w.id)} onClick={() => startDelete(w)} />
                   </div>)}
               </li>
             ))}
             {!list.length && <li className="p-10 text-center text-mute">{t('none')}</li>}
-          </ul>
+            </ul>
+          </section>
         </>
       )}
       <Dialog open={creating} onClose={() => setCreating(false)} title={t('new')}>

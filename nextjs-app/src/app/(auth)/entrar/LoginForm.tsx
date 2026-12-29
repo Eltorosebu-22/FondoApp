@@ -28,8 +28,8 @@ export const LoginForm = () => {
       <PasswordField label={t('password')} name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       {error && <FormError>{error}</FormError>}
       <Button type="submit" busy={isSaving}>{t('login.submit')}</Button>
-      <Link href="/olvide" className="self-start font-semibold text-primary underline underline-offset-4">{t('login.forgot')}</Link>
-      <p className="text-mute">{t('login.noAccount')} <Link href="/crear-cuenta" className="font-semibold text-primary underline underline-offset-4">{t('login.create')}</Link></p>
+      <Link href="/olvide" className="self-start font-semibold text-link underline underline-offset-4">{t('login.forgot')}</Link>
+      <p className="text-mute">{t('login.noAccount')} <Link href="/crear-cuenta" className="font-semibold text-link underline underline-offset-4">{t('login.create')}</Link></p>
     </form>
   )
 }

@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
           customer = await rpc<string>('attach_customer', { p_tenant_id: ctx.tenant_id, p_stripe_customer_id: created.id })
         }
         const session = await stripe.checkout.sessions.create({
-          mode: 'subscription', ui_mode: 'embedded_page', redirect_on_completion: 'never', locale: 'es-419',
+          mode: 'subscription', ui_mode: 'elements', locale: 'es-419',
           customer, line_items: [{ price: ctx.stripe_price_id, quantity: 1 }],
           allowed_payment_method_types: ['card'], payment_method_collection: 'always',
           // En la prueba el descuento se pone después: aquí se gastaría en la factura de $0.
@@ -90,14 +90,14 @@ Deno.serve(async (req) => {
             metadata: { consent_id: quote.consent_id },
             ...(ctx.trial_days ? { trial_period_days: ctx.trial_days } : {}),
           },
-        }, { idempotencyKey: `checkout_${quote.consent_id}` })
+        }, { idempotencyKey: `checkout_elements_${quote.consent_id}` })
         return json(200, { client_secret: session.client_secret }, cors)
       }
 
       case 'card': {
         const sub = await mySubscription()
         const session = await stripe.checkout.sessions.create({
-          mode: 'setup', ui_mode: 'embedded_page', redirect_on_completion: 'never', locale: 'es-419',
+          mode: 'setup', ui_mode: 'elements', locale: 'es-419',
           customer: idOf(sub.customer)!, allowed_payment_method_types: ['card'],
           setup_intent_data: { metadata: { subscription_id: sub.id } },
         })

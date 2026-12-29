@@ -6,7 +6,7 @@ import type { NoticeSettingsInterface } from '@/packages/types/SettingsInterface
 import { unwrap } from '@/packages/utils/result'
 import { useSection } from './useSection'
 
-// Cada interruptor se guarda al tocarlo. Si falla, vuelve a como estaba.
+// Si falla al guardar, vuelve a como estaba.
 export const useNoticeSettingsStore = (initial: NoticeSettingsInterface) => {
   const t = useTranslations('common')
   const { data: settings, save, patch, isBusy } = useSection(noticeSettingsSlice, (s) => s.noticeSettings.data, initial)
@@ -15,6 +15,7 @@ export const useNoticeSettingsStore = (initial: NoticeSettingsInterface) => {
     patch(changes)
     const isSaved = await save('noticeSettings', async () => { unwrap(await supaSaveNoticeSettings(browserDb(), changes)) }, t('saved'))
     if (!isSaved) patch(before)
+    return isSaved
   }
   return { settings, isSaving: isBusy('noticeSettings'), startChange }
 }

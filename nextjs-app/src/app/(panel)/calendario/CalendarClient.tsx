@@ -8,6 +8,8 @@ import type { CalendarChange } from '@/packages/supabase/services/apiDelivery'
 import type { CalendarInterface } from '@/packages/types/CalendarInterface'
 import { Button, ButtonLink, IconButton } from '@/packages/ui/Button'
 import { SearchField } from '@/packages/ui/Field'
+import { Icon } from '@/packages/ui/Icon'
+import { IconTile } from '@/packages/ui/IconTile'
 import { Avatar, EmptyState, PageHeader } from '@/packages/ui/Layout'
 import { add, moveTo, remove, withChanges, type Cell } from '@/packages/utils/calendar'
 import { addDays, dayMonth, daysFrom, inDay, longDay, weekdayName } from '@/packages/utils/dates'
@@ -50,6 +52,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
     if (day < today || !isFree(athleteId, day)) return notify(t(day < today ? 'pastDay' : 'full'))
     setChanges(moveTo(changes, id, day))
   }
+  const minutesOf = (c: Cell) => { const n = c.minutes ?? workouts.find((w) => w.id === c.workoutId)?.minutes; return n && <span className="block font-normal">{n} min</span> }
   const everyone = (cell: Cell) => {
     const more = athletes.filter((a) => isFree(a.id, cell.date) && !cells.some((c) => c.athleteId === a.id && c.date === cell.date && c.workoutId === cell.workoutId))
     setChanges([...changes, ...more.map((a) => add(a.id, cell.workoutId, cell.date))])
@@ -63,25 +66,25 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
       <PageHeader
         title={t('weekOf', { from: dayMonth(from), to: dayMonth(days[6]) })} note={t('hint')}
         actions={<>
-          <Link aria-label={t('before')} href={`/calendario?semana=${addDays(from, -7)}`} className="inline-flex min-h-12 items-center rounded-full bg-surface px-5 font-bold">{t('before')}</Link>
-          <Link aria-label={t('after')} href={`/calendario?semana=${addDays(from, 7)}`} className="inline-flex min-h-12 items-center rounded-full bg-surface px-5 font-bold">{t('after')}</Link>
+          <Link aria-label={t('before')} href={`/calendario?semana=${addDays(from, -7)}`} title={t('before')} className="inline-flex size-12 items-center justify-center rounded-full bg-surface text-link hover:bg-surface-over active:bg-surface-down"><Icon name="left" /></Link>
+          <Link aria-label={t('after')} href={`/calendario?semana=${addDays(from, 7)}`} title={t('after')} className="inline-flex size-12 items-center justify-center rounded-full bg-surface text-link hover:bg-surface-over active:bg-surface-down"><Icon name="right" /></Link>
           <Button tone="outline" icon="repeat" disabled={!assignments.length || changes.length > 0} onClick={() => setRepeating(true)}>{t('repeat')}</Button>
         </>}
       />
-      <div className="grid items-start gap-6 min-[1500px]:grid-cols-[250px_minmax(0,1fr)]">
-        <aside className="flex min-w-0 flex-col gap-3">
+      <div className="grid items-start gap-[18px] min-[1340px]:grid-cols-[224px_minmax(0,1fr)]">
+        <aside className="flex min-w-0 flex-col gap-3 rounded-card border border-surface bg-bg p-[18px]">
           <h2>{t('yours')}</h2><p className="text-[14px] leading-5 text-mute">{t('yoursText')}</p>
           <SearchField label={t('search')} value={query} onSearch={setQuery} />
-          <ul className="flex gap-2 overflow-x-auto min-[1500px]:max-h-[60vh] min-[1500px]:flex-col min-[1500px]:overflow-y-auto">
+          <ul className="flex gap-2 overflow-x-auto min-[1340px]:max-h-[60vh] min-[1340px]:flex-col min-[1340px]:overflow-y-auto">
             {workouts.filter((w) => matches(w.title, query)).map((w) => (
-              <li key={w.id} className="shrink-0"><button type="button" draggable aria-pressed={routine === w.id} onDragStart={(e) => e.dataTransfer.setData('text/plain', `rutina:${w.id}`)} onClick={() => { setRoutine(routine === w.id ? null : w.id); setSelected(null) }} className={`w-full cursor-grab rounded-[20px] border-2 px-4 py-2.5 text-left ${routine === w.id ? 'border-primary bg-surface' : 'border-surface'}`}><strong className="block">{w.title}</strong>{w.minutes && <span className="text-[14px] text-mute">{w.minutes} min</span>}</button></li>
+              <li key={w.id} className="shrink-0"><button type="button" draggable aria-pressed={routine === w.id} onDragStart={(e) => e.dataTransfer.setData('text/plain', `rutina:${w.id}`)} onClick={() => { setRoutine(routine === w.id ? null : w.id); setSelected(null) }} className={`flex w-full cursor-grab items-center gap-2.5 rounded-[20px] border-2 p-2 pr-3 text-left ${routine === w.id ? 'border-link bg-surface' : 'border-surface bg-bg hover:bg-outline-over'}`}><IconTile name={w.discipline} size={40} /><span className="min-w-0"><strong className="block leading-5 break-words">{w.title}</strong>{w.minutes && <span className="text-[14px] text-mute">{w.minutes} min</span>}</span></button></li>
             ))}
           </ul>
           {!workouts.length && <ButtonLink small href="/rutinas">{t('goWorkouts')}</ButtonLink>}
         </aside>
-        <div className="overflow-x-auto rounded-card border border-surface">
-          <table className="w-full min-w-[860px] table-fixed border-collapse">
-            <thead><tr className="bg-soft text-left"><th scope="col" className="sticky left-0 z-10 w-40 bg-soft px-4 py-3 font-semibold text-mute">{t('athlete')}</th>{days.map((d) => <th key={d} scope="col" className="px-1 py-3 text-center font-semibold"><span className={`rounded-full px-2.5 py-1 ${d === today ? 'bg-now text-night' : 'text-mute'}`}>{weekdayName(d)} {Number(d.slice(8))}</span></th>)}</tr></thead>
+        <div className="overflow-x-auto rounded-card border border-surface bg-bg">
+          <table className="w-full min-w-[740px] table-fixed border-collapse">
+            <thead><tr className="bg-outline-over text-left"><th scope="col" className="sticky left-0 z-10 w-36 bg-outline-over px-4 py-3 font-semibold text-mute">{t('athlete')}</th>{days.map((d) => <th key={d} scope="col" className="px-1 py-3 text-center font-semibold"><span className={`rounded-full px-2.5 py-1 ${d === today ? 'bg-now text-night' : 'text-mute'}`}>{weekdayName(d)} {Number(d.slice(8))}</span></th>)}</tr></thead>
             <tbody>
               {athletes.map((a) => (
                 <tr key={a.id} className="border-t border-surface">
@@ -90,11 +93,11 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
                     <td key={d} onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e, a.id, d)} className={`h-24 border-l border-surface p-1 align-top ${d < today ? 'bg-soft' : ''}`}>
                       <div className="flex h-full min-h-[86px] flex-col gap-1">
                         {cells.filter((c) => c.athleteId === a.id && c.date === d).map((c) => {
-                          const look = c.pending ? 'border-dashed border-now bg-now/25' : c.status === 'completed' ? 'border-transparent bg-ok text-ok-ink' : d < today ? 'border-transparent bg-warn text-warn-ink' : 'border-transparent bg-surface'
-                          const css = `w-full truncate rounded-xl border-2 px-2 py-1 text-left text-[14px] leading-5 font-semibold ${look} ${selected === c.id ? 'outline-3 outline-primary' : ''}`
+                          const look = c.pending ? 'border-now bg-note' : c.status === 'completed' ? 'border-transparent bg-ok text-ok-ink' : d < today ? 'border-transparent bg-warn text-warn-ink' : 'border-transparent bg-surface'
+                          const css = `w-full rounded-xl border-2 px-2 py-1.5 break-words text-left text-[14px] leading-5 font-semibold ${look} ${selected === c.id ? 'outline-3 outline-link' : ''}`
                           return isEditable(c)
-                            ? <button key={c.id} type="button" title={c.title} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', `puesta:${c.id}`)} aria-pressed={selected === c.id} onClick={() => { setSelected(selected === c.id ? null : c.id); setRoutine(null) }} className={css}>{c.title}</button>
-                            : <span key={c.id} title={c.title} className={css}>{c.title}<span className="sr-only">, {c.status === 'completed' ? t('completed') : t('missed')}</span></span>
+                            ? <button key={c.id} type="button" title={c.title} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', `puesta:${c.id}`)} aria-pressed={selected === c.id} onClick={() => { setSelected(selected === c.id ? null : c.id); setRoutine(null) }} className={css}>{c.title}{minutesOf(c)}</button>
+                            : <span key={c.id} title={c.title} className={css}>{c.title}<span className="block font-normal">{c.status === 'completed' ? t('completed') : t('missed')}</span></span>
                         })}
                         {d >= today && <button type="button" aria-label={t('put', { name: a.name, day: inDay(d) })} onClick={() => tap(a.id, d)} className="min-h-6 flex-1 rounded-xl hover:bg-surface" />}
                       </div>
@@ -115,7 +118,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
               <Button small tone="quiet" onClick={() => { setChanges(remove(changes, current.id)); setSelected(null) }}>{t('remove')}</Button>
               <IconButton icon="close" label={t('close')} onClick={() => setSelected(null)} className="text-white! hover:bg-white/10!" /></>
           ) : (
-            <><strong className="flex-1">{t('pendingChanges', { count: changes.length })}</strong><Button tone="quiet" onClick={() => setChanges([])}>{t('discard')}</Button><button type="button" disabled={isSaving} onClick={apply} className="min-h-12 rounded-full bg-now px-6 text-[17px] font-bold text-night disabled:opacity-55">{t('apply')}</button></>
+            <><strong className="flex-1">{t('pendingChanges', { count: changes.length })}</strong><Button tone="quiet" onClick={() => setChanges([])}>{t('discard')}</Button><button type="button" disabled={isSaving} onClick={apply} className="min-h-12 rounded-full bg-now px-6 text-[17px] font-bold text-night disabled:cursor-not-allowed disabled:opacity-55">{t('apply')}</button></>
           )}
         </div>
       )}

@@ -5,6 +5,8 @@ import { useRosterStore } from '@/packages/hooks/useStore/useRosterStore'
 import type { HomeInterface } from '@/packages/types/HomeInterface'
 import type { RosterInterface } from '@/packages/types/RosterInterface'
 import { ButtonLink } from '@/packages/ui/Button'
+import { IconTile } from '@/packages/ui/IconTile'
+import { NavIcon } from '@/packages/ui/NavIcon'
 import { Avatar, Badge, Card, PageHeader } from '@/packages/ui/Layout'
 import { longDay } from '@/packages/utils/dates'
 import { firstName } from '@/packages/utils/text'
@@ -22,20 +24,21 @@ export const HomeClient = ({ home, initialRoster }: { home: HomeInterface; initi
   const nameOf = (id: string) => roster.athletes.find((a) => a.userId === id)?.name ?? ''
   const sessions = home.sessions.filter((s) => nameOf(s.athleteId))
   const steps = [
-    { show: !home.hasPlan, title: t('start.plan'), text: t('start.planText'), href: '/plan' },
-    { show: !roster.athletes.length, title: t('start.invite'), text: t('start.inviteText'), href: '/atletas' },
-    { show: !home.workouts, title: t('start.workout'), text: t('start.workoutText'), href: '/rutinas' },
+    { show: !home.hasPlan, title: t('start.plan'), text: t('start.planText'), href: '/plan', icon: 'card' as const },
+    { show: !roster.athletes.length, title: t('start.invite'), text: t('start.inviteText'), href: '/atletas', icon: 'athletes' as const },
+    { show: !home.workouts, title: t('start.workout'), text: t('start.workoutText'), href: '/rutinas', icon: 'workouts' as const },
   ].filter((step) => step.show)
 
   return (
     <>
-      <PageHeader title={t('hello', { name: firstName(home.name) })} note={longDay(home.today)} actions={<ButtonLink tone="outline" href="/citas">{t('appointments', { count: home.appointments })}</ButtonLink>} />
+      <PageHeader title={t('hello', { name: firstName(home.name) })} note={longDay(home.today)} actions={<ButtonLink tone="outline" href="/citas"><NavIcon name="appointments" accent="var(--link)" size={20} />{t('appointments', { count: home.appointments })}</ButtonLink>} />
       <RequestCards initial={initialRoster} />
       {steps.length > 0 && (
         <Card title={t('start.title')}>
           {steps.map((step, i) => (
             <div key={step.href} className={ROW}>
-              <div className="min-w-0 flex-1 basis-56"><strong>{step.title}</strong><p className="text-mute">{step.text}</p></div>
+              <IconTile name={step.icon} />
+              <div className="min-w-0 flex-1 basis-52"><strong>{step.title}</strong><p className="text-mute">{step.text}</p></div>
               <ButtonLink small tone={i ? 'outline' : 'primary'} href={step.href}>{common('view')}</ButtonLink>
             </div>
           ))}
@@ -46,7 +49,7 @@ export const HomeClient = ({ home, initialRoster }: { home: HomeInterface; initi
           {needy.map((a) => (
             <div key={a.userId} className={ROW}>
               <Avatar name={a.name} />
-              <div className="min-w-0 flex-1"><strong>{a.name}</strong><p className="text-mute">{attentionText(a.attention[0])}</p></div>
+              <div className="min-w-0 flex-1 basis-32"><strong>{a.name}</strong><p className="text-mute">{attentionText(a.attention[0])}</p></div>
               {a.attention[0].type === 'no_workouts'
                 ? <ButtonLink small tone="outline" href={`/atletas/${a.userId}/entrenamientos`}>{t('assign')}</ButtonLink>
                 : <ButtonLink small tone="outline" href={`/atletas/${a.userId}`}>{common('view')}</ButtonLink>}
@@ -58,7 +61,7 @@ export const HomeClient = ({ home, initialRoster }: { home: HomeInterface; initi
           {sessions.map((s) => (
             <div key={s.id} className={ROW}>
               <Avatar name={nameOf(s.athleteId)} />
-              <div className="min-w-0 flex-1"><strong>{nameOf(s.athleteId)}</strong><p className="text-mute">{s.title}</p></div>
+              <div className="min-w-0 flex-1 basis-32"><strong>{nameOf(s.athleteId)}</strong><p className="text-mute">{s.title}</p></div>
               {s.status === 'completed' ? <Badge tone="ok">{t('today.done')}</Badge> : s.status === 'in_progress' ? <Badge tone="now">{t('today.doing')}</Badge> : <Badge>{t('today.todo')}</Badge>}
               {s.status === 'completed' && <ButtonLink small tone="outline" href={`/atletas/${s.athleteId}/resultados`}>{common('view')}</ButtonLink>}
             </div>

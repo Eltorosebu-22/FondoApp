@@ -6,14 +6,13 @@ import type { useBookingStore } from '@/packages/hooks/useStore/useBookingStore'
 import type { AppointmentTypeInterface } from '@/packages/types/AppointmentInterface'
 import { Button, IconButton } from '@/packages/ui/Button'
 import { ConfirmButton } from '@/packages/ui/ConfirmButton'
-import { Dialog } from '@/packages/ui/Dialog'
 import { Chips, SelectField, Switch, TextField } from '@/packages/ui/Field'
-import { Stepper } from '@/packages/ui/Stepper'
 
-type Props = { type: AppointmentTypeInterface; isNew: boolean; store: ReturnType<typeof useBookingStore>; onClose: () => void }
+type Props = { type: AppointmentTypeInterface; isNew: boolean; store: ReturnType<typeof useBookingStore>; onSaved: () => void; onDeleted: () => void }
+const LENGTHS = [15, 30, 45, 60, 90, 120]
 const HOURS = [0, 2, 12, 24, 48]
 
-export const TypeDialog = ({ type, isNew, store, onClose }: Props) => {
+export const TypeEditor = ({ type, isNew, store, onSaved, onDeleted }: Props) => {
   const t = useTranslations('booking')
   const { booking, isBusy, startSaveType, startDeleteType, startLimit } = store
   const [form, setForm] = useState(type)
@@ -21,13 +20,13 @@ export const TypeDialog = ({ type, isNew, store, onClose }: Props) => {
   const set = (part: Partial<AppointmentTypeInterface>) => setForm({ ...form, ...part })
   const limits = booking.limits.filter((l) => l.typeId === type.id)
   const nameOf = (id: string) => booking.athletes.find((a) => a.id === id)?.name
-  const submit = async (e: FormEvent) => { e.preventDefault(); if (await startSaveType({ ...form, name: form.name.trim() })) onClose() }
+  const submit = async (e: FormEvent) => { e.preventDefault(); if (await startSaveType({ ...form, name: form.name.trim() })) onSaved() }
   const title = (text: string) => <p className="pb-1.5 text-[14px] leading-5 font-semibold">{text}</p>
   return (
-    <Dialog open side onClose={onClose} title={isNew ? t('types.new') : t('types.editTitle')}>
+    <>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <TextField label={t('name')} required pattern=".*\S.*" maxLength={80} value={form.name} onChange={(e) => set({ name: e.target.value })} />
-        <Stepper label={t('types.length')} value={form.minutes} min={15} max={240} step={15} text={`${form.minutes} min`} onStep={(minutes) => set({ minutes })} />
+        <div>{title(t('types.length'))}<Chips label={t('types.length')} value={form.minutes} onPick={(minutes) => set({ minutes })} options={[...new Set([...LENGTHS, form.minutes])].sort((a, b) => a - b).map((n) => ({ value: n, label: `${n} min` }))} /></div>
         <div>{title(t('types.where'))}<Chips label={t('types.where')} value={form.kind} onPick={(kind) => set({ kind })} options={[{ value: 'in_person', label: t('inPerson') }, { value: 'video', label: t('video') }]} /></div>
         <div>{title(t('types.who'))}<Chips label={t('types.who')} value={form.audience} onPick={(audience) => set({ audience })} options={(['athletes', 'anyone'] as const).map((a) => ({ value: a, label: t(`types.audience.${a}`) }))} />{form.audience === 'anyone' && <p className="pt-1.5 text-[14px] leading-5 text-mute">{t('types.anyoneText')}</p>}</div>
         <div className="grid grid-cols-2 gap-3">
@@ -36,7 +35,7 @@ export const TypeDialog = ({ type, isNew, store, onClose }: Props) => {
         </div>
         <Switch label={t('types.auto')} hint={t(form.autoConfirm ? 'types.autoOn' : 'types.autoOff')} checked={form.autoConfirm} onToggle={(autoConfirm) => set({ autoConfirm })} />
         <SelectField label={t('types.change')} hint={t('types.changeHint')} value={form.changeLimitHours} onChange={(e) => set({ changeLimitHours: Number(e.target.value) })}>{[...new Set([...HOURS, form.changeLimitHours])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n ? t('types.hoursBefore', { n }) : t('types.always')}</option>)}</SelectField>
-        <div className="flex flex-wrap gap-2.5"><Button type="submit" className="flex-1" busy={isBusy('type')}>{t('save')}</Button>{!isNew && <ConfirmButton label={t('delete')} title={t('types.deleteTitle')} text={t('types.deleteText', { name: type.name })} busy={isBusy('type')} onConfirm={async () => { if (await startDeleteType(type)) onClose() }} />}</div>
+        <div className="flex flex-wrap gap-2.5"><Button type="submit" className="flex-1" busy={isBusy('type')}>{t('save')}</Button>{!isNew && <ConfirmButton label={t('delete')} title={t('types.deleteTitle')} text={t('types.deleteText', { name: type.name })} busy={isBusy('type')} onConfirm={async () => { if (await startDeleteType(type)) onDeleted() }} />}</div>
       </form>
       {!isNew && type.max !== null && (
         <section className="border-t border-surface pt-4">
@@ -46,6 +45,6 @@ export const TypeDialog = ({ type, isNew, store, onClose }: Props) => {
             <Button tone="outline" disabled={!athlete || (limits.find((l) => l.athleteId === athlete)?.max ?? type.max) >= 30} busy={isBusy('limit')} onClick={() => startLimit(type.id, athlete, (limits.find((l) => l.athleteId === athlete)?.max ?? type.max!) + 1)}>{t('types.oneMore')}</Button></div>
         </section>
       )}
-    </Dialog>
+    </>
   )
 }

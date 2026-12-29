@@ -1,19 +1,21 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import type { Discipline } from '@/packages/constants/disciplines'
 import type { AssignmentInterface, LogInterface, MaxInterface } from '@/packages/types/AthleteDetailInterface'
 import type { UnitsInterface } from '@/packages/types/SessionInterface'
 import { ButtonLink } from '@/packages/ui/Button'
+import { IconTile } from '@/packages/ui/IconTile'
 import { Badge, Card } from '@/packages/ui/Layout'
 import { Stat } from '@/packages/ui/Stat'
 import { monthYear, mondayOf, relativeDay, shortDay } from '@/packages/utils/dates'
 import { percent } from '@/packages/utils/text'
 import { weightText } from '@/packages/utils/workout'
 
-type Props = { athleteId: string; today: string; from: string; units: UnitsInterface; assignments: AssignmentInterface[]; logs: LogInterface[]; maxes: MaxInterface[] }
-const ROW = 'flex flex-wrap items-center justify-between gap-3 border-t border-surface py-3'
+type Props = { athleteId: string; today: string; from: string; units: UnitsInterface; assignments: AssignmentInterface[]; logs: LogInterface[]; maxes: MaxInterface[]; disciplines: Record<string, Discipline> }
+const ROW = 'flex items-center gap-3.5 border-t border-surface py-3'
 
-export const SummaryView = ({ athleteId, today, from, units, assignments, logs, maxes }: Props) => {
+export const SummaryView = ({ athleteId, today, from, units, assignments, logs, maxes, disciplines }: Props) => {
   const t = useTranslations('athlete.summary')
   const base = `/atletas/${athleteId}`
   // Mismas 4 semanas completas que usa el análisis.
@@ -33,12 +35,12 @@ export const SummaryView = ({ athleteId, today, from, units, assignments, logs, 
         <Stat label={lift?.name ?? t('max')} value={lift ? weightText(lift.grams, units.weight) : t('none')} note={!lift ? t('maxEmpty') : history.length > 1 && first ? t('maxGain', { gain: `${gain >= 0 ? '+' : '−'}${weightText(Math.abs(gain), units.weight)}`, date: monthYear(first.day) }) : t('maxNote')} />
       </div>
       <div className="grid items-start gap-6 xl:grid-cols-2">
-        <Card title={t('next')} action={<ButtonLink small tone="quiet" href={`${base}/entrenamientos`}>{t('all')}</ButtonLink>}>
-          {next.slice(0, 4).map((a) => <div key={a.id} className={ROW}><strong>{a.title}</strong><span className="text-mute">{shortDay(a.date)}{a.minutes ? `, ${a.minutes} min` : ''}</span></div>)}
-          <p className="pt-2 text-mute">{next.length ? t('until', { date: shortDay(next.at(-1)!.date) }) : t('noNext')}</p>
+        <Card title={t('next')} action={<ButtonLink small tone="text" href={`${base}/entrenamientos`}>{t('all')}</ButtonLink>}>
+          {next.slice(0, 4).map((a) => <div key={a.id} className={ROW}><IconTile name={disciplines[a.workoutId] ?? 'workouts'} /><span className="min-w-0"><strong className="block break-words">{a.title}</strong><span className="text-mute">{shortDay(a.date)}{a.minutes ? `, ${a.minutes} min` : ''}</span></span></div>)}
+          <p className={next.length ? 'mt-1 rounded-[18px] bg-note px-4 py-3' : 'text-mute'}>{next.length ? t('until', { date: shortDay(next.at(-1)!.date).toLowerCase() }) : t('noNext')}</p>
         </Card>
-        <Card title={t('last')} action={<ButtonLink small tone="quiet" href={`${base}/resultados`}>{t('all')}</ButtonLink>}>
-          {logs.slice(0, 4).map((l) => <div key={l.id} className={ROW}><span><strong className="block">{l.title}</strong><span className="text-mute">{relativeDay(l.day, today)}, {l.minutes} min</span></span>{l.rpe && <Badge>{t('rpe', { value: l.rpe })}</Badge>}</div>)}
+        <Card title={t('last')} action={<ButtonLink small tone="text" href={`${base}/resultados`}>{t('all')}</ButtonLink>}>
+          {logs.slice(0, 4).map((l) => <div key={l.id} className={ROW}><IconTile name={(l.workoutId && disciplines[l.workoutId]) || 'workouts'} /><span className="min-w-0 flex-1"><strong className="block break-words">{l.title}</strong><span className="text-mute">{relativeDay(l.day, today)}, {l.minutes} min</span></span>{l.rpe && <Badge>{t('rpe', { value: l.rpe })}</Badge>}</div>)}
           {!logs.length && <p className="text-mute">{t('noLast')}</p>}
         </Card>
       </div>

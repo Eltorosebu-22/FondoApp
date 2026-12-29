@@ -27,6 +27,8 @@ const itemFor = (exercise: ExerciseInterface): ItemInterface => exercise.group =
   ? { key: newKey(), type: 'cardio', exercise_id: exercise.id, duration_ms: 300_000 }
   : { key: newKey(), type: 'exercise', exercise_id: exercise.id, sets: 3, reps: 10, rest_ms: 90_000 }
 
+const PANELS = ['details', 'library', 'muscles'] as const
+
 export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
   const t = useTranslations('builder')
   const router = useRouter()
@@ -38,6 +40,7 @@ export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
   const [editing, setEditing] = useState<string | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
   const [history, setHistory] = useState(false)
+  const [panel, setPanel] = useState<(typeof PANELS)[number]>('library')
   const target = blocks.find((b) => b.key === active) ?? blocks.at(-1)
   const names = new Map(catalog.exercises.map((e) => [e.id, e.name]))
   const items = allItems(draft.content)
@@ -55,7 +58,7 @@ export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
 
   return (
     <>
-      <nav aria-label={t('path')} className="flex gap-2 text-mute"><Link href={back} className="font-semibold text-primary underline underline-offset-4">{forAthlete?.name ?? t('list')}</Link><span aria-hidden="true">/</span><span className="truncate">{draft.title}</span></nav>
+      <nav aria-label={t('path')} className="flex gap-2 text-mute"><Link href={back} className="font-semibold text-link underline-offset-4 hover:underline">{forAthlete?.name ?? t('list')}</Link><span aria-hidden="true">/</span><span className="truncate">{draft.title}</span></nav>
       <PageHeader
         title={draft.title || t('untitled')}
         note={forAthlete ? t('onlyFor', { name: forAthlete.name, date: shortDay(forAthlete.date) }) : t('count', { blocks: blocks.length, items: items.length })}
@@ -76,10 +79,11 @@ export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
           ))}
           {blocks.length < 20 && <AddBlock formats={catalog.formats.filter((f) => f.inUse)} onAdd={store.addBlock} />}
         </div>
-        <aside className="flex min-w-0 flex-col gap-6">
-          <Card title={t('library.title')} note={target ? t('library.text', { block: target.name }) : t('library.noBlock')} className="hidden xl:block">{library(target?.key)}</Card>
-          <DetailsCard draft={draft} isAssigned={Boolean(forAthlete)} onChange={store.change} />
-          <MusclesCard items={items} catalog={catalog} />
+        <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-8">
+          <div role="group" aria-label={t('panels.label')} className="grid grid-cols-3 gap-2">{PANELS.map((k) => <button key={k} type="button" aria-pressed={panel === k} onClick={() => setPanel(k)} className={`min-h-11 rounded-full px-2 font-bold ${panel === k ? 'bg-ink text-bg' : 'bg-surface hover:bg-surface-over active:bg-surface-down'}`}>{t(`panels.${k}`)}</button>)}</div>
+          {panel === 'details' && <DetailsCard draft={draft} isAssigned={Boolean(forAthlete)} onChange={store.change} />}
+          {panel === 'library' && <Card title={t('library.title')} note={target ? t('library.text', { block: target.name }) : t('library.noBlock')}>{library(target?.key)}</Card>}
+          {panel === 'muscles' && <MusclesCard items={items} catalog={catalog} />}
         </aside>
       </div>
       <Dialog open={adding !== null} onClose={() => setAdding(null)} title={t('library.title')}>{library(adding ?? undefined, () => setAdding(null))}</Dialog>

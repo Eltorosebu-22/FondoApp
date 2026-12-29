@@ -12,7 +12,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   const drawer = useRef<HTMLDialogElement>(null)
   const t = useTranslations('common.menu')
   return (
-    <div className="flex min-h-dvh flex-col lg:flex-row">
+    <div className="panel flex min-h-dvh flex-col lg:flex-row">
       <div className="on-night flex h-16 items-center justify-between bg-side px-4 text-white lg:hidden">
         <Logo onDark />
         <IconButton icon="menu" label={t('open')} onClick={() => drawer.current?.showModal()} className="text-white! hover:bg-white/10!" />
@@ -21,7 +21,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
         <SidebarNav collapsed={false} />
       </dialog>
       <aside className={`on-night sticky top-3 z-10 my-3 ml-3 hidden h-[calc(100dvh-24px)] shrink-0 rounded-card bg-side text-white transition-[width] duration-[280ms] ease-brand lg:block ${collapsed ? 'w-20' : 'w-[248px]'}`}>
-        <button type="button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed} aria-label={collapsed ? t('open') : t('close')} className="absolute top-[27px] -right-[17px] z-10 flex size-[34px] items-center justify-center rounded-full border border-edge bg-bg text-primary shadow-md">
+        <button type="button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed} aria-label={collapsed ? t('open') : t('close')} className="absolute top-[27px] -right-[17px] z-10 flex size-[34px] items-center justify-center rounded-full border border-edge bg-bg text-link shadow-md">
           <Icon name="left" size={14} className={collapsed ? 'rotate-180' : ''} />
         </button>
         <SidebarNav collapsed={collapsed} />

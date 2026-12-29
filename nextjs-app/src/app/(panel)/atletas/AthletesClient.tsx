@@ -53,7 +53,7 @@ export const AthletesClient = ({ initial }: { initial: RosterInterface }) => {
             <SearchField label={t('searchLabel')} value={query} onSearch={setQuery} />
             <Chips label={t('columns.status')} value={filter} onPick={setFilter} options={filters.map((k) => ({ value: k, label: `${t(`filters.${k}`)} ${athletes.filter(TEST[k]).length}` }))} />
           </div>
-          <section className="overflow-hidden rounded-card border border-surface">
+          <section className="overflow-hidden rounded-card border border-surface bg-bg">
             <div aria-hidden="true" className={`hidden bg-soft px-6 py-3 font-semibold text-mute ${GRID}`}>
               <span>{t('columns.athlete')}</span><span>{t('columns.last')}</span><span>{t('columns.week')}</span><span>{t('columns.completion')}</span><span>{t('columns.status')}</span><span />
             </div>

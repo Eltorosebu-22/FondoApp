@@ -4,11 +4,12 @@ import type { Db } from '../client'
 import { supaReadNoticeSettings } from './apiNotices'
 
 export const supaReadSettings = async (db: Db, userId: string, tenantId: string, email: string): Promise<Result<SettingsInterface>> => {
-  const [me, org, contact, notices] = await Promise.all([
+  const [me, org, contact, notices, photo] = await Promise.all([
     run(db.schema('identity').from('profiles').select('full_name, city, weight_unit, distance_unit, week_start').eq('user_id', userId).single()),
     run(db.schema('coaching').from('organizations').select('name, timezone').eq('id', tenantId).single()),
     run(db.schema('coaching').from('coach_contacts').select('*').eq('tenant_id', tenantId).maybeSingle()),
     supaReadNoticeSettings(db, tenantId),
+    run(db.schema('coaching').from('coach_profiles').select('photo_updated_at').eq('tenant_id', tenantId).maybeSingle()),
   ])
   if (me.error) return me
   if (org.error) return org
@@ -21,6 +22,7 @@ export const supaReadSettings = async (db: Db, userId: string, tenantId: string,
       contact: { whatsapp: c?.contact_whatsapp ?? '', greeting: c?.whatsapp_greeting ?? '', replyHours: c?.reply_hours ?? '', email: c?.contact_email ?? '', visibility: (c?.contact_visibility ?? 'athletes') as ContactInterface['visibility'], bookingUrl: c?.booking_url ?? '', videoRoomUrl: c?.video_room_url ?? '' },
       preferences: { weight: me.data.weight_unit as 'kg', distance: me.data.distance_unit as 'km', weekStart: me.data.week_start as 'monday', timezone: org.data.timezone },
       notices: notices.data,
+      photo: { tenantId, at: photo.data?.photo_updated_at ?? null },
     },
     error: null,
   }

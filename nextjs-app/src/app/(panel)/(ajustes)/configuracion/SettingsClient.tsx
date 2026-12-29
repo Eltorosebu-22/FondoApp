@@ -13,13 +13,13 @@ import { SecurityCard } from './sections/SecurityCard'
 export const SettingsClient = ({ initial, section }: { initial: SettingsInterface; section: Section }) => {
   const store = useSettingsStore(initial)
   return (
-    <div className="max-w-[720px]">
+    <>
       {section === 'cuenta' && <AccountForm store={store} />}
       {section === 'contacto' && <ContactForm store={store} />}
       {section === 'avisos' && <NoticesForm initial={initial.notices} />}
       {section === 'preferencias' && <PreferencesForm store={store} />}
       {section === 'seguridad' && <SecurityCard store={store} />}
       {section === 'conexiones' && <ConnectionsForm store={store} />}
-    </div>
+    </>
   )
 }
