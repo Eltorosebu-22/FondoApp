@@ -61,7 +61,7 @@ export const AthletesClient = ({ initial }: { initial: RosterInterface }) => {
               {rows.map((a) => (
                 <li key={a.userId} className="border-t border-surface first:border-t-0">
                   <Link href={`/atletas/${a.userId}`} className={`flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 hover:bg-soft lg:px-6 lg:py-0 ${GRID}`}>
-                    <span className="flex w-full items-center gap-3 lg:w-auto"><Avatar name={a.name} size={40} /><strong className="truncate">{a.name}</strong></span>
+                    <span className="flex w-full items-center gap-3 lg:w-auto"><Avatar name={a.name} size={40} /><span className="min-w-0"><strong className="block truncate">{a.name}</strong>{a.discipline && <span className="block text-[14px] leading-5 text-mute">{common(`disciplines.${a.discipline}`)}</span>}</span></span>
                     <span><span className="text-mute lg:sr-only">{t('columns.last')}: </span>{a.lastDone ? relativeDay(a.lastDone, today) : t('never')}</span>
                     <span><span className="text-mute lg:sr-only">{t('columns.week')}: </span>{a.weekTotal ? t('week', { done: a.weekDone, total: a.weekTotal }) : t('noWeek')}</span>
                     <span className="flex items-center gap-3 tabular-nums">{a.assigned ? <><Meter label={t('columns.completion')} value={percent(a.completed, a.assigned)} className="w-[90px]" />{percent(a.completed, a.assigned)}%</> : <span className="text-mute">{t('noData')}</span>}</span>

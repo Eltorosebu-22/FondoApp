@@ -7,9 +7,9 @@ import { cache } from 'react'
 import type { Database } from '@/packages/types/database'
 import type { UnitsInterface } from '@/packages/types/SessionInterface'
 import { dayOf } from '@/packages/utils/dates'
-import { readClaims } from '@/packages/utils/claims'
 import type { Db } from './client'
 import { SUPABASE_KEY, SUPABASE_URL } from './env'
+import { verifiedClaims } from './verified'
 
 // Lee con el token de la persona: RLS aplica igual que desde el navegador.
 export const serverDb = async (): Promise<Db> => {
@@ -32,8 +32,7 @@ export const serverDb = async (): Promise<Db> => {
 // Quién pide la página y la zona horaria de su negocio. Una vez por petición.
 export const panelContext = cache(async () => {
   const db = await serverDb()
-  const { data } = await db.auth.getSession()
-  const claims = readClaims(data.session?.access_token)
+  const claims = await verifiedClaims(db)
   if (!claims) redirect('/entrar')
   if (!claims.tenantId) redirect('/descarga')
   const [{ data: org }, { data: me }] = await Promise.all([
@@ -47,8 +46,7 @@ export const panelContext = cache(async () => {
 
 export const adminContext = async () => {
   const db = await serverDb()
-  const { data } = await db.auth.getSession()
-  const claims = readClaims(data.session?.access_token)
+  const claims = await verifiedClaims(db)
   if (!claims?.roles.includes('admin')) redirect('/')
   return { db, isVerified: claims.aal === 'aal2', isCoach: claims.tenantId !== null }
 }

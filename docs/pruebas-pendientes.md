@@ -68,7 +68,8 @@ Los textos ya lo dicen, pero **todavía no existe o no se ha comprobado**. No se
 - [ ] Consentimiento expreso para datos sensibles, aparte de los términos, antes de guardar esfuerzo, músculos y comentarios. La base debe negar el guardado sin él, y se debe poder retirar.
 - [ ] Correos de cobro funcionando: el aviso 7 días antes de cada renovación (subir `notifications-worker`).
 - [ ] Cerrar cuenta: qué se borra, qué queda bloqueado y su borrado al vencer el plazo. Hoy un coach con pagos no se puede borrar.
-- [ ] Copia de datos en un archivo, y cómo se atiende y registra una solicitud en 20 y 15 días hábiles.
+- [x] Copia de datos del coach en un archivo (ADR-062).
+- [ ] Copia de datos del atleta desde la app, y cómo se atiende y registra una solicitud en 20 y 15 días hábiles.
 - [ ] Volver a pedir la aceptación cuando cambie la versión de los textos, y mandar el correo que lo avisa.
 - [ ] Las cuentas creadas desde la app o con Google también declaran 18 años y aceptan los textos.
 - [ ] Decidir cuánto se guarda la bitácora (`audit.log`). Hoy no se borra nunca.
@@ -84,7 +85,11 @@ Los textos ya lo dicen, pero **todavía no existe o no se ha comprobado**. No se
 - [ ] Guardar en el repo las pruebas de navegador del panel. Se corrieron a mano contra desarrollo.
 - [ ] Crear cuenta, confirmar el correo y cambiar la contraseña con un correo real. Antes, poner en Supabase la dirección del sitio y la de regreso.
 - [ ] Exigir los dos pasos a los coaches de pago también en la base (regla 14). Hoy solo se exige al admin.
-- [ ] Cerrar cuenta y pedir copia de datos: no existen en la base, por eso no están en Configuración.
+- [ ] Cerrar cuenta: no existe en la base, por eso no está en Configuración.
+- [ ] Importar: invitar atletas por lista y marcas anteriores que acepta el atleta (ADR-062). Necesitan migración.
+- [ ] Memoria del navegador (`staleTimes`, 5 min): decidir si basta, cuando la app del atleta mande resultados en vivo. Next la marca como experimental: revisarla al actualizar.
+- [ ] Importar y descargar con una cuenta grande (500 ejercicios, 100 atletas). Se probó con archivos chicos.
+- [ ] Abrir la plantilla y la copia en Excel real. Se comprobaron con una librería que lee Excel.
 - [ ] App: registrar un entrenamiento sin señal y sincronizar al volver, también si la relación terminó mientras tanto.
 - [ ] Por la API, que un atleta que vuelve con un coach puede anotar de nuevo. Probado en la base; la prueba por la API era débil.
 - [ ] Carga: muchos coaches y atletas a la vez. Solo se midió el análisis de un coach.

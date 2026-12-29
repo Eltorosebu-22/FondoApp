@@ -520,3 +520,32 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   3. Antes de cobrar se compara el total de Stripe con el que se aceptó. Si no coincide, no se cobra.
   4. `/plan/listo` no da nada por pagado: espera a que la base tenga la suscripción. Si tarda más de un minuto, pide no volver a pagar.
 - **Consecuencias:** la pantalla y la Edge Function `billing` se publican juntas: una versión nueva con la otra vieja no deja pagar, aunque tampoco cobra.
+
+## ADR-062 Importar y exportar datos
+- **Estado:** Aceptado por luis, 2026-12-29.
+- **Contexto:** un coach que llega a Afondo ya tiene sus ejercicios y rutinas en Excel, y la ley le da derecho a una copia de sus datos.
+- **Decisión:**
+  1. Se importan ejercicios, rutinas, lista de atletas y marcas anteriores, desde Excel o CSV y con plantilla. Siempre hay una revisión antes de guardar, con el motivo de cada fila que no entra.
+  2. Ejercicios y rutinas usan los mismos RPC que los formularios: mismas reglas y límites, sin permisos nuevos. Una rutina con una fila mal no entra.
+  3. La lista de atletas solo manda invitaciones: cada quien crea su cuenta y acepta. Las marcas anteriores son del atleta y las acepta él. Las dos van en una migración aparte.
+  4. La copia de datos es un Excel que se arma en el navegador con la sesión del coach (RLS decide). Incluye lo suyo y los resultados de sus atletas activos; de los congelados, solo el nombre.
+  5. Los archivos se leen y escriben sin librerías, con límite de 2 MB.
+- **Consecuencias:** si se va la señal a medio importar, quedan los que ya entraron y se avisa cuáles faltaron; al repetir el archivo no se duplican. El Excel descargado tiene datos de atletas y queda bajo cuidado del coach.
+
+## ADR-063 El servidor web comprueba la firma de la sesión
+- **Estado:** Aceptado por luis, 2026-12-29. Ajusta `docs/auth-jwt-y-renderizado.md` §3 (proxy con `getSession()` y `jwtDecode`).
+- **Contexto:** con una cookie falsificada la base no entregaba datos, pero se pintaba el panel vacío, incluido el de admin. Y el proxy leía de la cookie si la cuenta tiene dos pasos: editándola se saltaba la pantalla del código.
+- **Decisión:**
+  1. El proxy y las lecturas del servidor usan `getClaims()`, que comprueba la firma ES256 con la llave pública guardada en memoria.
+  2. Si la sesión no ha pasado por el segundo paso, se le pregunta a Supabase una vez por token si le falta. Sin respuesta, no se abre.
+  3. `readClaims` (sin comprobar) queda solo para el navegador.
+- **Consecuencias:** la primera página con cada token tarda unos 150 a 200 ms más; las demás, igual que antes. Una sesión cerrada desde otro dispositivo deja de abrir el panel a más tardar cuando se renueva su token. Lo que protege los datos sigue siendo la base, que todavía no exige los dos pasos a los coaches de pago (regla 14, pendiente).
+
+## ADR-064 Volver a una pantalla ya vista es instantáneo
+- **Estado:** Aceptado por luis, 2026-12-29. Aplica `docs/auth-jwt-y-renderizado.md` §7 con otro tiempo: 5 minutos en lugar de 30 segundos.
+- **Contexto:** Next no guarda en el navegador las páginas con datos. Cada regreso a Análisis volvía a mostrar los bloques grises.
+- **Decisión:**
+  1. `staleTimes` de 300 segundos: dentro de ese tiempo, volver no espera al servidor.
+  2. Toda acción que guarda llama a `router.refresh()`, que vacía esa memoria. Quien guarda ve siempre lo suyo.
+  3. Al regresar a la pestaña después de 5 minutos fuera, Inicio, Análisis, Atletas y Avisos se actualizan por detrás. Las pantallas con formularios no. No hay relojes: una pestaña que nadie toca no pide datos.
+- **Consecuencias:** lo que hace otra persona (Marina termina una rutina) puede tardar hasta 5 minutos en verse si el coach no recarga ni sale de la pestaña. Después de guardar, cada pantalla carga una vez de nuevo. La memoria es solo de esa pestaña y se borra al cerrar sesión.

@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { SUPABASE_KEY, SUPABASE_URL } from '@/packages/supabase/env'
-import { readClaims } from '@/packages/utils/claims'
+import { secondStep, verifiedClaims } from '@/packages/supabase/verified'
 
 // Las lee cualquiera, con o sin cuenta.
 const OPEN = ['/terminos', '/privacidad']
@@ -24,10 +24,11 @@ export const proxy = async (request: NextRequest) => {
       },
     },
   })
-  const { data } = await db.auth.getSession()
-  const claims = readClaims(data.session?.access_token)
-
   const path = request.nextUrl.pathname
+  const signed = await verifiedClaims(db)
+  const step = signed?.aal === 'aal1' ? await secondStep(db) : 'open'
+  const claims = step === 'closed' ? null : signed
+
   const go = (to: string) => {
     const redirect = NextResponse.redirect(new URL(to, request.url))
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
@@ -36,10 +37,7 @@ export const proxy = async (request: NextRequest) => {
 
   if (path === '/auth/confirmar' || under(path, OPEN)) return response
   if (!claims) return path === '/' || under(path, PUBLIC) ? response : go(`/entrar?volver=${encodeURIComponent(path)}`)
-  if (claims.aal === 'aal1') {
-    const { data: level } = await db.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (level?.nextLevel === 'aal2') return path === CODE ? response : go(`${CODE}?volver=${encodeURIComponent(under(path, PUBLIC) ? '/' : path)}`)
-  }
+  if (step === 'code') return path === CODE ? response : go(`${CODE}?volver=${encodeURIComponent(under(path, PUBLIC) ? '/' : path)}`)
   const isAdmin = claims.roles.includes('admin')
   const home = claims.tenantId ? '/inicio' : isAdmin ? '/admin' : '/descarga'
   if (path === '/' || path === CODE || under(path, PUBLIC)) return go(home)

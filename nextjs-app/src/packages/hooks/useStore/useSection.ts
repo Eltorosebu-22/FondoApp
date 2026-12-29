@@ -1,6 +1,7 @@
 import type { UnknownAction } from '@reduxjs/toolkit'
 import { useRouter } from 'next/navigation'
 import type { RootState } from '@/packages/store/store'
+import type { AppError, Result } from '@/packages/utils/result'
 import { useAppDispatch, useAppSelector, useAppStore } from './useAppStore'
 import { useHydrate } from './useHydrate'
 
@@ -17,6 +18,26 @@ export const useSection = <T extends object>(slice: Slice<T>, select: (state: Ro
     if (done) notify(done)
     router.refresh()
   })
+  // Varios a la vez, de 4 en 4. Si se va la señal o se llega al límite, no sigue intentando. Devuelve lo que no entró.
+  const importAll = async <I,>(key: string, items: I[], action: (item: I) => Promise<Result<unknown>>, onStep: (done: number) => void): Promise<{ item: I; error: AppError }[]> => {
+    const failed: { item: I; error: AppError }[] = []
+    let next = 0
+    let done = 0
+    let stop: AppError | null = null
+    await attempt(key, async () => {
+      await Promise.all(Array.from({ length: 4 }, async () => {
+        while (next < items.length) {
+          const item = items[next++]
+          const error: AppError | null = stop ?? (await action(item)).error
+          if (error) failed.push({ item, error })
+          if (error && ['network', '54000', 'PT402', '42501'].includes(error.code)) stop = error
+          onStep(++done)
+        }
+      }))
+      router.refresh()
+    })
+    return failed
+  }
   const patch = (part: Partial<T>) => { dispatch(slice.actions.patch(part)) }
-  return { data, save, patch, isBusy, notify }
+  return { data, save, importAll, patch, isBusy, notify }
 }

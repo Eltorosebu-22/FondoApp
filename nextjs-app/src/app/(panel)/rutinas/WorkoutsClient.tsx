@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useState, type FormEvent } from 'react'
+import { ImportDialog } from '@/packages/components/importing/ImportDialog'
 import { DISCIPLINES, type Discipline } from '@/packages/constants/disciplines'
 import { useWorkoutsStore } from '@/packages/hooks/useStore/useWorkoutsStore'
 import type { WorkoutsInterface } from '@/packages/store/slices/workouts.slice'
@@ -11,6 +12,8 @@ import { Dialog } from '@/packages/ui/Dialog'
 import { Chips, SearchField, TextField } from '@/packages/ui/Field'
 import { IconTile } from '@/packages/ui/IconTile'
 import { EmptyState, PageHeader } from '@/packages/ui/Layout'
+import { workoutTemplate } from '@/packages/utils/exporting'
+import { readWorkouts } from '@/packages/utils/importing'
 import { matches } from '@/packages/utils/text'
 
 const GRID = 'lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_90px_70px_300px] lg:gap-4'
@@ -18,18 +21,20 @@ const GRID = 'lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_90px_70px_30
 export const WorkoutsClient = ({ initial }: { initial: WorkoutsInterface }) => {
   const t = useTranslations('workouts')
   const common = useTranslations('common')
-  const { data, isBusy, startCreate, startCopy, startDelete } = useWorkoutsStore(initial)
+  const importing = useTranslations('importing')
+  const { data, isBusy, startCreate, startImport, startReadCatalog, startCopy, startDelete } = useWorkoutsStore(initial)
   const { workouts, exerciseNames, max, canCreate } = data
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [creating, setCreating] = useState(false)
+  const [isImporting, setIsImporting] = useState(false)
   const [title, setTitle] = useState('')
   const [discipline, setDiscipline] = useState<Discipline>('strength')
   const alive = workouts.filter((w) => !w.deleted)
   const list = workouts.filter((w) => (filter === 'deleted' ? w.deleted : !w.deleted && (filter === 'all' || w.discipline === filter)) && matches(w.title, query))
   const isFull = max !== null && alive.length >= max
   const submit = (e: FormEvent) => { e.preventDefault(); void startCreate(title.trim(), discipline) }
-  const create = canCreate && !isFull ? <Button icon="plus" onClick={() => setCreating(true)}>{t('new')}</Button> : <ButtonLink href="/plan">{common('plan.see')}</ButtonLink>
+  const create = canCreate && !isFull ? <><Button tone="outline" onClick={() => setIsImporting(true)}>{importing('open')}</Button><Button icon="plus" onClick={() => setCreating(true)}>{t('new')}</Button></> : <ButtonLink href="/plan">{common('plan.see')}</ButtonLink>
   return (
     <>
       <PageHeader title={t('title')} note={canCreate ? (max === null ? t('note') : t('limit', { used: alive.length, max })) : common('plan.needed')} actions={create} />
@@ -64,6 +69,12 @@ export const WorkoutsClient = ({ initial }: { initial: WorkoutsInterface }) => {
           </section>
         </>
       )}
+      {isImporting && <ImportDialog
+        kind="workouts" sheet="Rutinas" onClose={() => setIsImporting(false)} save={startImport} nameOf={(w) => w.title}
+        template={async () => { const found = await startReadCatalog(); return found && workoutTemplate(found.catalog) }}
+        read={async (table) => { const found = await startReadCatalog(); if (!found) throw new Error('read'); return readWorkouts(table, found.catalog, alive.map((w) => w.title), found.unit) }}
+        detailOf={(w) => `${common(`disciplines.${w.discipline as Discipline}`)}, ${importing('workouts.size', { blocks: w.content.blocks.length, items: w.content.blocks.reduce((n, b) => n + b.items.length, 0) })}`}
+      />}
       <Dialog open={creating} onClose={() => setCreating(false)} title={t('new')}>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <TextField label={t('name')} required maxLength={120} pattern=".*\S.*" value={title} onChange={(e) => setTitle(e.target.value)} />

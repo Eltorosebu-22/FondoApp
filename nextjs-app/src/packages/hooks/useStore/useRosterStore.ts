@@ -20,11 +20,13 @@ export const useRosterStore = (initial: RosterInterface) => {
   const startCreateCode = (label: string) => attempt('code', async () => {
     const code = unwrap(await supaCreateInviteCode(browserDb(), label.trim()))
     dispatch(addCode({ id: code.id, code: code.code, label: code.label, expiresAt: code.expires_at }))
+    router.refresh() // Sin esto, al salir y volver se vería la lista de antes.
   })
   const startRevokeCode = (id: string) => attempt(id, async () => {
     unwrap(await supaRevokeInviteCode(browserDb(), id))
     dispatch(deleteCode(id))
     notify(t('codes.revoked'))
+    router.refresh()
   })
   const startDecideRequest = (request: RequestInterface, accept: boolean) => attempt(request.id, async () => {
     unwrap(await supaDecideRequest(browserDb(), request.id, accept))

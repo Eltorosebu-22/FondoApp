@@ -10,6 +10,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Volver a una pantalla ya vista es instantáneo: el navegador la conserva este tiempo (en segundos).
+  experimental: { staleTimes: { dynamic: 300, static: 300 } },
   turbopack: {
     rules: {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },

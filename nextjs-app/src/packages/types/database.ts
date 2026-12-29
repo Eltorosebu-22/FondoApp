@@ -2251,6 +2251,25 @@ export type Database = {
         }
         Relationships: []
       }
+      terms_acceptances: {
+        Row: {
+          accepted_at: string
+          terms_version: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          terms_version: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          terms_version?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           granted_at: string
@@ -2807,6 +2826,51 @@ export type Database = {
       tickets_to_check: { Args: { p_limit?: number }; Returns: string[] }
       wake_worker: { Args: Record<PropertyKey, never>; Returns: undefined }
       when_text: { Args: { p_at: string; p_tz: string }; Returns: string }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      get_app_version: {
+        Args: { p_platform: string }
+        Returns: {
+          latest_version: string
+          message: string
+          min_version: string
+          store_url: string
+        }[]
+      }
+      get_public_prices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          max_athletes: number
+          name: string
+          price_month_cents: number
+          price_year_cents: number
+        }[]
+      }
+      set_app_version: {
+        Args: {
+          p_latest_version: string
+          p_message?: string
+          p_min_version: string
+          p_platform: string
+          p_store_url?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
@@ -4828,6 +4892,9 @@ export const Constants = {
     Enums: {},
   },
   notifications: {
+    Enums: {},
+  },
+  public: {
     Enums: {},
   },
   roster: {

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { ImportDialog } from '@/packages/components/importing/ImportDialog'
 import { useCatalogStore } from '@/packages/hooks/useStore/useCatalogStore'
 import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
 import type { CatalogInterface, ExerciseInterface } from '@/packages/types/WorkoutInterface'
@@ -9,6 +10,8 @@ import { Button } from '@/packages/ui/Button'
 import { Chips, SearchField, Switch } from '@/packages/ui/Field'
 import { Card, EmptyState, PageHeader } from '@/packages/ui/Layout'
 import { Icon } from '@/packages/ui/Icon'
+import { exerciseTemplate } from '@/packages/utils/exporting'
+import { readExercises } from '@/packages/utils/importing'
 import { matches } from '@/packages/utils/text'
 import { ExerciseDialog } from './components/ExerciseDialog'
 import { FormatsCard } from './components/FormatsCard'
@@ -17,6 +20,7 @@ const PAGE = 60
 
 export const ExercisesClient = ({ initial }: { initial: CatalogInterface }) => {
   const t = useTranslations('exercises')
+  const importing = useTranslations('importing')
   const { hasPlan } = useSessionStore()
   const store = useCatalogStore(initial)
   const { catalog, isBusy, startCopyExercise, startArchiveExercise, startUseAfondo } = store
@@ -24,10 +28,11 @@ export const ExercisesClient = ({ initial }: { initial: CatalogInterface }) => {
   const [filter, setFilter] = useState('all')
   const [shown, setShown] = useState(PAGE)
   const [editing, setEditing] = useState<ExerciseInterface | 'new' | null>(null)
+  const [isImporting, setIsImporting] = useState(false)
   const usable = catalog.exercises.filter((e) => e.mine || catalog.useAfondo)
   const list = usable.filter((e) => matches(e.name, query) && (filter === 'archived' ? e.archived && e.mine : !e.archived && (filter === 'all' || (filter === 'mine' ? e.mine : e.group === filter))))
   const groups = catalog.groups.filter((g) => usable.some((e) => e.group === g.code && !e.archived))
-  const create = hasPlan && <Button icon="plus" onClick={() => setEditing('new')}>{t('new')}</Button>
+  const create = hasPlan && <><Button tone="outline" onClick={() => setIsImporting(true)}>{importing('open')}</Button><Button icon="plus" onClick={() => setEditing('new')}>{t('new')}</Button></>
   return (
     <>
       <PageHeader title={t('title')} note={t('note')} actions={create} />
@@ -55,6 +60,10 @@ export const ExercisesClient = ({ initial }: { initial: CatalogInterface }) => {
         <Card title={t('library')}><Switch label={t('useAfondo')} hint={t('useAfondoHint')} checked={catalog.useAfondo} disabled={!hasPlan} busy={isBusy('library')} onToggle={startUseAfondo} /></Card>
         <FormatsCard store={store} canEdit={hasPlan} />
       </div>
+      {isImporting && <ImportDialog
+        kind="exercises" sheet="Ejercicios" onClose={() => setIsImporting(false)} template={async () => exerciseTemplate(catalog)} read={async (table) => readExercises(table, catalog)} save={store.startImportExercises}
+        nameOf={(e) => e.name} detailOf={(e) => [catalog.groups.find((g) => g.code === e.group)?.name, ...e.equipment].filter(Boolean).join(', ')}
+      />}
       {editing && <ExerciseDialog key={editing === 'new' ? 'new' : editing.id} exercise={editing === 'new' ? null : editing} catalog={catalog} isSaving={isBusy('exercise')} onClose={() => setEditing(null)} onSave={store.startSaveExercise} onArchive={startArchiveExercise} />}
     </>
   )
