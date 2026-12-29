@@ -473,3 +473,13 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   2. La web es solo para coaches y admin. El atleta que entra solo ve "Baja la app": ahí no puede ver sus avisos ni sus citas.
   3. Quien activa la verificación en dos pasos no abre ninguna página hasta poner su código. Para el admin es obligatoria, y la base también la exige.
 - **Consecuencias:** quien no tenga la app no se entera de una cancelación hasta instalarla o hasta que se lo digan. El botón "Ver mi cita" del correo lleva a "Baja la app". Para los coaches, los dos pasos se piden en la web, pero la base todavía no los exige.
+
+## ADR-057 Precios a la vista y prueba de que se aceptaron los términos
+- **Estado:** Aceptado por luis, 2026-12-28. Reemplaza de ADR-007 dos partes: "`anon` revocado en todo" y "la landing es estática sin acceso a la base". Lo demás de ADR-007 sigue igual.
+- **Contexto:** el diseño de la página de inicio muestra los precios. Escribirlos en el código rompe la regla 8 y alguien podría ver un precio y pagar otro. Además, la aceptación de los términos quedaba en datos que la propia persona puede editar.
+- **Decisión:**
+  1. `public.get_public_prices()` es la única función que `anon` ejecuta. Devuelve código, nombre, tope de atletas y precio mensual y anual de los planes activos. Nada más. `anon` sigue sin acceso a ninguna tabla.
+  2. La página de inicio la llama desde el servidor y guarda el resultado una hora.
+  3. `identity.terms_acceptances` guarda quién aceptó, qué versión y cuándo. La escribe la base al crear la cuenta, con su propia hora. No se edita ni se borra. La leen la persona y el admin.
+  4. El plan Gratis del diseño ya no existe (ADR-051 en adelante): se muestran tres planes con 30 días de prueba.
+- **Consecuencias:** un cambio de precio tarda hasta una hora en verse en la página. Las cuentas anteriores no tienen registro de aceptación. Al entrar con Google y desde la app falta pedir la aceptación. El aviso de privacidad debe decir cuánto se conserva este registro.

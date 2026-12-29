@@ -17,7 +17,7 @@ export const ToastHost = () => {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-6 z-50 flex justify-center">
       {toast && (
-        <div className={`pointer-events-auto flex min-h-14 max-w-[640px] items-center gap-3 rounded-[28px] py-1.5 pr-2 pl-6 font-semibold shadow-[0_10px_30px_rgba(14,22,56,.3)] ${toast.tone === 'error' ? 'bg-err text-err-ink' : 'bg-night text-white'}`}>
+        <div key={toast.text} className={`toast pointer-events-auto flex min-h-14 max-w-[640px] items-center gap-3 rounded-[28px] py-1.5 pr-2 pl-6 font-semibold shadow-[0_10px_30px_rgba(14,22,56,.3)] ${toast.tone === 'error' ? 'bg-err text-err-ink' : 'bg-night text-white'}`}>
           <span>{toast.tone === 'error' && <strong>{t('errorLabel')}: </strong>}{toast.text}</span>
           <IconButton icon="close" label={t('close')} onClick={closeToast} className="text-current! hover:bg-transparent!" />
         </div>

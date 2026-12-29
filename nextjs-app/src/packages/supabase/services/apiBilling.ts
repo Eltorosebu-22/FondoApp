@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@/packages/constants/billing'
+import { TERMS_VERSION } from '@/packages/constants/legal'
 import type { BillingInterface, Interval, QuoteInterface, ReceiptInterface } from '@/packages/types/BillingInterface'
 import { run, type Result } from '@/packages/utils/result'
 import type { Db } from '../client'

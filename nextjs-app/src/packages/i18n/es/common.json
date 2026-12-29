@@ -17,6 +17,7 @@
   "copied": "Copiado",
   "loading": "Cargando",
   "errorLabel": "Error",
+  "password": { "show": "Ver", "hide": "Ocultar", "showLabel": "Ver la contraseña", "hideLabel": "Ocultar la contraseña" },
   "error": { "network": "No hay conexión. Revisa tu internet e intenta de nuevo.", "generic": "No se pudo completar. Intenta de nuevo.", "forbidden": "No tienes permiso para hacer esto.", "conflict": "Alguien cambió esto mientras lo editabas. Recarga para ver lo último.", "section": "No pudimos cargar esta parte.", "retry": "Intentar de nuevo" },
   "disciplines": { "strength": "Fuerza", "functional": "Funcional", "running": "Carrera", "mobility": "Movilidad", "hybrid": "Híbrido" }
 }

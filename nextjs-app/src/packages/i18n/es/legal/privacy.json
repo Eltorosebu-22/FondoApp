@@ -1,0 +1,15 @@
+{
+  "title": "Aviso de privacidad",
+  "intro": "[Falta: nombre o razón social del responsable], con domicilio en [Falta: domicilio], es responsable de tus datos personales en Afondo. Aquí decimos qué datos usamos, para qué y cómo puedes decidir sobre ellos.",
+  "sections": [
+    { "title": "1. Qué datos usamos", "text": ["Según cómo uses Afondo:"], "list": ["De tu cuenta: nombre, correo, foto, zona horaria y unidades de medida.", "Si eres coach: marca, biografía, certificaciones, medios de contacto, ubicaciones y horarios.", "De tu entrenamiento: rutinas, series, cargas, tiempos y citas.", "De tu suscripción: plan, montos, fechas y avisos de cobro. Los datos de tu tarjeta los guarda Stripe, no Afondo.", "Técnicos: los necesarios para mantener tu sesión y cuidar el servicio."] },
+    { "title": "2. Datos sensibles", "text": ["Lo que anotas de tu esfuerzo, los músculos que sentiste y tus comentarios pueden decir algo de tu salud. Los tratamos como datos sensibles: solo los ven tú y los coaches con los que entrenas, y necesitamos tu consentimiento expreso. [Falta: cómo se pide ese consentimiento en la app del atleta]"] },
+    { "title": "3. Para qué los usamos", "text": ["Para lo necesario del servicio:"], "list": ["Crear y proteger tu cuenta.", "Que tu coach te asigne rutinas y vea tus resultados.", "Agendar citas y mandar recordatorios.", "Cobrar la suscripción y avisarte antes de cada cobro.", "Darte soporte, resolver aclaraciones y cumplir la ley."] },
+    { "title": "4. Lo que no hacemos", "text": ["No vendemos tus datos y hoy no los usamos para publicidad. Si algún día queremos usarlos para algo más, te pedimos permiso antes."] },
+    { "title": "5. Quién más los ve", "text": ["Los coaches con los que entrenas ven tu nombre, tu foto y lo que anotas en sus rutinas. Cuando termina la relación dejan de verlo. Si reservas una cita, ese coach ve tu nombre y tu foto.", "Estas empresas los procesan por encargo nuestro, algunas fuera de México:"], "list": ["Supabase: base de datos, cuentas y archivos.", "Vercel: la página web.", "Stripe: cobros a coaches.", "Resend: correos.", "Expo: avisos en el teléfono."] },
+    { "title": "6. Tus derechos", "text": ["Puedes pedir acceso a tus datos, corregirlos, cancelarlos u oponerte a su uso (derechos ARCO), y retirar tu consentimiento o limitar su uso. Escribe a [Falta: correo de privacidad] con tu nombre, el correo de tu cuenta y qué necesitas. [Falta: plazos y pasos de respuesta, los confirma el abogado]", "Si crees que no atendimos bien tu solicitud, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno."] },
+    { "title": "7. Cuánto tiempo los guardamos", "text": ["Mientras tengas tu cuenta. Los registros de cobros y de aceptación de estos textos se guardan más tiempo como comprobante. [Falta: plazos exactos]"] },
+    { "title": "8. Cookies", "text": ["Usamos solo las cookies necesarias para mantener tu sesión abierta. No usamos cookies de publicidad."] },
+    { "title": "9. Cambios a este aviso", "text": ["Si cambia, publicamos la nueva versión en esta página y te avisamos si el cambio es importante."] }
+  ]
+}

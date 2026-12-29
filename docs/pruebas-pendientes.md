@@ -50,6 +50,13 @@ Se pueden probar con relojes de prueba:
 - [ ] Los correos de confirmar cuenta y cambiar contraseña los manda Supabase, no este módulo. En producción necesitan su propio servicio y cuentan aparte de los 80.
 - [ ] Decidir cuántos años se guarda la prueba de los avisos de cobro.
 
+## Página de inicio y textos legales
+- [ ] **Antes de abrir al público:** completar en `/terminos` y `/privacidad` lo marcado con [Falta: ...] y que lo revise un abogado. Al terminar, cambiar `TERMS_VERSION` y quitar el aviso de borrador y el `noindex`.
+- [ ] Cambiar las fotos de muestra (Pexels) por definitivas.
+- [ ] Correo de contacto: falta el enlace "Contacto" del diseño.
+- [ ] Pedir la aceptación de los términos al entrar con Google y al crear cuenta desde la app.
+- [ ] Decidir cuántos años se guarda la aceptación de los términos.
+
 ## Resto de la app
 - [ ] Pantallas del panel como coach **sin plan**: que no aparezcan botones que la base le niega. Se recorrieron como coach con plan, admin y atleta.
 - [x] Web: ninguna página guardada incluye datos de usuarios (prerender).

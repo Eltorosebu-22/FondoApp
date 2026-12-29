@@ -253,11 +253,22 @@ Confirmada por luis, 2026-12-28. Actores: `athlete` = cualquier persona con sesi
 | `notifications-worker` | interno | pg_cron con secreto compartido | 401 |
 | `resend-webhook` | interno | Resend con firma | 401 |
 
+## Precios y términos (ADR-057)
+Confirmada por luis, 2026-12-28. Pruebas: `supabase/tests/security/prices_and_terms.test.sql`, 37 de 37.
+
+| Recurso | Acción | anon | athlete | coach | admin_1fa | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `public.get_public_prices()` | ejecutar | ✅ | ✅ | ✅ | ✅ | ✅ | Única función abierta a `anon`. Solo planes activos: código, nombre, tope de atletas y precios |
+| `identity.terms_acceptances` | leer | ❌ | 🔸 | 🔸 | 🔸 | ✅ | |
+| `identity.terms_acceptances` | escribir, editar o borrar | ❌ | ❌ | ❌ | ❌ | ❌ | Solo la escribe la base al crear la cuenta |
+
 ## Endpoints
 Rutas del panel web. Deciden qué se muestra; los datos los protege la base. Probado el 2026-12-28 en navegador.
 
 | Ruta | Anónimo | Atleta | Coach | Admin |
 |---|---|---|---|---|
+| `/` (página de inicio) | abre | a su inicio | a su inicio | a su inicio |
+| `/terminos`, `/privacidad` | abre | abre | abre | abre |
 | `/entrar`, `/crear-cuenta`, `/olvide` | abre | a su inicio | a su inicio | a su inicio |
 | `/auth/confirmar` | abre | abre | abre | abre |
 | `/descarga`, `/bienvenida`, `/nueva-contrasena` | a `/entrar` | abre | abre | abre |

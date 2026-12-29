@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { SUPABASE_KEY, SUPABASE_URL } from '@/packages/supabase/env'
 import { readClaims } from '@/packages/utils/claims'
 
+// Las lee cualquiera, con o sin cuenta.
+const OPEN = ['/terminos', '/privacidad']
 const PUBLIC = ['/entrar', '/crear-cuenta', '/olvide', '/auth/confirmar']
 // Con dos pasos activados, nada se abre hasta poner el código.
 const CODE = '/codigo'
@@ -32,8 +34,8 @@ export const proxy = async (request: NextRequest) => {
     return redirect
   }
 
-  if (path === '/auth/confirmar') return response
-  if (!claims) return under(path, PUBLIC) ? response : go(path === '/' ? '/entrar' : `/entrar?volver=${encodeURIComponent(path)}`)
+  if (path === '/auth/confirmar' || under(path, OPEN)) return response
+  if (!claims) return path === '/' || under(path, PUBLIC) ? response : go(`/entrar?volver=${encodeURIComponent(path)}`)
   if (claims.aal === 'aal1') {
     const { data: level } = await db.auth.mfa.getAuthenticatorAssuranceLevel()
     if (level?.nextLevel === 'aal2') return path === CODE ? response : go(`${CODE}?volver=${encodeURIComponent(under(path, PUBLIC) ? '/' : path)}`)

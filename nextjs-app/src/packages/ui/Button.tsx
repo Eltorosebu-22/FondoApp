@@ -2,13 +2,15 @@ import Link from 'next/link'
 import type { ComponentProps, ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
-type Tone = 'primary' | 'outline' | 'quiet' | 'danger' | 'night' | 'nightOutline'
+type Tone = 'primary' | 'outline' | 'quiet' | 'danger' | 'night' | 'nightOutline' | 'now' | 'onColor'
 const TONES: Record<Tone, string> = {
   primary: 'border-primary bg-primary text-on-primary',
   outline: 'border-primary bg-bg text-primary',
   quiet: 'border-transparent bg-surface text-ink',
   danger: 'border-err-ink bg-bg text-err-ink',
   night: 'border-night bg-night text-white',
+  now: 'border-now bg-now text-night',
+  onColor: 'border-white bg-transparent text-white',
   nightOutline: 'border-night bg-transparent text-night',
 }
 const look = (tone: Tone, small?: boolean, className = '') =>

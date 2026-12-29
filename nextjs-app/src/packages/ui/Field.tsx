@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Icon } from './Icon'
 
@@ -24,6 +24,32 @@ const aria = (id: string, { hint, error }: Shell) => ({ id, 'aria-invalid': erro
 export const TextField = ({ label, hint, error, className = '', ...rest }: Shell & ComponentProps<'input'>) => {
   const id = useId()
   return <Wrap id={id} {...{ label, hint, error }}><input {...aria(id, { label, hint, error })} className={`${BOX} h-[52px] ${className}`} {...rest} /></Wrap>
+}
+export const PasswordField = ({ label, hint, error, ...rest }: Shell & ComponentProps<'input'>) => {
+  const id = useId()
+  const t = useTranslations('common.password')
+  const [shown, setShown] = useState(false)
+  return (
+    <Wrap id={id} {...{ label, hint, error }}>
+      <div className="relative">
+        <input {...aria(id, { label, hint, error })} {...rest} type={shown ? 'text' : 'password'} autoCapitalize="none" spellCheck={false} className={`${BOX} h-[52px] pr-24`} />
+        <button type="button" aria-pressed={shown} aria-label={t(shown ? 'hideLabel' : 'showLabel')} onClick={() => setShown(!shown)} className="absolute inset-y-0 right-1 min-w-12 rounded-field px-3 text-[14px] font-bold text-primary">{t(shown ? 'hide' : 'show')}</button>
+      </div>
+    </Wrap>
+  )
+}
+// Aceptar algo. Los enlaces van dentro del texto y se abren sin marcar la casilla.
+export const CheckField = ({ label, error, checked, onCheck, name }: { label: ReactNode; error?: string; checked: boolean; onCheck: (on: boolean) => void; name?: string }) => {
+  const id = useId()
+  const t = useTranslations('common')
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className={`flex cursor-pointer items-start gap-3 rounded-field border p-4 ${error ? 'border-2 border-err-ink' : 'border-edge'}`}>
+        <input type="checkbox" name={name} checked={checked} onChange={(e) => onCheck(e.target.checked)} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-note` : undefined} className="mt-0.5 size-5 shrink-0 accent-(--primary)" /><span>{label}</span>
+      </label>
+      {error && <p id={`${id}-note`} className="text-[14px] leading-5 text-err-ink"><strong>{t('errorLabel')}:</strong> {error}</p>}
+    </div>
+  )
 }
 export const TextArea = ({ label, hint, error, rows = 4, ...rest }: Shell & ComponentProps<'textarea'>) => {
   const id = useId()

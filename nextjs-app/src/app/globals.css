@@ -49,13 +49,22 @@
 @layer base {
   body { background: var(--bg); color: var(--ink); font-size: 16px; line-height: 24px; }
   h1, .wide { font-stretch: 125%; font-weight: 850; letter-spacing: -0.03em; text-wrap: balance; }
+  html:has(.site) { scroll-behavior: smooth; }
   h2 { font-size: 20px; line-height: 26px; font-weight: 700; }
   button:not(:disabled), summary { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
   .on-night :focus-visible { outline-color: #ffffff; }
-  dialog::backdrop { background: rgb(14 22 56 / 0.55); }
+  dialog::backdrop { background: rgb(14 22 56 / 0.55); transition: opacity 280ms var(--ease-brand); }
+  dialog, .toast { transition: opacity 280ms var(--ease-brand), transform 280ms var(--ease-brand); }
+  @starting-style {
+    dialog[open] { opacity: 0; transform: scale(0.97); }
+    dialog[open].side { opacity: 1; transform: translateX(100%); }
+    dialog[open]::backdrop { opacity: 0; }
+    .toast { opacity: 0; transform: translateY(16px); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html:has(.site) { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }

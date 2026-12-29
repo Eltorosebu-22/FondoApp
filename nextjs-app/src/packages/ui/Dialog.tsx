@@ -20,7 +20,7 @@ export const Dialog = ({ open, onClose, title, note, children, footer, side }: P
   return (
     <dialog
       ref={ref} onClose={() => { if (!ref.current?.open) onClose() }} aria-label={title} onClick={(e) => { if (e.target === ref.current) onClose() }}
-      className={`bg-bg p-0 text-ink ${side ? 'mr-0 ml-auto h-dvh max-h-none w-full max-w-[480px]' : 'm-auto max-h-[88dvh] w-[calc(100%-32px)] max-w-[560px] rounded-card'}`}
+      className={`bg-bg p-0 text-ink ${side ? 'side mr-0 ml-auto h-dvh max-h-none w-full max-w-[480px]' : 'm-auto max-h-[88dvh] w-[calc(100%-32px)] max-w-[560px] rounded-card'}`}
     >
       {open && (
         <div className="flex max-h-[inherit] min-h-full flex-col gap-4 p-6">

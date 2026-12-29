@@ -2,7 +2,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { browserDb } from '@/packages/supabase/client'
-import { supaBecomeCoach, supaChangePassword, supaLogin, supaLogout, supaRefresh, supaSendRecovery, supaSignup } from '@/packages/supabase/services/apiAuth'
+import { supaBecomeCoach, supaChangePassword, supaLogin, supaLogout, supaRefresh, supaResendSignup, supaSendRecovery, supaSignup } from '@/packages/supabase/services/apiAuth'
 import { supaUpdateOrganization } from '@/packages/supabase/services/apiSession'
 import { leaveApp } from '@/packages/utils/navigation'
 import { unwrap, type AppError } from '@/packages/utils/result'
@@ -47,6 +47,7 @@ export const useAuthStore = () => {
     router.refresh()
   })
   const startSignup = (name: string, email: string, password: string) => attempt(async () => { unwrap(await supaSignup(browserDb(), name, email, password)) })
+  const startResend = (email: string) => attempt(async () => { unwrap(await supaResendSignup(browserDb(), email)) })
   const startRecovery = (email: string) => attempt(async () => { unwrap(await supaSendRecovery(browserDb(), email)) })
   const startChangePassword = (password: string) => attempt(async () => {
     unwrap(await supaChangePassword(browserDb(), password))
@@ -71,5 +72,5 @@ export const useAuthStore = () => {
     unwrap(await supaLogout(browserDb()))
     leaveApp()
   })
-  return { isSaving, error, startLogin, startSignup, startRecovery, startChangePassword, startBecomeCoach, startLogout }
+  return { isSaving, error, startLogin, startSignup, startResend, startRecovery, startChangePassword, startBecomeCoach, startLogout }
 }

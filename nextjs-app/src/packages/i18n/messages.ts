@@ -10,6 +10,7 @@ import common from './es/common.json'
 import content from './es/content.json'
 import exercises from './es/exercises.json'
 import home from './es/home.json'
+import landing from './es/landing.json'
 import notices from './es/notices.json'
 import plan from './es/plan.json'
 import profile from './es/profile.json'
@@ -30,6 +31,7 @@ export const messages = {
   content,
   exercises,
   home,
+  landing,
   notices,
   plan,
   profile,
