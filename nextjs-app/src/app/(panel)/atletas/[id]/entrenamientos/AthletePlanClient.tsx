@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useCalendarStore } from '@/packages/hooks/useStore/useCalendarStore'
 import type { CalendarInterface } from '@/packages/types/CalendarInterface'
 import { Button } from '@/packages/ui/Button'
+import { ConfirmButton } from '@/packages/ui/ConfirmButton'
 import { Card } from '@/packages/ui/Layout'
 import { addDays, dayMonth, daysFrom, inDay, longDay, shortDay, weekdayName, weekdayOf } from '@/packages/utils/dates'
 import { AddWorkouts, type PlanForm } from './AddWorkouts'
@@ -72,7 +73,7 @@ export const AthletePlanClient = ({ initial, canEdit }: { initial: CalendarInter
             <Button small tone="quiet" busy={isSaving} disabled={current.date <= today} onClick={() => act([{ op: 'move', id: current.id, date: addDays(current.date, -1) }])}>{t('dayBefore')}</Button>
             <Button small tone="quiet" busy={isSaving} onClick={() => act([{ op: 'move', id: current.id, date: addDays(current.date, 1) }])}>{t('dayAfter')}</Button>
             <Link href={`${base}/${current.id}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-primary px-4 font-bold text-primary">{t('adjust')}</Link>
-            <Button small tone="danger" busy={isSaving} onClick={() => act([{ op: 'cancel', id: current.id }], t('removed'))}>{t('remove')}</Button>
+            <ConfirmButton small label={t('remove')} title={t('removeTitle')} text={t('removeText', { title: current.title, name: athlete.name })} busy={isSaving} onConfirm={() => act([{ op: 'cancel', id: current.id }], t('removed'))} />
           </div>
         )}
       </Card>

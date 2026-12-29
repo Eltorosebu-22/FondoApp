@@ -1,10 +1,11 @@
 {
   "app": "Afondo",
   "coach": "Coach",
-  "menu": { "label": "Panel", "open": "Abrir menú", "close": "Cerrar menú", "people": "Personas", "training": "Entrenamiento", "share": "Compartir", "home": "Inicio", "analysis": "Análisis", "athletes": "Atletas", "calendar": "Calendario", "appointments": "Citas", "workouts": "Rutinas", "exercises": "Ejercicios", "content": "Contenido", "profile": "Mi perfil público", "notices": "Avisos", "settings": "Configuración", "admin": "Administración", "unread": "Tienes avisos sin leer", "logout": "Salir de la cuenta" },
-  "plan": { "none": "Sin plan", "start": "Empieza tu prueba gratis", "seats": "{used} de {max} atletas", "needed": "Necesitas un plan para hacer cambios. Tus datos siguen aquí.", "see": "Ver planes" },
+  "menu": { "label": "Panel", "open": "Abrir menú", "close": "Cerrar menú", "people": "Personas", "training": "Entrenamiento", "share": "Compartir", "home": "Inicio", "analysis": "Análisis", "athletes": "Atletas", "calendar": "Calendario", "appointments": "Citas", "workouts": "Rutinas", "exercises": "Ejercicios", "content": "Contenido", "profile": "Mi perfil público", "notices": "Avisos", "settings": "Configuración", "admin": "Administración", "unread": "Tienes avisos sin leer" },
+  "plan": { "none": "Sin plan", "start": "Elige tu plan", "seats": "{used} de {max} atletas", "needed": "Necesitas un plan para hacer cambios. Tus datos siguen aquí.", "see": "Ver planes" },
   "stepper": { "less": "Menos: {label}", "more": "Más: {label}" },
   "notFound": { "title": "No encontramos esta página", "text": "Puede que el enlace esté mal o que ya no exista.", "go": "Ir a Afondo" },
+  "logout": { "action": "Salir de la cuenta", "title": "¿Salir de tu cuenta?", "text": "Para volver a entrar vas a necesitar tu correo y tu contraseña. Todo lo que guardaste sigue aquí.", "confirm": "Salir", "stay": "Quedarme" },
   "undo": "Deshacer",
   "cancel": "Cancelar",
   "close": "Cerrar",

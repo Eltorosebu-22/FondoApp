@@ -483,3 +483,12 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   3. `identity.terms_acceptances` guarda quién aceptó, qué versión y cuándo. La escribe la base al crear la cuenta, con su propia hora. No se edita ni se borra. La leen la persona y el admin.
   4. El plan Gratis del diseño ya no existe (ADR-051 en adelante): se muestran tres planes con 30 días de prueba.
 - **Consecuencias:** un cambio de precio tarda hasta una hora en verse en la página. Las cuentas anteriores no tienen registro de aceptación. Al entrar con Google y desde la app falta pedir la aceptación. El aviso de privacidad debe decir cuánto se conserva este registro.
+
+## ADR-058 Los tres planes se pueden contratar desde el inicio
+- **Estado:** Aceptado por luis, 2026-12-29. Reemplaza de ADR-051 el punto 7 (solo se podía empezar con la prueba) y precisa el punto 4 de ADR-057: los 30 días gratis son solo de Starter mensual.
+- **Contexto:** un coach nuevo solo tenía botón en Starter. Quien ya lleva 30 atletas necesita Pro desde el primer día y no encontraba cómo pagarlo.
+- **Decisión:**
+  1. Starter mensual empieza con 30 días de prueba, con tarjeta, como hasta ahora.
+  2. Pro, Elite y cualquier plan anual se pagan el mismo día, sin prueba. El código de recomendación aplica a ese pago.
+  3. Quien empieza pagando ya no tiene prueba después. La pantalla lo dice antes de elegir.
+- **Consecuencias:** entra dinero antes, pero algunos coaches con muchos atletas pueden irse sin probar. La base decide si hay prueba en `billing.quote_for`; la web solo lo muestra.

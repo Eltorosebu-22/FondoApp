@@ -36,10 +36,10 @@ export const Dialog = ({ open, onClose, title, note, children, footer, side }: P
   )
 }
 
-export const ConfirmDialog = ({ open, onClose, title, text, confirm, onConfirm, busy }: { open: boolean; onClose: () => void; title: string; text: ReactNode; confirm: string; onConfirm: () => void; busy?: boolean }) => {
+export const ConfirmDialog = ({ open, onClose, title, text, confirm, keep, tone = 'danger', onConfirm, busy }: { open: boolean; onClose: () => void; title: string; text: ReactNode; confirm: string; keep?: string; tone?: 'danger' | 'primary'; onConfirm: () => void; busy?: boolean }) => {
   const t = useTranslations('common')
   return (
-    <Dialog open={open} onClose={onClose} title={title} footer={<><Button tone="quiet" onClick={onClose}>{t('cancel')}</Button><Button tone="danger" busy={busy} onClick={onConfirm}>{confirm}</Button></>}>
+    <Dialog open={open} onClose={onClose} title={title} footer={<><Button tone="quiet" onClick={onClose}>{keep ?? t('cancel')}</Button><Button tone={tone} busy={busy} onClick={onConfirm}>{confirm}</Button></>}>
       <div className="text-mute">{text}</div>
     </Dialog>
   )

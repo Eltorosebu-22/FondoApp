@@ -26,6 +26,7 @@ export const PricesClient = ({ plans }: { plans: PublicPriceInterface[] }) => {
       <ul className="grid gap-4 lg:grid-cols-3">
         {plans.map((plan) => {
           const featured = plan.code === FEATURED
+          const hasTrial = plan.code === 'starter' && !yearly // ADR-058
           return (
             <li key={plan.code} className={`flex flex-col gap-3.5 rounded-card p-7 ${featured ? 'on-night bg-side text-white max-lg:order-first' : 'bg-soft'}`}>
               <h3 className="text-[22px] leading-7 font-bold">{plan.name}</h3>
@@ -33,8 +34,8 @@ export const PricesClient = ({ plans }: { plans: PublicPriceInterface[] }) => {
                 <span className="wide block text-[38px] leading-[42px] tabular-nums">{money(yearly ? plan.price_year_cents : plan.price_month_cents)}</span>
                 <span className={featured ? '' : 'text-mute'}>{t(yearly ? 'perYear' : 'perMonth')}</span>
               </p>
-              <p className="font-semibold">{t('athletes', { count: plan.max_athletes })}<br />{t('workouts')}<br />{t('trial')}</p>
-              <ButtonLink href="/crear-cuenta" prefetch={false} tone={featured ? 'now' : 'primary'} className="mt-auto">{t('choose', { name: plan.name })}</ButtonLink>
+              <p className="font-semibold">{t('athletes', { count: plan.max_athletes })}<br />{t('workouts')}{hasTrial && <><br />{t('trial')}</>}</p>
+              <ButtonLink href="/crear-cuenta" prefetch={false} tone={featured ? 'now' : 'primary'} className="mt-auto">{t(hasTrial ? 'try' : 'choose', { name: plan.name })}</ButtonLink>
             </li>
           )
         })}

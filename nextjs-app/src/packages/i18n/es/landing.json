@@ -1,5 +1,5 @@
 {
-  "meta": { "title": "Afondo: tus rutinas, tus atletas, un solo lugar", "description": "Arma rutinas por bloques, asígnalas y mira cómo les fue. Para coaches de fuerza, carrera, híbrido, movilidad y funcional. 30 días gratis." },
+  "meta": { "title": "Afondo: tus rutinas, tus atletas, un solo lugar", "description": "Arma rutinas por bloques, asígnalas y mira cómo les fue. Para coaches de fuerza, carrera, híbrido, movilidad y funcional. Starter, 30 días gratis." },
   "nav": { "label": "Secciones", "coaches": "Para coaches", "athletes": "Para atletas", "prices": "Precios", "login": "Entrar", "signup": "Crear cuenta", "menu": "Menú", "close": "Cerrar", "skip": "Ir al contenido" },
   "hero": { "title1": "Tus rutinas.", "title2": "Tus atletas.", "title3": "Un solo lugar.", "text": "Arma rutinas, asígnalas y mira cómo les fue. Para todo tipo de entrenamiento.", "start": "Empieza gratis", "athlete": "Soy atleta" },
   "kinds": { "label": "Tipos de entrenamiento", "strength": "Fuerza", "running": "Carrera", "hybrid": "Híbrido", "mobility": "Movilidad", "functional": "Funcional" },
@@ -12,7 +12,7 @@
     "booking": "Recibe citas sin mensajes", "bookingText": "Tú pones horarios y lugares. Tus atletas reservan."
   },
   "athlete": { "title": "Si entrenas", "text": "Gratis para ti. Abre tu rutina, haz tus series y anota tus kilos. Funciona sin señal.", "many": "Entrena con uno o varios coaches", "history": "Tu historial es tuyo, aunque cambies de coach", "free": "Rutinas gratis para empezar", "soon": "La app llega pronto a App Store y Google Play." },
-  "prices": { "title": "Precios para coaches", "period": "Cada cuánto pagas", "month": "Mensual", "year": "Anual, 2 meses gratis", "perMonth": "al mes", "perYear": "al año", "athletes": "Hasta {count} atletas", "workouts": "Rutinas sin límite", "trial": "30 días gratis", "choose": "Probar {name}", "note": "Precios en pesos mexicanos con IVA incluido. Los atletas no pagan.", "trialNote": "La prueba pide tarjeta. No se cobra nada hasta que termina y puedes cancelar antes.", "missing": "No pudimos cargar los precios. Vuelve a intentarlo en unos minutos." },
+  "prices": { "title": "Precios para coaches", "period": "Cada cuánto pagas", "month": "Mensual", "year": "Anual, 2 meses gratis", "perMonth": "al mes", "perYear": "al año", "athletes": "Hasta {count} atletas", "workouts": "Rutinas sin límite", "trial": "30 días gratis", "try": "Probar {name}", "choose": "Elegir {name}", "note": "Precios en pesos mexicanos con IVA incluido. Los atletas no pagan.", "trialNote": "La prueba gratis es con Starter mensual y pide tarjeta. No se cobra nada hasta que termina y puedes cancelar antes. Los demás planes se pagan desde el primer día.", "missing": "No pudimos cargar los precios. Vuelve a intentarlo en unos minutos." },
   "end": { "title": "Tu primera rutina, hoy.", "button": "Crear cuenta gratis" },
   "footer": { "label": "Legal", "privacy": "Privacidad", "terms": "Términos" },
   "legal": { "back": "Volver al inicio", "draft": "Borrador", "draftText": "Este texto todavía no es definitivo. Falta completar los datos marcados y la revisión de un abogado.", "version": "Versión {version}" }

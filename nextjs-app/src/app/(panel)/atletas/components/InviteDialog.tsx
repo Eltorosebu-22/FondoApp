@@ -6,6 +6,7 @@ import { useRosterStore } from '@/packages/hooks/useStore/useRosterStore'
 import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
 import type { RosterInterface } from '@/packages/types/RosterInterface'
 import { Button } from '@/packages/ui/Button'
+import { ConfirmButton } from '@/packages/ui/ConfirmButton'
 import { Dialog } from '@/packages/ui/Dialog'
 import { TextField } from '@/packages/ui/Field'
 import { dayMonth, dayOf } from '@/packages/utils/dates'
@@ -36,7 +37,7 @@ export const InviteDialog = ({ initial, open, onClose }: { initial: RosterInterf
             <li key={c.id} className="flex flex-wrap items-center gap-2 border-t border-surface py-3">
               <div className="min-w-0 flex-1 basis-40"><strong className="font-mono text-[20px] tracking-wider">{c.code.slice(0, 4)}-{c.code.slice(4)}</strong><p className="text-[14px] leading-5 text-mute">{c.label ? `${c.label}. ` : ''}{t('expires', { date: dayMonth(dayOf(c.expiresAt, timezone)) })}</p></div>
               <Button small tone="outline" icon="copy" onClick={() => copy(c.code)}>{t('copy')}</Button>
-              <Button small tone="danger" busy={isBusy(c.id)} onClick={() => startRevokeCode(c.id)}>{t('revoke')}</Button>
+              <ConfirmButton small label={t('revoke')} title={t('revokeTitle')} text={t('revokeText', { code: `${c.code.slice(0, 4)}-${c.code.slice(4)}` })} busy={isBusy(c.id)} onConfirm={() => startRevokeCode(c.id)} />
             </li>
           ))}
         </ul>

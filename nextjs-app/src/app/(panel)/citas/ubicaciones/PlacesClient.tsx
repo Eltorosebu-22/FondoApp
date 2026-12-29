@@ -6,6 +6,7 @@ import { useBookingStore } from '@/packages/hooks/useStore/useBookingStore'
 import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
 import type { BookingInterface, LocationInterface } from '@/packages/types/AppointmentInterface'
 import { Button } from '@/packages/ui/Button'
+import { ConfirmButton } from '@/packages/ui/ConfirmButton'
 import { Dialog } from '@/packages/ui/Dialog'
 import { TextArea, TextField } from '@/packages/ui/Field'
 import { EmptyState } from '@/packages/ui/Layout'
@@ -38,7 +39,7 @@ export const PlacesClient = ({ initial }: { initial: BookingInterface }) => {
             <TextField label={t('name')} required pattern=".*\S.*" maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <TextField label={t('places.address')} maxLength={300} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             <TextArea label={t('places.directions')} maxLength={500} value={form.directions} onChange={(e) => setForm({ ...form, directions: e.target.value })} />
-            <div className="flex flex-wrap gap-2.5"><Button type="submit" className="flex-1" busy={isBusy('location')}>{t('save')}</Button>{!isNew && <Button tone="danger" busy={isBusy('location')} onClick={async () => { if (await startDeleteLocation(form)) setForm(null) }}>{t('delete')}</Button>}</div>
+            <div className="flex flex-wrap gap-2.5"><Button type="submit" className="flex-1" busy={isBusy('location')}>{t('save')}</Button>{!isNew && <ConfirmButton label={t('delete')} title={t('places.deleteTitle')} text={t('places.deleteText', { name: form.name })} busy={isBusy('location')} onConfirm={async () => { if (await startDeleteLocation(form)) setForm(null) }} />}</div>
           </form>
         )}
       </Dialog>

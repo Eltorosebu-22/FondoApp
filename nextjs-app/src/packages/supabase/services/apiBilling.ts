@@ -12,7 +12,7 @@ export const supaReadBilling = async (db: Db, tenantId: string, timezone: string
     run(db.schema('roster').from('coaching_relationships').select('id').eq('tenant_id', tenantId).eq('status', 'active')),
   ])
   for (const part of [plans, mine, subscriptions, athletes]) if (part.error) return part
-  // La primera suscripción siempre es la prueba: sin ninguna, todavía le toca.
+  // Igual que billing.quote_for: la prueba es para quien nunca ha tenido una suscripción.
   const s = subscriptions.data
   return {
     data: {

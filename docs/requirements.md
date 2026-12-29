@@ -31,7 +31,7 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Atleta: ver por bloque, marcar completado, registrar resultados reales por serie, score (AMRAP/For Time), RPE y nota; historial. Funciona **offline** para la sesión del día.
 - Al entrenar, el atleta elige anotar sus series o solo seguir los ejercicios uno por uno, y cambia cuando quiera (ADR-040).
 - Mapa corporal: la sesión muestra en rojo los músculos que trabaja; el atleta marca en el cuerpo lo que sintió y el coach lo ve.
-- Suscripción del coach por escalones (solo web) con prueba de 30 días con tarjeta, pago anual y códigos promocionales.
+- Suscripción del coach por escalones (solo web) con prueba de 30 días con tarjeta en Starter mensual; Pro, Elite y los anuales se pagan desde el primer día (ADR-058), pago anual y códigos promocionales.
 - Downgrade con congelamiento de atletas excedentes; 7 días de gracia si falla el cobro.
 - Baja de atleta por el coach: se borran las rutinas puestas; el atleta conserva lo que anotó (ADR-048).
 - Admin: aprobar/quitar coaches del directorio, verificar, gestionar planes, ejercicios globales, desactivar usuarios, versión mínima de la app.

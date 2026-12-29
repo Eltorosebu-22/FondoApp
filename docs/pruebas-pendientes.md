@@ -8,7 +8,7 @@ La pantalla ya existe; falta poner `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` en `next
 - [ ] Capturar una tarjeta en el componente de Stripe y empezar la prueba. Hasta hoy la suscripción se creó directo por la API.
 - [ ] Tarjeta que pide confirmación del banco (3D Secure), al contratar y al subir de plan. Al subir, Stripe responde error si el banco pide confirmar: decidir qué ve el coach.
 - [ ] Cambiar la tarjeta con un cobro pendiente: se reintenta y vuelve el plan. Solo probado con un Stripe simulado.
-- [ ] Contratar sin prueba y con código: el descuento va en ese pago.
+- [ ] Contratar Pro o Elite desde el inicio, sin prueba y con código: se cobra ese día y el descuento va en ese pago (ADR-058).
 - [ ] Apple Pay y Google Pay: su huella puede ser distinta a la de la tarjeta física y permitir otra prueba.
 
 Se pueden probar con relojes de prueba:

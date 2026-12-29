@@ -5,5 +5,5 @@
   "attention": { "title": "Necesitan atención", "text": "Escríbeles o cambia sus rutinas", "empty": "Nadie por ahora. Todos van al día." },
   "today": { "title": "Hoy", "text": "{done} de {total} ya entrenaron", "empty": "Nadie tiene rutina para hoy.", "done": "Hecha", "doing": "Entrenando", "todo": "Por hacer" },
   "assign": "Asignar",
-  "start": { "title": "Empieza aquí", "plan": "Empieza tu prueba de 30 días", "planText": "Sin plan puedes ver todo, pero no agregar atletas ni rutinas.", "invite": "Invita a tu primer atleta", "inviteText": "Le das un código y entra desde su teléfono.", "workout": "Arma tu primera rutina", "workoutText": "Por bloques, con los ejercicios de Afondo o los tuyos." }
+  "start": { "title": "Empieza aquí", "plan": "Elige tu plan", "planText": "Starter tiene 30 días gratis. Sin plan puedes ver todo, pero no agregar atletas ni rutinas.", "invite": "Invita a tu primer atleta", "inviteText": "Le das un código y entra desde su teléfono.", "workout": "Arma tu primera rutina", "workoutText": "Por bloques, con los ejercicios de Afondo o los tuyos." }
 }

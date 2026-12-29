@@ -34,7 +34,8 @@ const NavLink = ({ item, active, collapsed, dot }: { item: Item; active: boolean
 const Links = ({ collapsed, path }: Props & { path: string }) => {
   const t = useTranslations('common')
   const { session } = useSessionStore()
-  const is = (href: string) => path === href || path.startsWith(`${href}/`)
+  // Suscripción vive dentro de Configuración.
+  const is = (href: string) => path === href || path.startsWith(`${href}/`) || (href === '/configuracion' && path === '/plan')
   return (
     <div className="flex h-full flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-3 pt-5 pb-3.5 [scrollbar-width:none]">
       <div className="mb-3.5 flex h-12 shrink-0 items-center gap-3 px-[13px]">

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import type { useBookingStore } from '@/packages/hooks/useStore/useBookingStore'
 import type { AppointmentTypeInterface } from '@/packages/types/AppointmentInterface'
 import { Button, IconButton } from '@/packages/ui/Button'
+import { ConfirmButton } from '@/packages/ui/ConfirmButton'
 import { Dialog } from '@/packages/ui/Dialog'
 import { Chips, SelectField, Switch, TextField } from '@/packages/ui/Field'
 import { Stepper } from '@/packages/ui/Stepper'
@@ -35,7 +36,7 @@ export const TypeDialog = ({ type, isNew, store, onClose }: Props) => {
         </div>
         <Switch label={t('types.auto')} hint={t(form.autoConfirm ? 'types.autoOn' : 'types.autoOff')} checked={form.autoConfirm} onToggle={(autoConfirm) => set({ autoConfirm })} />
         <SelectField label={t('types.change')} hint={t('types.changeHint')} value={form.changeLimitHours} onChange={(e) => set({ changeLimitHours: Number(e.target.value) })}>{[...new Set([...HOURS, form.changeLimitHours])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n ? t('types.hoursBefore', { n }) : t('types.always')}</option>)}</SelectField>
-        <div className="flex flex-wrap gap-2.5"><Button type="submit" className="flex-1" busy={isBusy('type')}>{t('save')}</Button>{!isNew && <Button tone="danger" busy={isBusy('type')} onClick={async () => { if (await startDeleteType(type)) onClose() }}>{t('delete')}</Button>}</div>
+        <div className="flex flex-wrap gap-2.5"><Button type="submit" className="flex-1" busy={isBusy('type')}>{t('save')}</Button>{!isNew && <ConfirmButton label={t('delete')} title={t('types.deleteTitle')} text={t('types.deleteText', { name: type.name })} busy={isBusy('type')} onConfirm={async () => { if (await startDeleteType(type)) onClose() }} />}</div>
       </form>
       {!isNew && type.max !== null && (
         <section className="border-t border-surface pt-4">

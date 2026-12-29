@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import type { useProfileStore } from '@/packages/hooks/useStore/useProfileStore'
 import type { CertificationInterface } from '@/packages/types/ProfileInterface'
 import { Button } from '@/packages/ui/Button'
+import { ConfirmButton } from '@/packages/ui/ConfirmButton'
 import { Dialog } from '@/packages/ui/Dialog'
 import { TextField } from '@/packages/ui/Field'
 import { Card } from '@/packages/ui/Layout'
@@ -32,7 +33,7 @@ export const Certifications = ({ store }: { store: ReturnType<typeof useProfileS
             <TextField label={t('name')} required pattern=".*\S.*" maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <div className="grid grid-cols-[1fr_110px] gap-3"><TextField label={t('issuer')} maxLength={120} value={form.issuer} onChange={(e) => setForm({ ...form, issuer: e.target.value })} /><TextField label={t('year')} type="number" min={1950} max={2100} value={form.year ?? ''} onChange={(e) => setForm({ ...form, year: e.target.value ? Number(e.target.value) : null })} /></div>
             <TextField label={form.hasFile ? t('replace') : t('file')} hint={t('fileHint')} error={badFile} type="file" accept={TYPES.join(',')} className="py-3" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            <div className="flex flex-wrap gap-2.5"><Button type="submit" className="flex-1" busy={isBusy('certification')}>{t('save')}</Button>{!isNew && <Button tone="danger" busy={isBusy('certification')} onClick={async () => { if (await startDeleteCertification(form)) setForm(null) }}>{t('remove')}</Button>}</div>
+            <div className="flex flex-wrap gap-2.5"><Button type="submit" className="flex-1" busy={isBusy('certification')}>{t('save')}</Button>{!isNew && <ConfirmButton label={t('remove')} title={t('removeTitle')} text={t('removeText', { name: form.name })} busy={isBusy('certification')} onConfirm={async () => { if (await startDeleteCertification(form)) setForm(null) }} />}</div>
           </form>
         )}
       </Dialog>

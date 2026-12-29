@@ -25,7 +25,7 @@ end $$;
 
 create temp table tap (n bigint generated always as identity, line text);
 grant all on tap to public;
-insert into tap (line) select plan(164);
+insert into tap (line) select plan(168);
 
 reset role;
 select tests.act_as_postgres();
@@ -103,7 +103,10 @@ insert into tap (line) select throws_ok($q$select billing.prepare_change('pro', 
 
 reset role;
 select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
-insert into tap (line) select is((select concat_ws('/', q ->> 'plan_code', q ->> 'interval', q ->> 'trial_days', q ->> 'amount_cents') from (select billing.get_quote('pro', 'year', null) as q) x)::text, 'starter/month/30/24900', 'la prueba siempre es Starter mensual');
+insert into tap (line) select is((select concat_ws('/', q ->> 'plan_code', q ->> 'interval', q ->> 'trial_days', q ->> 'amount_cents') from (select billing.get_quote('starter', 'month', null) as q) x)::text, 'starter/month/30/24900', 'Starter mensual tiene prueba');
+insert into tap (line) select is((select concat_ws('/', q ->> 'plan_code', q ->> 'interval', q ->> 'trial_days', q ->> 'amount_cents') from (select billing.get_quote('pro', 'month', null) as q) x)::text, 'pro/month/0/54900', 'Pro se paga desde hoy');
+insert into tap (line) select is((select concat_ws('/', q ->> 'plan_code', q ->> 'interval', q ->> 'trial_days', q ->> 'amount_cents') from (select billing.get_quote('pro', 'year', null) as q) x)::text, 'pro/year/0/549000', 'anual se paga desde hoy');
+insert into tap (line) select is((select concat_ws('/', q ->> 'plan_code', q ->> 'interval', q ->> 'trial_days', q ->> 'amount_cents') from (select billing.get_quote('starter', 'year', null) as q) x)::text, 'starter/year/0/249000', 'Starter anual no tiene prueba');
 insert into tap (line) select is((select (select billing.get_quote('starter', 'month', 'tnorte')) ->> 'discount_cents')::text, '4980', 'descuento de 20 por ciento');
 insert into tap (line) select is((select (select billing.get_quote('starter', 'month', 'NADA')) ->> 'error')::text, 'invalid_code', 'código inventado');
 insert into tap (line) select is((select (select billing.get_quote('starter', 'month', 'TFIJO')) ->> 'error')::text, 'invalid_code', 'no deja menos de 10 pesos');
@@ -160,6 +163,13 @@ select tests.act_as('00000000-0000-4000-8000-0000000000d2', '{"aal":"aal1"}');
 insert into tap (line) select is((select rejected_reason from billing.subscriptions), 'card_already_used', 'B ve el motivo');
 insert into tap (line) select is((select (select billing.get_quote('pro', 'year', null)) ->> 'trial_days')::text, '0', 'ya no tiene prueba');
 insert into tap (line) select is((select count(*)::int from billing.subscriptions where tenant_id = (select v from kv where k = 'ta')::uuid), 0, 'B no ve la suscripción de A');
+
+-- quien empezó pagando (tiene suscripción, pero nunca usó la prueba)
+reset role;
+select tests.act_as_postgres();
+delete from billing.trials where tenant_id = (select v from kv where k = 'tb')::uuid;
+insert into tap (line) select is((select billing.quote_for((select v from kv where k = 'tb')::uuid, 'starter', 'month', null) ->> 'trial_days'), '0', 'quien empezó pagando ya no tiene prueba');
+insert into billing.trials (tenant_id) values ((select v from kv where k = 'tb')::uuid);
 
 -- cobros
 
