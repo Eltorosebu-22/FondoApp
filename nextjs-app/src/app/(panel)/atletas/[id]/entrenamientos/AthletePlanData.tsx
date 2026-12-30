@@ -1,4 +1,3 @@
-import type { Discipline } from '@/packages/constants/disciplines'
 import { panelContext } from '@/packages/supabase/server'
 import { supaReadAssignments, supaReadAthlete } from '@/packages/supabase/services/apiDelivery'
 import { supaReadWorkouts } from '@/packages/supabase/services/apiWorkouts'
@@ -23,7 +22,7 @@ export const AthletePlanData = async ({ params, searchParams }: Props) => {
   return (
     <AthletePlanClient key={`${from}-${agregar}`} isAdding={agregar === '1'} canEdit={athlete.data.status === 'active'} initial={{
       from, days: 35, today, athletes: [{ id, name: athlete.data.name }],
-      workouts: workouts.data.filter((w) => !w.deleted && !w.isEmpty).map(({ id: key, title, minutes, discipline }) => ({ id: key, title, minutes, discipline: discipline as Discipline })),
+      workouts: workouts.data.filter((w) => !w.deleted && !w.isEmpty).map(({ id: key, title, minutes, discipline }) => ({ id: key, title, minutes, discipline })),
       assignments: assignments.data.filter((a) => a.date <= to), busy: assignments.data.filter((a) => a.date >= today).map((a) => a.date),
     }} />
   )

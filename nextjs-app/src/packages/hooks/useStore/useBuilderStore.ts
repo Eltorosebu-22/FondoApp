@@ -65,8 +65,8 @@ export const useBuilderStore = (initial: BuilderInterface) => {
 
   const unresolved = allItems(draft.content).filter(isUnresolved)
   // El borrador va después de lo que ya había: no borra nada y se puede deshacer.
-  const addAiDraft = ({ content, ...marks }: AiDraftInterface) => {
-    dispatch(addMarks(marks))
+  const addAiDraft = ({ content, ...marks }: AiDraftInterface, text: string) => {
+    dispatch(addMarks({ ...marks, text }))
     setBlocks([...blocks, ...content.blocks])
     notify(t(blocks.length + content.blocks.length > 20 ? 'ai.tooMany' : 'ai.ready'))
   }
@@ -75,6 +75,11 @@ export const useBuilderStore = (initial: BuilderInterface) => {
     const name = plain(state.ai.missing[key]?.name ?? '')
     const isSame = (item: ItemInterface) => item.key === key || (isUnresolved(item) && name !== '' && plain(state.ai.missing[item.key]?.name ?? '') === name)
     setBlocks(blocks.map((b) => ({ ...b, items: b.items.map((i) => (isSame(i) ? { ...i, exercise_id: id, type: group === 'cardio' ? 'cardio' as const : 'exercise' as const } : i)) })))
+  }
+  // El que sigue por resolver, sin contar los que se llaman igual.
+  const nextUnresolved = (key: string) => {
+    const nameOf = (k: string) => plain(state.ai.missing[k]?.name ?? '') || k
+    return unresolved.find((i) => nameOf(i.key) !== nameOf(key))?.key ?? null
   }
   const startCreateExercise = (key: string, form: ExerciseForm) => attempt('exercise', async () => {
     resolve(key, unwrap(await supaCreateExercise(browserDb(), form)), form.group)
@@ -97,6 +102,6 @@ export const useBuilderStore = (initial: BuilderInterface) => {
   return {
     builder, draft, isDirty, isSaving: isBusy('builder'), isCreating: isBusy('exercise'), ai: state.ai, unresolved, canUndo: state.undo.length > 0,
     change, changeBlock, addBlock, removeBlock, moveBlock, changeItem, removeItem, placeItem, undo: () => { dispatch(undoDraft()) }, startSave,
-    addAiDraft, resolve, startCreateExercise, clearReview: (key: string) => { dispatch(clearReview(key)) },
+    addAiDraft, resolve, nextUnresolved, startCreateExercise, clearReview: (key: string) => { dispatch(clearReview(key)) },
   }
 }

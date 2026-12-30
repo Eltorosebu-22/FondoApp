@@ -4169,19 +4169,30 @@ export type Database = {
           code: string
           name: string
           position: number
+          tenant_id: string | null
         }
         ComputedFields: never
         Insert: {
           code: string
           name: string
           position: number
+          tenant_id?: string | null
         }
         Update: {
           code?: string
           name?: string
           position?: number
+          tenant_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "disciplines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
       }
       entitlements: {
         Row: {
@@ -4330,6 +4341,37 @@ export type Database = {
           },
           {
             foreignKeyName: "exercises_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
+      hidden_disciplines: {
+        Row: {
+          discipline_code: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          discipline_code: string
+          tenant_id: string
+        }
+        Update: {
+          discipline_code?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hidden_disciplines_discipline_code_fkey"
+            columns: ["discipline_code"]
+            isOneToOne: false
+            referencedRelation: "disciplines"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "hidden_disciplines_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "coaches"
@@ -4662,6 +4704,7 @@ export type Database = {
       check_exercise_limit: { Args: { p_tenant: string }; Returns: undefined }
       check_plan: { Args: { p_tenant: string }; Returns: undefined }
       check_workout_limit: { Args: { p_tenant: string }; Returns: undefined }
+      clean_discipline_name: { Args: { p_name: string }; Returns: string }
       copy_exercise: {
         Args: { p_exercise_id: string; p_name?: string }
         Returns: string
@@ -4670,6 +4713,7 @@ export type Database = {
         Args: { p_new_id: string; p_workout_id: string }
         Returns: string
       }
+      create_discipline: { Args: { p_name: string }; Returns: string }
       create_exercise: {
         Args: {
           p_equipment?: string[]
@@ -4714,6 +4758,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      discipline_name: { Args: { p_code: string }; Returns: string }
       exercise_ref: {
         Args: { p_exercise_id: string }
         Returns: Record<string, unknown>
@@ -4767,6 +4812,10 @@ export type Database = {
       purge_ai_drafts: { Args: Record<PropertyKey, never>; Returns: undefined }
       purge_archived: { Args: Record<PropertyKey, never>; Returns: undefined }
       removed_workouts: { Args: Record<PropertyKey, never>; Returns: string[] }
+      rename_discipline: {
+        Args: { p_code: string; p_name: string }
+        Returns: undefined
+      }
       reserve_ai_draft: {
         Args: { p_chars: number; p_request_id: string }
         Returns: Json
@@ -4806,6 +4855,10 @@ export type Database = {
           p_monthly_cap_usd_micros?: number
           p_output_usd_micros_mtok?: number
         }
+        Returns: undefined
+      }
+      set_discipline_in_use: {
+        Args: { p_code: string; p_in_use: boolean }
         Returns: undefined
       }
       set_exercise_archived: {

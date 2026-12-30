@@ -1,7 +1,6 @@
-import type { Discipline } from '@/packages/constants/disciplines'
 import type { AssignmentInterface } from './AthleteDetailInterface'
 
-export interface CalendarRoutineInterface { id: string; title: string; minutes: number | null; discipline: Discipline }
+export interface CalendarRoutineInterface { id: string; title: string; minutes: number | null; discipline: string }
 export interface CalendarInterface {
   from: string
   days: number

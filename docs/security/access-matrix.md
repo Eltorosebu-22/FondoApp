@@ -83,7 +83,7 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 | Recurso | Acción | anon | athlete | coach_a | coach_b | admin_1fa | admin | Condiciones |
 |---|---|---|---|---|---|---|---|---|
-| `training.disciplines`, `body_regions`, `muscles`, `exercise_groups` | leer | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | |
+| Tipos de rutina de Afondo (`training.disciplines`), `body_regions`, `muscles`, `exercise_groups` | leer | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | |
 | Ejercicios (con sus músculos) y formatos de Afondo | leer | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | Incluye archivados |
 | Ejercicios (con sus músculos) y formatos de coach_a | leer | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | |
 | `training.coaches`, `hidden_formats` de coach_a | leer | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | |
@@ -116,6 +116,18 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 | Todas las tablas; funciones internas y handlers | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
+
+## Training, tipos de rutina (migración 19)
+**Confirmada por luis, 2026-12-30.** `mine` = atleta activo de coach_a. El usuario desactivado no puede ejecutar nada.
+
+| Recurso | Acción | anon | mine | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| Tipos propios de coach_a y `hidden_disciplines` de coach_a | leer | ❌ | ❌ | ✅ | ❌ | ❌ | El atleta recibe solo el nombre dentro de su rutina |
+| `create_discipline()` | ejecutar | ❌ | ❌ | ✅ | ✅ | ❌ | En su cuenta; máximo 30 propios |
+| `rename_discipline()` sobre uno de coach_a | ejecutar | ❌ | ❌ | ✅ | ❌ | ❌ | Los de Afondo no se renombran |
+| `set_discipline_in_use()` | ejecutar | ❌ | ❌ | 🔸 | 🔸 | ❌ | Solo cambia lo que ve su cuenta; siempre queda uno |
+| Usar un tipo de coach_a en una rutina | crear, guardar | ❌ | ❌ | ✅ | ❌ | ❌ | Lo impide un trigger en `training.workouts` |
+| Ambas tablas; funciones internas | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | |
 
 ## Training, rutinas con IA (migraciones 17 y 18)
 **Confirmadas por luis, 2026-12-29.** La 18 quita el rol `ai_drafts_api` y cambia `finish_ai_draft()` por `deliver_ai_draft()`. El usuario desactivado no puede ejecutar nada.

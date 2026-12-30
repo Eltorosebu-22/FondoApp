@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useState, type DragEvent } from 'react'
+import { disciplineIcon } from '@/packages/constants/disciplines'
 import { useCalendarStore } from '@/packages/hooks/useStore/useCalendarStore'
 import type { CalendarChange } from '@/packages/supabase/services/apiDelivery'
 import type { CalendarInterface } from '@/packages/types/CalendarInterface'
@@ -77,7 +78,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
           <SearchField label={t('search')} value={query} onSearch={setQuery} />
           <ul className="flex gap-2 overflow-x-auto min-[1340px]:max-h-[60vh] min-[1340px]:flex-col min-[1340px]:overflow-y-auto">
             {workouts.filter((w) => matches(w.title, query)).map((w) => (
-              <li key={w.id} className="shrink-0"><button type="button" draggable aria-pressed={routine === w.id} onDragStart={(e) => e.dataTransfer.setData('text/plain', `rutina:${w.id}`)} onClick={() => { setRoutine(routine === w.id ? null : w.id); setSelected(null) }} className={`flex w-full cursor-grab items-center gap-2.5 rounded-[20px] border-2 p-2 pr-3 text-left ${routine === w.id ? 'border-link bg-surface' : 'border-surface bg-bg hover:bg-outline-over'}`}><IconTile name={w.discipline} size={40} /><span className="min-w-0"><strong className="block leading-5 break-words">{w.title}</strong>{w.minutes && <span className="text-[14px] text-mute">{w.minutes} min</span>}</span></button></li>
+              <li key={w.id} className="shrink-0"><button type="button" draggable aria-pressed={routine === w.id} onDragStart={(e) => e.dataTransfer.setData('text/plain', `rutina:${w.id}`)} onClick={() => { setRoutine(routine === w.id ? null : w.id); setSelected(null) }} className={`flex w-full cursor-grab items-center gap-2.5 rounded-[20px] border-2 p-2 pr-3 text-left ${routine === w.id ? 'border-link bg-surface' : 'border-surface bg-bg hover:bg-outline-over'}`}><IconTile name={disciplineIcon(w.discipline)} size={40} /><span className="min-w-0"><strong className="block leading-5 break-words">{w.title}</strong>{w.minutes && <span className="text-[14px] text-mute">{w.minutes} min</span>}</span></button></li>
             ))}
           </ul>
           {!workouts.length && <ButtonLink small href="/rutinas">{t('goWorkouts')}</ButtonLink>}

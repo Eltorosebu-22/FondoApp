@@ -1,12 +1,10 @@
-import { DISCIPLINES, type Discipline } from '@/packages/constants/disciplines'
 import type { ExportInterface } from '@/packages/supabase/services/apiExport'
 import type { CatalogInterface, ItemInterface } from '@/packages/types/WorkoutInterface'
 import { dayOf, timeOf } from './dates'
-import { DISCIPLINE_NAMES, EXERCISE_COLUMNS, WORKOUT_COLUMNS } from './importing'
+import { EXERCISE_COLUMNS, WORKOUT_COLUMNS } from './importing'
 import type { Cell, SheetInterface } from './xlsx'
 import { blockText, editRange, itemText, loadText, mapRange, type WeightUnit } from './workout'
 
-const kind = (code: string) => DISCIPLINE_NAMES[code as Discipline] ?? code
 const kilos = (grams: number | null) => (grams === null ? null : grams / 1000)
 const STATUS: Record<string, string> = { scheduled: 'Por hacer', completed: 'Hecha', requested: 'Solicitada', confirmed: 'Confirmada', cancelled: 'Cancelada', declined: 'Rechazada', expired: 'Vencida', started: 'Empezada' }
 const MOVEMENT: Record<string, string> = { paid: 'Pago', failed: 'Pago rechazado', refunded: 'Devolución', disputed: 'Aclaración con el banco' }
@@ -32,6 +30,8 @@ const loadCell = (item: ItemInterface, unit: WeightUnit): string => {
 // Hojas de Rutinas y Ejercicios con los títulos de la plantilla: se pueden volver a importar.
 export const exportSheets = (data: ExportInterface, unit: WeightUnit): SheetInterface[] => {
   const zone = data.organization.timezone
+  const types = new Map(data.catalog.disciplines.map((d) => [d.code, d.name]))
+  const kind = (code: string) => types.get(code) ?? code
   const day = (at: string | null) => (at ? dayOf(at, zone) : null)
   const exercise = new Map(data.catalog.exercises.map((e) => [e.id, e.name]))
   const people = new Map([...data.people.filter((p) => p.isActive).map((p) => [p.id, p.name] as const), [data.userId, data.me.full_name] as const])
@@ -79,9 +79,11 @@ export const exerciseTemplate = (catalog: CatalogInterface): SheetInterface[] =>
 ]
 export const workoutTemplate = (catalog: CatalogInterface): SheetInterface[] => {
   const usable = catalog.exercises.filter((e) => !e.archived && (e.mine || catalog.useAfondo)).map((e) => e.name)
+  const types = catalog.disciplines.filter((d) => d.inUse).map((d) => d.name)
+  const [first = 'Fuerza'] = types
   const [a = 'Sentadilla', b = 'Peso muerto'] = usable
   return [
-    { name: 'Rutinas', widths: [24, 12, 20, 30, 9, 12, 16, 14, 14, 13, 30], rows: [[...WORKOUT_COLUMNS], ['Pierna A', 'Fuerza', 'Fuerza', a, '4', '6 a 8', '80 kg', '', '', '120', ''], ['Pierna A', 'Fuerza', 'Fuerza', b, '3', '5', '75%', '', '', '180', 'Espalda firme']] },
-    { name: 'Opciones', widths: [14, 40], rows: [['Tipos', 'Ejercicios que puedes usar'], ...Array.from({ length: Math.max(DISCIPLINES.length, usable.length) }, (_, i): Cell[] => [DISCIPLINES[i] && DISCIPLINE_NAMES[DISCIPLINES[i]], usable[i]])] },
+    { name: 'Rutinas', widths: [24, 12, 20, 30, 9, 12, 16, 14, 14, 13, 30], rows: [[...WORKOUT_COLUMNS], ['Pierna A', first, 'Fuerza', a, '4', '6 a 8', '80 kg', '', '', '120', ''], ['Pierna A', first, 'Fuerza', b, '3', '5', '75%', '', '', '180', 'Espalda firme']] },
+    { name: 'Opciones', widths: [14, 40], rows: [['Tipos', 'Ejercicios que puedes usar'], ...Array.from({ length: Math.max(types.length, usable.length) }, (_, i): Cell[] => [types[i], usable[i]])] },
   ]
 }

@@ -9,5 +9,5 @@ export const WorkoutsData = async () => {
   const { db, tenantId } = await panelContext()
   const [workouts, catalog, limits] = await Promise.all([supaReadWorkouts(db, tenantId), supaReadCatalog(db, tenantId), supaReadLimits(db, tenantId)])
   if (workouts.error || catalog.error || limits.error) return <LoadError />
-  return <WorkoutsClient initial={{ workouts: workouts.data, exerciseNames: Object.fromEntries(catalog.data.exercises.map((e) => [e.id, e.name])), max: limits.data.maxWorkouts, canCreate: limits.data.hasPlan }} />
+  return <WorkoutsClient initial={{ workouts: workouts.data, disciplines: catalog.data.disciplines, exerciseNames: Object.fromEntries(catalog.data.exercises.map((e) => [e.id, e.name])), max: limits.data.maxWorkouts, canCreate: limits.data.hasPlan }} />
 }

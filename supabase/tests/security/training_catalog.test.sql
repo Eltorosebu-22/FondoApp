@@ -54,7 +54,7 @@ select ops.dispatch_events();
 select ops.dispatch_events();
 update roster.entitlements set plan_code = 'starter', max_athletes = 3;
 update training.entitlements set plan_code = 'starter', max_workouts = 10;
-insert into tap (line) select is((select concat_ws(',', (select count(*) from training.disciplines), (select count(*) from training.body_regions), (select count(*) from training.muscles), (select count(*) from training.exercise_groups), (select count(*) from training.workout_formats where code is not null))), '5,15,44,9,35', 'listas de Afondo cargadas');
+insert into tap (line) select is((select concat_ws(',', (select count(*) from training.disciplines), (select count(*) from training.body_regions), (select count(*) from training.muscles), (select count(*) from training.exercise_groups), (select count(*) from training.workout_formats where code is not null))), '9,15,44,9,35', 'listas de Afondo cargadas');
 
 -- admin
 
@@ -194,7 +194,7 @@ insert into tap (line) select throws_ok($q$select training.create_format('a','hy
 select tests.act_as_postgres();
 insert into tap (line) select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'training' and has_function_privilege('anon', p.oid, 'execute')), 0, 'anon no ejecuta nada');
 insert into tap (line) select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'training' and c.relkind = 'r' and not c.relrowsecurity), 0, 'toda tabla tiene RLS');
-insert into tap (line) select is((select string_agg(tablename, ',' order by tablename) from pg_policies where schemaname = 'training' and (cmd <> 'SELECT' or qual = 'true')), 'body_regions,disciplines,exercise_groups,muscles', 'solo las listas son abiertas y nada se escribe');
+insert into tap (line) select is((select string_agg(tablename, ',' order by tablename) from pg_policies where schemaname = 'training' and (cmd <> 'SELECT' or qual = 'true')), 'body_regions,exercise_groups,muscles', 'solo las listas son abiertas y nada se escribe');
 
 select tests.act_as_postgres();
 insert into tap (line) select * from finish();

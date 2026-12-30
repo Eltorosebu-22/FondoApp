@@ -1,12 +1,27 @@
 import type { Json } from '@/packages/types/database'
-import type { BaseType, CatalogInterface, FormatParameters } from '@/packages/types/WorkoutInterface'
+import type { BaseType, CatalogInterface, DisciplineInterface, FormatParameters } from '@/packages/types/WorkoutInterface'
 import { run, type Result } from '@/packages/utils/result'
 import type { Db } from '../client'
+
+// Tipos de rutina: los de Afondo y los del coach, con los que decidió ver.
+export const supaReadDisciplines = async (db: Db, tenantId: string): Promise<Result<DisciplineInterface[]>> => {
+  const t = db.schema('training')
+  const [types, hidden] = await Promise.all([
+    run(t.from('disciplines').select('code, name, tenant_id').order('position').order('name')),
+    run(t.from('hidden_disciplines').select('discipline_code').eq('tenant_id', tenantId)),
+  ])
+  if (types.error) return types
+  const off = new Set((hidden.data ?? []).map((h) => h.discipline_code))
+  return { data: types.data.map((d) => ({ code: d.code, name: d.name, mine: d.tenant_id !== null, inUse: !off.has(d.code) })), error: null }
+}
+export const supaCreateDiscipline = (db: Db, name: string) => run(db.schema('training').rpc('create_discipline', { p_name: name }))
+export const supaRenameDiscipline = (db: Db, code: string, name: string) => run(db.schema('training').rpc('rename_discipline', { p_code: code, p_name: name }))
+export const supaUseDiscipline = (db: Db, code: string, use: boolean) => run(db.schema('training').rpc('set_discipline_in_use', { p_code: code, p_in_use: use }))
 
 // Ejercicios y formatos que el coach puede usar: los de Afondo (si los quiere) y los suyos.
 export const supaReadCatalog = async (db: Db, tenantId: string): Promise<Result<CatalogInterface>> => {
   const t = db.schema('training')
-  const [coach, exercises, formats, hidden, groups, regions, muscles] = await Promise.all([
+  const [coach, exercises, formats, hidden, groups, regions, muscles, disciplines] = await Promise.all([
     run(t.from('coaches').select('use_afondo_library').eq('tenant_id', tenantId).maybeSingle()),
     run(t.from('exercises').select('id, tenant_id, name, group_code, equipment, video_url, technique_notes, archived_at, exercise_muscles(muscle_code, role)')
       .or(`tenant_id.eq.${tenantId},tenant_id.is.null`).order('name').limit(3000)),
@@ -15,13 +30,16 @@ export const supaReadCatalog = async (db: Db, tenantId: string): Promise<Result<
     run(t.from('exercise_groups').select('code, name').order('position')),
     run(t.from('body_regions').select('code, name').order('position')),
     run(t.from('muscles').select('code, name, region_code').order('position')),
+    supaReadDisciplines(db, tenantId),
   ])
   if (exercises.error) return exercises
   if (formats.error) return formats
+  if (disciplines.error) return disciplines
   const zone = new Map((muscles.data ?? []).map((m) => [m.code, m.region_code]))
   const off = new Set((hidden.data ?? []).map((h) => h.format_id))
   return {
     data: {
+      disciplines: disciplines.data,
       useAfondo: coach.data?.use_afondo_library ?? true,
       exercises: exercises.data.map((e) => ({
         id: e.id, name: e.name, group: e.group_code, mine: e.tenant_id !== null, archived: e.archived_at !== null, equipment: e.equipment,

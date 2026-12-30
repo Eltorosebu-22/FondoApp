@@ -1,4 +1,3 @@
-import type { Discipline } from '@/packages/constants/disciplines'
 
 export type AttentionInterface =
   | { type: 'missed'; count: number }
@@ -11,7 +10,7 @@ export interface AthleteInterface {
   relationshipId: string
   name: string
   whatsapp: string | null
-  discipline: Discipline | null // La que más le asignas
+  discipline: string | null // Nombre del tipo. La que más le asignas
   status: 'active' | 'frozen'
   assigned: number
   completed: number

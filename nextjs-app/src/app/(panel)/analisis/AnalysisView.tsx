@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import type { Discipline } from '@/packages/constants/disciplines'
 import type { AnalysisView as Data } from '@/packages/supabase/services/apiAnalysis'
 import { ButtonLink } from '@/packages/ui/Button'
 import { Card, EmptyState, Meter, PageHeader } from '@/packages/ui/Layout'
@@ -18,7 +17,6 @@ const TABS = ['general', 'athletes', 'workouts'] as const
 type Tab = (typeof TABS)[number]
 export const AnalysisView = ({ data, weeks }: { data: Data; weeks: 4 | 12 }) => {
   const t = useTranslations('analysis')
-  const common = useTranslations('common.disciplines')
   const attention = useAttentionText()
   const [tab, setTab] = useState<Tab>('general')
   const { assigned, completed, previous, today, names } = data
@@ -62,7 +60,7 @@ export const AnalysisView = ({ data, weeks }: { data: Data; weeks: 4 | 12 }) => 
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <WeeksChart weeks={data.weeks} />
             <Card title={t('types')} note={t('typesNote')}>
-              {!doneTotal ? <p className="text-mute">{t('noDone')}</p> : <ul className="flex flex-col gap-4 pt-1">{[...data.disciplines].sort((a, b) => b.completed - a.completed).map((d) => <li key={d.code}><span className="flex justify-between pb-1.5"><span>{common(d.code as Discipline)}</span><strong className="tabular-nums">{d.completed}</strong></span><Meter value={percent(d.completed, doneTotal)} label={common(d.code as Discipline)} /></li>)}</ul>}
+              {!doneTotal ? <p className="text-mute">{t('noDone')}</p> : <ul className="flex flex-col gap-4 pt-1">{[...data.disciplines].sort((a, b) => b.completed - a.completed).map((d) => <li key={d.code}><span className="flex justify-between pb-1.5"><span>{d.name ?? t('otherType')}</span><strong className="tabular-nums">{d.completed}</strong></span><Meter value={percent(d.completed, doneTotal)} label={d.name ?? t('otherType')} /></li>)}</ul>}
             </Card>
           </div>
           </>}

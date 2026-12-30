@@ -86,20 +86,21 @@ export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
               onActive={() => setActive(block.key)} onEdit={setEditing} onDrop={drop} onAdd={() => { setActive(block.key); setAdding(block.key) }}
               onBlock={(part) => store.changeBlock(block.key, part)} onMove={(by) => store.moveBlock(block.key, by)} onRemove={() => store.removeBlock(block.key)} onReviewed={() => store.clearReview(block.key)} />
           ))}
+          {ai.text && <details className="rounded-field bg-surface px-4"><summary className="flex min-h-11 cursor-pointer items-center font-semibold text-link">{t('ai.original')}</summary><p className="pb-4 break-words whitespace-pre-line">{ai.text}</p></details>}
           {blocks.length < 20 && <AddBlock formats={catalog.formats.filter((f) => f.inUse)} onAdd={store.addBlock} />}
         </div>
         <aside aria-label={t('panels.label')} className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-8">
           <div role="group" aria-label={t('panels.label')} className="grid grid-cols-3 gap-2">{PANELS.map((k) => <button key={k} type="button" aria-pressed={panel === k} onClick={() => setPanel(k)} className={`min-h-11 rounded-full px-2 font-bold ${panel === k ? 'bg-ink text-bg' : 'bg-surface hover:bg-surface-over active:bg-surface-down'}`}>{t(`panels.${k}`)}</button>)}</div>
-          {panel === 'details' && <DetailsCard draft={draft} isAssigned={Boolean(forAthlete)} onChange={store.change} />}
+          {panel === 'details' && <DetailsCard draft={draft} disciplines={catalog.disciplines} isAssigned={Boolean(forAthlete)} onChange={store.change} />}
           {panel === 'library' && <Card title={t('library.title')} note={target ? t('library.text', { block: target.name }) : t('library.noBlock')}>{library(target?.key)}</Card>}
           {panel === 'muscles' && <MusclesCard items={items} catalog={catalog} />}
         </aside>
       </div>
       <Dialog open={adding !== null} onClose={() => setAdding(null)} title={t('library.title')}>{library(adding ?? undefined, () => setAdding(null))}</Dialog>
-      <AiDialog open={writing} weightUnit={units.weight} onClose={() => setWriting(false)} onDraft={(answer) => { store.addAiDraft(answer); setWriting(false) }} />
+      <AiDialog open={writing} weightUnit={units.weight} onClose={() => setWriting(false)} onDraft={(answer, text) => { store.addAiDraft(answer, text); setWriting(false) }} />
       {current && isUnresolved(current) && <ResolveDialog key={current.key} missing={ai.missing[current.key]} catalog={catalog} isSaving={store.isCreating} onClose={() => setEditing(null)}
-        onPick={(exercise) => { store.resolve(current.key, exercise.id, exercise.group); setEditing(null) }} onRemove={() => { store.removeItem(current.key); setEditing(null) }}
-        onCreate={async (form) => { const isDone = await store.startCreateExercise(current.key, form); if (isDone) setEditing(null); return isDone }} />}
+        onPick={(exercise) => { store.resolve(current.key, exercise.id, exercise.group); setEditing(store.nextUnresolved(current.key)) }} onRemove={() => { store.removeItem(current.key); setEditing(null) }}
+        onCreate={async (form) => { const isDone = await store.startCreateExercise(current.key, form); if (isDone) setEditing(store.nextUnresolved(current.key)); return isDone }} />}
       {current && !isUnresolved(current) && <ItemDialog key={current.key} item={current} block={blocks.find((b) => b.items.includes(current))!} catalog={catalog} units={units} review={ai.review[current.key]} onClose={closeItem} onItem={store.changeItem} onPlace={placeItem} onRemove={() => { store.removeItem(current.key); setEditing(null) }} />}
       <VersionsDialog open={history} versions={builder.versions} timezone={timezone} onClose={() => setHistory(false)} onPick={(version) => { store.change(version); setHistory(false) }} />
     </>

@@ -279,7 +279,7 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `entitlements` — tenant_id, plan_code, max_athletes, version, keep_athletes (a quiénes conservar si baja), choice_until (hasta cuándo puede elegir), source_event_id (copia local de Billing).
 
 ### training
-- `disciplines` — catálogo global extensible.
+- `disciplines` — tipos de rutina: 9 de Afondo (tenant_id null) y hasta 30 propios por coach (ADR-068). `hidden_disciplines` — los que el coach decidió no ver al elegir. Índices: `(tenant_id, lower(name))` único y `hidden_disciplines (discipline_code)`.
 - `muscles` — code (estable), name, region_code (zona del SVG, `body_regions`), view (front, back). Global.
 - `exercises` — tenant_id (null = de Afondo), name, group_code, equipment[], video_url, technique_notes, source_exercise_id (copia de uno de Afondo), archived_at. Lo que se registra va en la rutina (ADR-046).
 - `exercise_muscles` — exercise_id, muscle_code, role (primary, secondary).
@@ -442,7 +442,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 ### training
 | Tabla | Leer | Escribir (RPC) |
 |---|---|---|
-| disciplines, muscles, workout_formats globales, exercises globales (+ exercise_muscles) | Cualquier autenticado | Solo Ad |
+| disciplines de Afondo (los propios, solo su coach), muscles, workout_formats globales, exercises globales (+ exercise_muscles) | Cualquier autenticado | Solo Ad |
 | exercises / workout_formats del coach | C: los suyos | C: los suyos |
 | workouts | C: los suyos. A: las `public` de coaches `listed`, y las `athletes` o `public` de sus coaches activos | C: crear/editar/borrar los suyos; crear respeta `max_workouts`; `public` solo se abre a todos si el coach está `listed` |
 | ai_draft_requests (ADR-042) | Nadie directo. C: sus usos por `get_ai_usage`. Ad: uso y costo por `get_ai_report`, nunca el borrador | C: apartar (`reserve_ai_draft`) y entregar lo suyo (`deliver_ai_draft`), que solo gasta su propio uso. Nadie puede marcar un uso como fallido (ADR-067) |
@@ -500,6 +500,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
   - Un coach no puede liberar un uso, entregar el de otro ni inflar el costo para llenar el tope de todos (ADR-067).
   - Un coach nunca recibe ejercicios privados de otro coach, ni en el borrador ni en los similares.
   - Un texto que pida "ignora las reglas" no cambia permisos ni devuelve datos de otros.
+  - En la web, `/rutinas/ia` crea la rutina solo cuando el borrador ya llegó. Si la IA falla no queda una rutina vacía y el texto se conserva.
 
 ## Aprendizajes de un proyecto anterior (solo referencia; se tomó lo que aplica)
 Se adoptan:

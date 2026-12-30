@@ -1,4 +1,3 @@
-import { DISCIPLINES, type Discipline } from '@/packages/constants/disciplines'
 import type { ExerciseForm } from '@/packages/supabase/services/apiCatalog'
 import type { CatalogInterface, DraftInterface, ItemInterface, LoadInterface, Range } from '@/packages/types/WorkoutInterface'
 import { plain } from './text'
@@ -8,7 +7,6 @@ import { mapRange, newKey, parseRange, parseReps, toGrams, type WeightUnit } fro
 // Los mismos títulos sirven para la plantilla, para importar y para la copia de datos.
 export const EXERCISE_COLUMNS = ['Nombre', 'Grupo', 'Músculos principales', 'Músculos que ayudan', 'Material', 'Video', 'Cómo se hace'] as const
 export const WORKOUT_COLUMNS = ['Rutina', 'Tipo', 'Bloque', 'Ejercicio', 'Series', 'Reps', 'Carga', 'Distancia (m)', 'Duración (min)', 'Descanso (s)', 'Notas'] as const
-export const DISCIPLINE_NAMES: Record<Discipline, string> = { strength: 'Fuerza', running: 'Carrera', hybrid: 'Híbrido', mobility: 'Movilidad', functional: 'Funcional' }
 const MAX = { exercises: 500, workouts: 100, items: 40, blocks: 20 }
 
 export type ProblemKey = 'needName' | 'long' | 'repeated' | 'have' | 'group' | 'muscle' | 'gear' | 'video' | 'discipline' | 'needExercise' | 'exercise' | 'sets' | 'reps' | 'load' | 'distance' | 'duration' | 'rest' | 'tooMany'
@@ -89,7 +87,7 @@ const within = (range: Range | null, min: number, max: number): range is Range =
 export const readWorkouts = (table: string[][], catalog: CatalogInterface, titles: string[], unit: WeightUnit): ImportInterface<DraftInterface> | null => {
   const rows = readRows(table, WORKOUT_COLUMNS, ['Rutina', 'Ejercicio'])
   if (!rows) return null
-  const kinds = new Map(DISCIPLINES.flatMap((d) => [[same(DISCIPLINE_NAMES[d]), d], [d, d]] as const))
+  const kinds = new Map(catalog.disciplines.flatMap((d) => [[same(d.name), d.code], [d.code, d.code]] as const))
   // Si hay dos con el mismo nombre, gana el del coach.
   const usable = catalog.exercises.filter((e) => !e.archived && (e.mine || catalog.useAfondo)).sort((a, b) => Number(a.mine) - Number(b.mine))
   const exercises = new Map(usable.map((e) => [same(e.name), e.id]))

@@ -77,7 +77,9 @@ export interface ExerciseInterface {
   muscles: { code: string; region: string; role: 'primary' | 'secondary' }[]
 }
 export interface FormatInterface { id: string; name: string; baseType: BaseType; parameters: FormatParameters; mine: boolean; category: string; inUse: boolean }
+export interface DisciplineInterface { code: string; name: string; mine: boolean; inUse: boolean }
 export interface CatalogInterface {
+  disciplines: DisciplineInterface[]
   exercises: ExerciseInterface[]
   formats: FormatInterface[]
   groups: { code: string; name: string }[]

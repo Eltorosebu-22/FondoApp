@@ -1,4 +1,3 @@
-import type { Discipline } from '@/packages/constants/disciplines'
 import { panelContext } from '@/packages/supabase/server'
 import { supaReadAssignments, supaReadLogs, supaReadMaxes } from '@/packages/supabase/services/apiDelivery'
 import { supaReadWorkouts } from '@/packages/supabase/services/apiWorkouts'
@@ -13,5 +12,5 @@ export const SummaryData = async ({ params }: { params: Promise<{ id: string }> 
     supaReadAssignments(db, tenantId, from, addDays(today, 366), id), supaReadLogs(db, tenantId, id, timezone, 20), supaReadMaxes(db, id, timezone), supaReadWorkouts(db, tenantId),
   ])
   if (assignments.error || logs.error) return <LoadError />
-  return <SummaryView athleteId={id} today={today} from={from} units={units} assignments={assignments.data} logs={logs.data} maxes={maxes.data ?? []} disciplines={Object.fromEntries((workouts.data ?? []).map((w) => [w.id, w.discipline as Discipline]))} />
+  return <SummaryView athleteId={id} today={today} from={from} units={units} assignments={assignments.data} logs={logs.data} maxes={maxes.data ?? []} disciplines={Object.fromEntries((workouts.data ?? []).map((w) => [w.id, w.discipline]))} />
 }

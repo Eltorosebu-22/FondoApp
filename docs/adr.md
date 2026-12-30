@@ -584,3 +584,15 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   3. Si la IA falla, lo apartado vence a los 2 minutos y el uso regresa solo. Cuenta entre los 10 intentos sin resultado del día.
   4. El costo que se anota nunca pasa del apartado, para que un coach no pueda inflarlo y llenar el tope de todos.
 - **Consecuencias:** un secreto menos que guardar y que se pueda filtrar. Tras una falla, el coach con un solo uso espera hasta 2 minutos. Un intento fallido conserva el costo máximo en el tope mensual. Un coach podría anotar un costo menor en sus usos, así que el gasto real lo frena el límite de la cuenta de la IA.
+
+## ADR-068 Tipos de rutina: lista más larga, propios y cuáles le salen al coach
+- **Estado:** Aceptado por luis, 2026-12-30.
+- **Contexto:** había 5 tipos fijos. Quien entrena calistenia o potencia no tenía el suyo, y una lista muy larga estorba a quien solo usa dos.
+- **Decisión:**
+  1. La lista de Afondo pasa a 9: Fuerza, Hipertrofia, Potencia, Calistenia, Funcional, Híbrido, Carrera, Resistencia y Movilidad.
+  2. Cada coach agrega hasta 30 propios, que solo ve él, y oculta los que no usa. Siempre queda al menos uno.
+  3. Los propios viven en `training.disciplines` con `tenant_id`, como los ejercicios. Su código se genera solo con letras para caber en las columnas que ya existían.
+  4. No se borran: se ocultan o se renombran. Ocultar no cambia las rutinas que ya lo tienen.
+  5. El atleta no lee la lista del coach. Recibe `discipline_name` dentro de su rutina y en la copia asignada, que conserva el nombre del día en que se asignó.
+  6. El perfil público usa solo la lista de Afondo, para que buscar por especialidad sea parejo.
+- **Consecuencias:** las copias asignadas antes de este cambio no traen `discipline_name`; la app debe usar el nombre de Afondo según el código. Análisis agrupa por código, así que renombrar no parte los números.
