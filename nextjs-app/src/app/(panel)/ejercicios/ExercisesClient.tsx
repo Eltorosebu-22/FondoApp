@@ -13,7 +13,7 @@ import { Icon } from '@/packages/ui/Icon'
 import { exerciseTemplate } from '@/packages/utils/exporting'
 import { readExercises } from '@/packages/utils/importing'
 import { matches } from '@/packages/utils/text'
-import { ExerciseDialog } from './components/ExerciseDialog'
+import { ExerciseDialog } from '@/packages/components/ExerciseDialog'
 import { FormatsCard } from './components/FormatsCard'
 
 const PAGE = 60

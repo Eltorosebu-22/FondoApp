@@ -1,4 +1,4 @@
-import type { BlockInterface, ContentInterface, ItemInterface, LoadInterface, Range } from '@/packages/types/WorkoutInterface'
+import type { BlockInterface, ContentInterface, ItemInterface, LoadInterface, Range } from '../types/WorkoutInterface.ts'
 
 export type WeightUnit = 'kg' | 'lb'
 const GRAMS = { kg: 1000, lb: 453.59237 }
@@ -73,6 +73,8 @@ export const itemText = (item: ItemInterface, unit: WeightUnit): string => {
 }
 
 export const allItems = (content: ContentInterface): ItemInterface[] => content.blocks.flatMap((block) => block.items)
+// Lo que la IA no encontró en la biblioteca: hay que elegirlo o crearlo antes de guardar.
+export const isUnresolved = (item: ItemInterface): boolean => item.type === 'exercise' && !item.exercise_id
 export const blockText = (block: BlockInterface): string => {
   const p = block.parameters ?? {}
   const rounds = p.rounds ? `${p.rounds} rondas` : ''

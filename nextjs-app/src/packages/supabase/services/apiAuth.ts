@@ -1,3 +1,5 @@
+import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js'
+import { browserCookies, cookieToken, isExpired } from '../cookie'
 import { TERMS_VERSION } from '@/packages/constants/legal'
 import { run, type Result } from '@/packages/utils/result'
 import type { Db } from '../client'
@@ -14,6 +16,19 @@ export const supaResendSignup = async (db: Db, email: string): Promise<Result<tr
 export const supaSendRecovery = (db: Db, email: string) => run(db.auth.resetPasswordForEmail(email, { redirectTo: link('/nueva-contrasena') }))
 export const supaChangePassword = (db: Db, password: string) => run(db.auth.updateUser({ password }))
 export const supaRefresh = (db: Db) => run(db.auth.refreshSession())
+// Leerla la renueva si ya venció.
+export const supaFreshSession = (db: Db) => run(db.auth.getSession())
+// true: ya hay sesión vigente. false: esa sesión ya no sirve. Error: sin red o Supabase no contestó, se puede reintentar.
+export const supaRenew = async (db: Db): Promise<Result<boolean>> => {
+  const before = await cookieToken(browserCookies())
+  const isDown = (error: AuthError) => isAuthRetryableFetchError(error) || error.status === 429 || (error.status ?? 0) >= 500
+  let { data: { session }, error } = await db.auth.getSession()
+  // Con la hora de la computadora mal puesta, el navegador cree que sigue vigente: se pide a la fuerza.
+  if (!error && session?.access_token === before) ({ data: { session }, error } = await db.auth.refreshSession())
+  const now = await cookieToken(browserCookies())
+  if (error && now && now !== before && !isExpired(now)) return { data: true, error: null } // Otra pestaña la renovó primero.
+  return error && isDown(error) ? { data: null, error: { code: 'network', message: '' } } : { data: !error && session !== null, error: null }
+}
 export const supaBecomeCoach = (db: Db): Promise<Result<string>> => run(db.schema('identity').rpc('become_coach'))
 export const supaLogout = async (db: Db): Promise<Result<true>> => {
   const { error } = await db.auth.signOut({ scope: 'local' })

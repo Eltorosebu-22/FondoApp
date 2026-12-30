@@ -3998,6 +3998,103 @@ export type Database = {
   }
   training: {
     Tables: {
+      ai_draft_requests: {
+        Row: {
+          coach_user_id: string
+          cost_usd_micros: number
+          created_at: string
+          draft: Json | null
+          expires_at: string
+          finished_at: string | null
+          id: string
+          input_tokens: number | null
+          model: string
+          month: string
+          output_tokens: number | null
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_user_id: string
+          cost_usd_micros: number
+          created_at?: string
+          draft?: Json | null
+          expires_at?: string
+          finished_at?: string | null
+          id: string
+          input_tokens?: number | null
+          model: string
+          month: string
+          output_tokens?: number | null
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          coach_user_id?: string
+          cost_usd_micros?: number
+          created_at?: string
+          draft?: Json | null
+          expires_at?: string
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          month?: string
+          output_tokens?: number | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_draft_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
+      ai_settings: {
+        Row: {
+          enabled: boolean
+          id: boolean
+          input_usd_micros_mtok: number
+          max_failed_day: number
+          max_input_chars: number
+          max_output_tokens: number
+          model: string
+          monthly_cap_usd_micros: number
+          output_usd_micros_mtok: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: boolean
+          input_usd_micros_mtok: number
+          max_failed_day: number
+          max_input_chars: number
+          max_output_tokens: number
+          model: string
+          monthly_cap_usd_micros: number
+          output_usd_micros_mtok: number
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          id?: boolean
+          input_usd_micros_mtok?: number
+          max_failed_day?: number
+          max_input_chars?: number
+          max_output_tokens?: number
+          model?: string
+          monthly_cap_usd_micros?: number
+          output_usd_micros_mtok?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       athlete_access: {
         Row: {
           athlete_user_id: string
@@ -4088,6 +4185,7 @@ export type Database = {
       }
       entitlements: {
         Row: {
+          max_ai_drafts_month: number
           max_workouts: number | null
           plan_code: string
           tenant_id: string
@@ -4096,6 +4194,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          max_ai_drafts_month?: number
           max_workouts?: number | null
           plan_code?: string
           tenant_id: string
@@ -4103,6 +4202,7 @@ export type Database = {
           version?: number
         }
         Update: {
+          max_ai_drafts_month?: number
           max_workouts?: number | null
           plan_code?: string
           tenant_id?: string
@@ -4555,6 +4655,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ai_spent: { Args: Record<PropertyKey, never>; Returns: number }
+      ai_uses: { Args: { p_month: string; p_tenant: string }; Returns: number }
       can_edit: { Args: { p_owner_tenant: string }; Returns: boolean }
       can_log_workout: { Args: { p_workout_id: string }; Returns: boolean }
       check_exercise_limit: { Args: { p_tenant: string }; Returns: undefined }
@@ -4603,12 +4705,23 @@ export type Database = {
         Args: { p_base: Json; p_changes: Json; p_tenant: string }
         Returns: Json
       }
+      deliver_ai_draft: {
+        Args: {
+          p_draft: Json
+          p_input_tokens: number
+          p_output_tokens: number
+          p_request_id: string
+        }
+        Returns: boolean
+      }
       exercise_ref: {
         Args: { p_exercise_id: string }
         Returns: Record<string, unknown>
       }
       exercises_json: { Args: { p_ids: string[] }; Returns: Json }
       formats_json: { Args: { p_ids: string[] }; Returns: Json }
+      get_ai_report: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_ai_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       get_workout: { Args: { p_workout_id: string }; Returns: Json }
       listed_tenants: { Args: Record<PropertyKey, never>; Returns: string[] }
       moderate_workout: {
@@ -4651,8 +4764,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      purge_ai_drafts: { Args: Record<PropertyKey, never>; Returns: undefined }
       purge_archived: { Args: Record<PropertyKey, never>; Returns: undefined }
       removed_workouts: { Args: Record<PropertyKey, never>; Returns: string[] }
+      reserve_ai_draft: {
+        Args: { p_chars: number; p_request_id: string }
+        Returns: Json
+      }
       resolve_content: {
         Args: {
           p_content: Json
@@ -4676,6 +4794,19 @@ export type Database = {
           p_workout_id: string
         }
         Returns: number
+      }
+      set_ai_settings: {
+        Args: {
+          p_enabled?: boolean
+          p_input_usd_micros_mtok?: number
+          p_max_failed_day?: number
+          p_max_input_chars?: number
+          p_max_output_tokens?: number
+          p_model?: string
+          p_monthly_cap_usd_micros?: number
+          p_output_usd_micros_mtok?: number
+        }
+        Returns: undefined
       }
       set_exercise_archived: {
         Args: { p_archived: boolean; p_exercise_id: string }

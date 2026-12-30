@@ -549,3 +549,38 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   2. Toda acción que guarda llama a `router.refresh()`, que vacía esa memoria. Quien guarda ve siempre lo suyo.
   3. Al regresar a la pestaña después de 5 minutos fuera, Inicio, Análisis, Atletas y Avisos se actualizan por detrás. Las pantallas con formularios no. No hay relojes: una pestaña que nadie toca no pide datos.
 - **Consecuencias:** lo que hace otra persona (Marina termina una rutina) puede tardar hasta 5 minutos en verse si el coach no recarga ni sale de la pestaña. Después de guardar, cada pantalla carga una vez de nuevo. La memoria es solo de esa pestaña y se borra al cerrar sesión.
+
+## ADR-065 El navegador renueva la sesión, no el servidor
+- **Estado:** Aceptado por luis, 2026-12-29. Reemplaza una parte de `docs/auth-jwt-y-renderizado.md`, donde el refresh vive en el proxy. ADR-019 (Next.js) sigue vigente.
+- **Contexto:** Supabase limita los inicios y renovaciones de sesión por conexión: 150 cada 5 minutos, con ráfagas de 30. Si renueva el servidor, todos los coaches comparten la conexión de Vercel. Pasar la conexión real de cada persona exige una llave secreta.
+- **Decisión:**
+  1. El servidor solo lee la cookie y comprueba firma y vigencia. Nunca renueva.
+  2. Con la sesión vencida, el proxy manda a `/renovar`, que se ve como el panel cargando. El navegador la renueva y regresa a donde iba la persona.
+  3. Si la sesión ya no sirve, se borra la cookie y va a `/entrar`. Si falla la red, avisa y permite reintentar sin cerrar la sesión.
+  4. El menú y la pantalla comparten la lectura de perfil y negocio, y el plan trae su nombre: abrir Análisis pasa de 10 a 7 solicitudes.
+- **Consecuencias:** sin llave secreta en la web. Abrir Afondo con la sesión vencida tarda unos 250 ms más, una vez. Quienes comparten un mismo wifi comparten el límite. El enlace del correo sí crea la sesión desde el servidor.
+
+## ADR-066 Rutinas con IA: límites, sugerencias y permisos
+- **Estado:** Aceptado por luis, 2026-12-29. Precisa ADR-042; lo que aquí no se menciona sigue igual.
+- **Contexto:** ADR-042 se escribió cuando existía el plan Gratis y sin saber cómo quedarían los planes, el editor ni los ejercicios.
+- **Decisión:**
+  1. Usos al mes: Starter 15, Pro 40, Elite 100. La prueba de 30 días, 0. No hay plan Gratis.
+  2. Al bajar de plan, el límite cambia al terminar lo pagado (ADR-051), no 7 días después.
+  3. No hay tope diario de rutinas. Solo se limitan los intentos sin resultado: 10 al día en cualquier plan, porque cuestan y no descuentan uso.
+  4. Se empieza con Claude Haiku 5.5, hasta 5,000 letras por texto y un tope de US$25 al mes para toda la plataforma. En desarrollo se enciende desde el inicio; antes de abrir al público se compara con 30 a 50 textos reales.
+  5. Para un ejercicio no encontrado, la IA sugiere sus datos en la misma respuesta y el coach los confirma antes de crearlo.
+  6. Vender rutinas extra queda para después, cuando se conozca el costo real.
+  7. El dato que se sugiere junto con los músculos es el **grupo** del ejercicio. El "tipo de registro" de ADR-042 no existe en la base.
+  8. Nadie lee las tablas directamente. El coach ve sus usos por RPC, sin costo ni modelo; el admin ve ajustes y costo, sin borradores.
+  9. Al apartar un uso se anota el costo máximo de la respuesta y al cerrar, el real. Si la función falla a medio camino, el tope no se queda corto.
+- **Consecuencias:** el esquema de la rutina existe en dos lugares, la base y `workoutSchema.ts`; `nextjs-app/tests/workout-schema.mjs` comprueba que coinciden. Al cambiar de modelo, el admin escribe también sus precios. El texto de la IA no puede tener el formato de la rutina tal cual, porque Haiku 5.5 limita los campos opcionales; se convierte y se valida después.
+
+## ADR-067 Rutinas con IA sin rol ni llave extra
+- **Estado:** Aceptado por luis, 2026-12-29. Reemplaza el punto 6 de ADR-042; lo demás de ADR-042 y ADR-066 sigue igual.
+- **Contexto:** la función cerraba cada uso con un rol propio de Postgres, para que un coach no pudiera marcar su uso como fallido y tener rutinas gratis. Al simular la fuga de su contraseña, el rol no alcanzó datos de Afondo, pero sí el esquema `net` (mandar solicitudes y ver las que salen). Es un permiso de fábrica de Supabase que no podemos quitar.
+- **Decisión:**
+  1. Se quita el rol. La función usa solo la sesión del coach y la llave de la IA.
+  2. Nadie puede decir "falló". La función entrega el uso con `training.deliver_ai_draft` antes de mostrar el borrador; si no se pudo, no lo muestra.
+  3. Si la IA falla, lo apartado vence a los 2 minutos y el uso regresa solo. Cuenta entre los 10 intentos sin resultado del día.
+  4. El costo que se anota nunca pasa del apartado, para que un coach no pueda inflarlo y llenar el tope de todos.
+- **Consecuencias:** un secreto menos que guardar y que se pueda filtrar. Tras una falla, el coach con un solo uso espera hasta 2 minutos. Un intento fallido conserva el costo máximo en el tope mensual. Un coach podría anotar un costo menor en sus usos, así que el gasto real lo frena el límite de la cuenta de la IA.

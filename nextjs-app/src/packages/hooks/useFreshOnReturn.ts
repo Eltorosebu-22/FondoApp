@@ -1,5 +1,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { browserDb } from '@/packages/supabase/client'
+import { supaFreshSession } from '@/packages/supabase/services/apiAuth'
 
 const MAX_AGE = 300_000 // Igual que staleTimes en next.config.ts
 // Solo pantallas de consulta: en las que tienen formularios, actualizar podría borrar lo que se está escribiendo.
@@ -15,7 +17,9 @@ export const useFreshOnReturn = () => {
       if (document.visibilityState === 'hidden') { left = Date.now(); return }
       if (Date.now() - left < MAX_AGE) return
       left = Date.now()
-      if (PAGES.includes(window.location.pathname)) router.refresh()
+      if (!PAGES.includes(window.location.pathname)) return
+      // Primero se renueva la sesión: el servidor no lo hace y, vencida, recargaría toda la página.
+      void supaFreshSession(browserDb()).then(({ error }) => { if (!error) router.refresh() })
     }
     document.addEventListener('visibilitychange', onChange)
     return () => document.removeEventListener('visibilitychange', onChange)

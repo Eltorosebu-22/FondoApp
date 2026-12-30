@@ -436,6 +436,11 @@ verify_jwt = false
 [functions.billing]
 verify_jwt = false
 
+# Rutinas con IA. Valida la sesión del coach dentro de la función.
+[functions.ai-workout-draft]
+verify_jwt = false
+import_map = "./functions/ai-workout-draft/deno.json"
+
 # Avisos. Validan secreto compartido y firma de Resend.
 [functions.notifications-worker]
 verify_jwt = false

@@ -1,0 +1,186 @@
+-- Matriz de acceso de las migraciones 17 y 18 (docs/security/access-matrix.md).
+-- Todo corre en una transacción con rollback: no deja datos.
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create function tests.act_as(p_user_id uuid, p_extra jsonb default '{}') returns void language plpgsql as $$
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims',
+    (jsonb_build_object('sub', p_user_id, 'role', 'authenticated') || p_extra)::text, true);
+end $$;
+create function tests.act_as_anon() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+end $$;
+create function tests.act_as_postgres() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+create temp table tap (n bigint generated always as identity, line text);
+grant all on tap to public;
+insert into tap (line) select plan(97);
+
+select tests.act_as_postgres();
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000e1', 'ia1@example.test', '{"full_name":"I1"}'),
+  ('00000000-0000-4000-8000-0000000000e2', 'ia2@example.test', '{"full_name":"I2"}'),
+  ('00000000-0000-4000-8000-0000000000e3', 'ia3@example.test', '{"full_name":"I3"}'),
+  ('00000000-0000-4000-8000-0000000000e9', 'ia9@example.test', '{"full_name":"I9"}');
+insert into identity.user_roles (user_id, role) values ('00000000-0000-4000-8000-0000000000e9', 'admin');
+create temp table kv (k text primary key, v text);
+grant all on kv to public;
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into kv select 'ta', (select identity.become_coach())::text;
+select tests.act_as('00000000-0000-4000-8000-0000000000e2', '{"aal":"aal1"}');
+insert into kv select 'tb', (select identity.become_coach())::text;
+select tests.act_as_postgres();
+select ops.dispatch_events();
+select ops.dispatch_events();
+update training.ai_settings set enabled = true, monthly_cap_usd_micros = 1000000000;
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000001', 100)$q$, 'PT402', null, 'sin plan: no');
+select tests.act_as_postgres();
+update training.entitlements set plan_code = 'starter', max_workouts = null, max_ai_drafts_month = 2 where tenant_id in (select v::uuid from kv);
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select is((select training.reserve_ai_draft('70000000-0000-4000-8000-000000000001', 100)->>'status'), 'reserved', 'coach aparta');
+insert into tap (line) select is((select training.reserve_ai_draft('70000000-0000-4000-8000-000000000001', 100)->>'status'), 'pending', 'repetir no aparta otro');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000002', 5001)$q$, '22023', null, 'texto largo: no');
+select tests.act_as('00000000-0000-4000-8000-0000000000e2', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000001', 100)$q$, '22023', null, 'coach_b no usa el id de coach_a');
+insert into tap (line) select is((select training.get_ai_usage()->>'used'), '0', 'coach_b solo ve sus usos');
+select tests.act_as('00000000-0000-4000-8000-0000000000e3', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000003', 100)$q$, '42501', null, 'atleta no aparta');
+insert into tap (line) select throws_ok($q$select training.get_ai_usage()$q$, '42501', null, 'atleta no ve usos');
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_settings$q$, '42501', null, 'coach_a no lee ai_settings');
+insert into tap (line) select throws_ok($q$delete from training.ai_settings$q$, '42501', null, 'coach_a no borra ai_settings');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_draft_requests$q$, '42501', null, 'coach_a no lee ai_draft_requests');
+insert into tap (line) select throws_ok($q$delete from training.ai_draft_requests$q$, '42501', null, 'coach_a no borra ai_draft_requests');
+insert into tap (line) select throws_ok($q$update training.ai_settings set enabled = true$q$, '42501', null, 'coach_a no edita ajustes');
+insert into tap (line) select throws_ok($q$select training.ai_spent()$q$, '42501', null, 'coach_a no ejecuta ai_spent');
+insert into tap (line) select throws_ok($q$select training.ai_uses(gen_random_uuid(), current_date)$q$, '42501', null, 'coach_a no ejecuta ai_uses');
+insert into tap (line) select throws_ok($q$select training.purge_ai_drafts()$q$, '42501', null, 'coach_a no ejecuta purge_ai_drafts');
+insert into tap (line) select throws_ok($q$select training.get_ai_report()$q$, '42501', null, 'coach_a no ejecuta get_ai_report');
+insert into tap (line) select throws_ok($q$select training.set_ai_settings(false)$q$, '42501', null, 'coach_a no ejecuta set_ai_settings');
+select tests.act_as('00000000-0000-4000-8000-0000000000e2', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_settings$q$, '42501', null, 'coach_b no lee ai_settings');
+insert into tap (line) select throws_ok($q$delete from training.ai_settings$q$, '42501', null, 'coach_b no borra ai_settings');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_draft_requests$q$, '42501', null, 'coach_b no lee ai_draft_requests');
+insert into tap (line) select throws_ok($q$delete from training.ai_draft_requests$q$, '42501', null, 'coach_b no borra ai_draft_requests');
+insert into tap (line) select throws_ok($q$update training.ai_settings set enabled = true$q$, '42501', null, 'coach_b no edita ajustes');
+insert into tap (line) select throws_ok($q$select training.ai_spent()$q$, '42501', null, 'coach_b no ejecuta ai_spent');
+insert into tap (line) select throws_ok($q$select training.ai_uses(gen_random_uuid(), current_date)$q$, '42501', null, 'coach_b no ejecuta ai_uses');
+insert into tap (line) select throws_ok($q$select training.purge_ai_drafts()$q$, '42501', null, 'coach_b no ejecuta purge_ai_drafts');
+insert into tap (line) select throws_ok($q$select training.get_ai_report()$q$, '42501', null, 'coach_b no ejecuta get_ai_report');
+insert into tap (line) select throws_ok($q$select training.set_ai_settings(false)$q$, '42501', null, 'coach_b no ejecuta set_ai_settings');
+select tests.act_as('00000000-0000-4000-8000-0000000000e3', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_settings$q$, '42501', null, 'atleta no lee ai_settings');
+insert into tap (line) select throws_ok($q$delete from training.ai_settings$q$, '42501', null, 'atleta no borra ai_settings');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_draft_requests$q$, '42501', null, 'atleta no lee ai_draft_requests');
+insert into tap (line) select throws_ok($q$delete from training.ai_draft_requests$q$, '42501', null, 'atleta no borra ai_draft_requests');
+insert into tap (line) select throws_ok($q$update training.ai_settings set enabled = true$q$, '42501', null, 'atleta no edita ajustes');
+insert into tap (line) select throws_ok($q$select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', 10000, 3000, '{}')$q$, '42501', null, 'atleta no ejecuta deliver_ai_draft');
+insert into tap (line) select throws_ok($q$select training.ai_spent()$q$, '42501', null, 'atleta no ejecuta ai_spent');
+insert into tap (line) select throws_ok($q$select training.ai_uses(gen_random_uuid(), current_date)$q$, '42501', null, 'atleta no ejecuta ai_uses');
+insert into tap (line) select throws_ok($q$select training.purge_ai_drafts()$q$, '42501', null, 'atleta no ejecuta purge_ai_drafts');
+insert into tap (line) select throws_ok($q$select training.get_ai_report()$q$, '42501', null, 'atleta no ejecuta get_ai_report');
+insert into tap (line) select throws_ok($q$select training.set_ai_settings(false)$q$, '42501', null, 'atleta no ejecuta set_ai_settings');
+select tests.act_as('00000000-0000-4000-8000-0000000000e9', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_settings$q$, '42501', null, 'admin_1fa no lee ai_settings');
+insert into tap (line) select throws_ok($q$delete from training.ai_settings$q$, '42501', null, 'admin_1fa no borra ai_settings');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_draft_requests$q$, '42501', null, 'admin_1fa no lee ai_draft_requests');
+insert into tap (line) select throws_ok($q$delete from training.ai_draft_requests$q$, '42501', null, 'admin_1fa no borra ai_draft_requests');
+insert into tap (line) select throws_ok($q$update training.ai_settings set enabled = true$q$, '42501', null, 'admin_1fa no edita ajustes');
+insert into tap (line) select throws_ok($q$select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', 10000, 3000, '{}')$q$, '42501', null, 'admin_1fa no ejecuta deliver_ai_draft');
+insert into tap (line) select throws_ok($q$select training.ai_spent()$q$, '42501', null, 'admin_1fa no ejecuta ai_spent');
+insert into tap (line) select throws_ok($q$select training.ai_uses(gen_random_uuid(), current_date)$q$, '42501', null, 'admin_1fa no ejecuta ai_uses');
+insert into tap (line) select throws_ok($q$select training.purge_ai_drafts()$q$, '42501', null, 'admin_1fa no ejecuta purge_ai_drafts');
+insert into tap (line) select throws_ok($q$select training.get_ai_report()$q$, '42501', null, 'admin_1fa no ejecuta get_ai_report');
+insert into tap (line) select throws_ok($q$select training.set_ai_settings(false)$q$, '42501', null, 'admin_1fa no ejecuta set_ai_settings');
+select tests.act_as('00000000-0000-4000-8000-0000000000e9', '{"aal":"aal2"}');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_settings$q$, '42501', null, 'admin no lee ai_settings');
+insert into tap (line) select throws_ok($q$delete from training.ai_settings$q$, '42501', null, 'admin no borra ai_settings');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_draft_requests$q$, '42501', null, 'admin no lee ai_draft_requests');
+insert into tap (line) select throws_ok($q$delete from training.ai_draft_requests$q$, '42501', null, 'admin no borra ai_draft_requests');
+insert into tap (line) select throws_ok($q$update training.ai_settings set enabled = true$q$, '42501', null, 'admin no edita ajustes');
+insert into tap (line) select throws_ok($q$select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', 10000, 3000, '{}')$q$, '42501', null, 'admin no ejecuta deliver_ai_draft');
+insert into tap (line) select throws_ok($q$select training.ai_spent()$q$, '42501', null, 'admin no ejecuta ai_spent');
+insert into tap (line) select throws_ok($q$select training.ai_uses(gen_random_uuid(), current_date)$q$, '42501', null, 'admin no ejecuta ai_uses');
+insert into tap (line) select throws_ok($q$select training.purge_ai_drafts()$q$, '42501', null, 'admin no ejecuta purge_ai_drafts');
+insert into tap (line) select lives_ok($q$select training.set_ai_settings(p_max_failed_day => 5)$q$, 'admin con dos pasos cambia ajustes');
+insert into tap (line) select ok(training.get_ai_report()::text !~ 'draft', 'el reporte del admin no trae borradores');
+insert into tap (line) select throws_ok($q$select training.set_ai_settings(p_model => 'claude-opus-5-6')$q$, '22023', null, 'modelo sin precios: no');
+select tests.act_as_anon();
+insert into tap (line) select throws_ok($q$select 1 from training.ai_settings$q$, '42501', null, 'anon no lee ai_settings');
+insert into tap (line) select throws_ok($q$delete from training.ai_settings$q$, '42501', null, 'anon no borra ai_settings');
+insert into tap (line) select throws_ok($q$select 1 from training.ai_draft_requests$q$, '42501', null, 'anon no lee ai_draft_requests');
+insert into tap (line) select throws_ok($q$delete from training.ai_draft_requests$q$, '42501', null, 'anon no borra ai_draft_requests');
+insert into tap (line) select throws_ok($q$update training.ai_settings set enabled = true$q$, '42501', null, 'anon no edita ajustes');
+insert into tap (line) select throws_ok($q$select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', 10000, 3000, '{}')$q$, '42501', null, 'anon no ejecuta deliver_ai_draft');
+insert into tap (line) select throws_ok($q$select training.ai_spent()$q$, '42501', null, 'anon no ejecuta ai_spent');
+insert into tap (line) select throws_ok($q$select training.ai_uses(gen_random_uuid(), current_date)$q$, '42501', null, 'anon no ejecuta ai_uses');
+insert into tap (line) select throws_ok($q$select training.purge_ai_drafts()$q$, '42501', null, 'anon no ejecuta purge_ai_drafts');
+insert into tap (line) select throws_ok($q$select training.get_ai_report()$q$, '42501', null, 'anon no ejecuta get_ai_report');
+insert into tap (line) select throws_ok($q$select training.set_ai_settings(false)$q$, '42501', null, 'anon no ejecuta set_ai_settings');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000004', 100)$q$, '42501', null, 'anon no ejecuta reserve_ai_draft');
+insert into tap (line) select throws_ok($q$select training.get_ai_usage()$q$, '42501', null, 'anon no ejecuta get_ai_usage');
+select tests.act_as_postgres();
+insert into tap (line) select is((select count(*)::int from pg_roles where rolname = 'ai_drafts_api'), 0, 'ya no existe el rol ai_drafts_api');
+insert into tap (line) select ok(to_regprocedure('training.finish_ai_draft(uuid,text,integer,integer,jsonb,text)') is null, 'ya no existe finish_ai_draft');
+insert into tap (line) select ok(not has_function_privilege('service_role', 'training.deliver_ai_draft(uuid,integer,integer,jsonb)', 'execute'), 'service_role no entrega');
+select tests.act_as('00000000-0000-4000-8000-0000000000e2', '{"aal":"aal1"}');
+insert into tap (line) select is((select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', 1, 1, '{}')), false, 'coach_b no cierra el de coach_a');
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', 1, 1, null)$q$, '22023', null, 'entregar sin borrador: no');
+insert into tap (line) select throws_ok($q$select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', -1, 1, '{}')$q$, '22023', null, 'tokens negativos: no');
+insert into tap (line) select is((select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', 10000, 3000, '{"a":1}')), true, 'coach_a entrega el suyo');
+insert into tap (line) select is((select training.deliver_ai_draft('70000000-0000-4000-8000-000000000001', 0, 0, '{}')), false, 'entregado no se vuelve a cerrar');
+select tests.act_as_postgres();
+insert into tap (line) select is((select cost_usd_micros::int from training.ai_draft_requests where id = '70000000-0000-4000-8000-000000000001'), 2500, 'costo real');
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select is((select training.reserve_ai_draft('70000000-0000-4000-8000-000000000001', 100)->'draft'->>'a'), '1', 'recupera su borrador');
+insert into tap (line) select is((select training.reserve_ai_draft('70000000-0000-4000-8000-000000000005', 100)->>'status'), 'reserved', 'segundo uso');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000006', 100)$q$, '54000', null, 'sin usos: no');
+select tests.act_as_postgres();
+update training.ai_draft_requests set expires_at = now() - interval '1 second' where id = '70000000-0000-4000-8000-000000000005';
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select is((select training.get_ai_usage()->>'used'), '1', 'vencido no cuenta');
+insert into tap (line) select is((select training.deliver_ai_draft('70000000-0000-4000-8000-000000000005', 1, 1, '{}')), false, 'vencido no se entrega');
+select tests.act_as_postgres();
+insert into training.ai_draft_requests (id, tenant_id, coach_user_id, month, status, model, cost_usd_micros, expires_at) select gen_random_uuid(), (select v::uuid from kv where k = 'ta'), '00000000-0000-4000-8000-0000000000e1', '2020-01-01', 'pending', 'm', 1, now() from generate_series(1, 4);
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000006', 100)$q$, '54000', null, '5 sin resultado hoy: no');
+select tests.act_as_postgres();
+update training.ai_draft_requests set created_at = date_trunc('day', now() at time zone 'America/Mexico_City') at time zone 'America/Mexico_City' - interval '1 second' where status <> 'delivered';
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select is((select training.reserve_ai_draft('70000000-0000-4000-8000-000000000006', 100)->>'status'), 'reserved', 'los de ayer no cuentan');
+insert into tap (line) select is((select training.deliver_ai_draft('70000000-0000-4000-8000-000000000006', 2000000000, 2000000000, '{}')), true, 'entrega con tokens inflados');
+select tests.act_as_postgres();
+insert into tap (line) select is((select cost_usd_micros::int from training.ai_draft_requests where id = '70000000-0000-4000-8000-000000000006'), 8000, 'el costo no pasa de lo apartado');
+select tests.act_as_postgres();
+update training.ai_settings set monthly_cap_usd_micros = 0;
+select tests.act_as('00000000-0000-4000-8000-0000000000e2', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000007', 100)$q$, '54000', null, 'tope global: no');
+select tests.act_as_postgres();
+update training.ai_settings set monthly_cap_usd_micros = 1000000000, enabled = false;
+select tests.act_as('00000000-0000-4000-8000-0000000000e2', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.reserve_ai_draft('70000000-0000-4000-8000-000000000007', 100)$q$, '54000', null, 'apagada: no');
+select tests.act_as_postgres();
+update training.ai_settings set enabled = true;
+update training.ai_draft_requests set finished_at = now() - interval '23 hours' where id = '70000000-0000-4000-8000-000000000001';
+select training.purge_ai_drafts();
+insert into tap (line) select is((select draft is not null from training.ai_draft_requests where id = '70000000-0000-4000-8000-000000000001'), true, 'a las 23 h sigue');
+update training.ai_draft_requests set finished_at = now() - interval '25 hours' where id = '70000000-0000-4000-8000-000000000001';
+select training.purge_ai_drafts();
+insert into tap (line) select is((select draft is null from training.ai_draft_requests where id = '70000000-0000-4000-8000-000000000001'), true, 'a las 25 h ya no');
+
+insert into tap (line) select * from finish();
+select line from tap order by n;
+rollback;

@@ -2,11 +2,14 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import { browserDb } from '@/packages/supabase/client'
+import { supaCreateExercise, type ExerciseForm } from '@/packages/supabase/services/apiCatalog'
 import { supaAdjustAssignment, supaSaveWorkout } from '@/packages/supabase/services/apiWorkouts'
-import { loadBuilder, markSaved, undoDraft, updateDraft } from '@/packages/store/slices/builder.slice'
+import { addMarks, clearReview, loadBuilder, markSaved, undoDraft, updateDraft } from '@/packages/store/slices/builder.slice'
+import type { AiDraftInterface } from '@/packages/types/AiDraftInterface'
 import type { BlockInterface, BuilderInterface, DraftInterface, ItemInterface } from '@/packages/types/WorkoutInterface'
 import { unwrap } from '@/packages/utils/result'
-import { newKey } from '@/packages/utils/workout'
+import { plain } from '@/packages/utils/text'
+import { allItems, isUnresolved, newKey } from '@/packages/utils/workout'
 import { useAppDispatch, useAppSelector, useAppStore } from './useAppStore'
 import { useHydrate } from './useHydrate'
 
@@ -60,7 +63,30 @@ export const useBuilderStore = (initial: BuilderInterface) => {
     }))
   }
 
+  const unresolved = allItems(draft.content).filter(isUnresolved)
+  // El borrador va después de lo que ya había: no borra nada y se puede deshacer.
+  const addAiDraft = ({ content, ...marks }: AiDraftInterface) => {
+    dispatch(addMarks(marks))
+    setBlocks([...blocks, ...content.blocks])
+    notify(t(blocks.length + content.blocks.length > 20 ? 'ai.tooMany' : 'ai.ready'))
+  }
+  // El mismo nombre puede salir varias veces: se resuelve en todas.
+  const resolve = (key: string, id: string, group: string) => {
+    const name = plain(state.ai.missing[key]?.name ?? '')
+    const isSame = (item: ItemInterface) => item.key === key || (isUnresolved(item) && name !== '' && plain(state.ai.missing[item.key]?.name ?? '') === name)
+    setBlocks(blocks.map((b) => ({ ...b, items: b.items.map((i) => (isSame(i) ? { ...i, exercise_id: id, type: group === 'cardio' ? 'cardio' as const : 'exercise' as const } : i)) })))
+  }
+  const startCreateExercise = (key: string, form: ExerciseForm) => attempt('exercise', async () => {
+    resolve(key, unwrap(await supaCreateExercise(browserDb(), form)), form.group)
+    notify(t('ai.created', { name: form.name }))
+    router.refresh()
+  })
+
   const startSave = () => attempt('builder', async () => {
+    // Se carga al guardar para no hacer más pesado abrir el editor. La base vuelve a revisar.
+    if (unresolved.length) throw { code: '22023', message: t('ai.unresolved', { count: unresolved.length }) }
+    const { contentSchema } = await import('@/packages/schemas/workoutSchema')
+    if (!contentSchema.safeParse(draft.content).success) throw { code: '22023', message: t('invalid') }
     const token = builder.mode === 'workout'
       ? String(unwrap(await supaSaveWorkout(browserDb(), builder.id, Number(builder.token), draft)))
       : unwrap(await supaAdjustAssignment(browserDb(), builder.id, builder.token, draft))
@@ -69,7 +95,8 @@ export const useBuilderStore = (initial: BuilderInterface) => {
     router.refresh()
   })
   return {
-    builder, draft, isDirty, isSaving: isBusy('builder'), canUndo: state.undo.length > 0,
+    builder, draft, isDirty, isSaving: isBusy('builder'), isCreating: isBusy('exercise'), ai: state.ai, unresolved, canUndo: state.undo.length > 0,
     change, changeBlock, addBlock, removeBlock, moveBlock, changeItem, removeItem, placeItem, undo: () => { dispatch(undoDraft()) }, startSave,
+    addAiDraft, resolve, startCreateExercise, clearReview: (key: string) => { dispatch(clearReview(key)) },
   }
 }

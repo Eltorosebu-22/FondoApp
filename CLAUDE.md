@@ -87,5 +87,5 @@ coach → `coach` · atleta → `athlete` · organización (tenant) → `organiz
 - Verificar si Vercel Hobby permite uso comercial (si no, Pro desde el primer cobro).
 - Aviso de privacidad conforme a la LFPDPPP 2025.
 - Primera migración (`identity` + `ops` + `audit`) y `docs/security/access-matrix.md` con `security-tests`.
-- Rutinas con IA (ADR-042, después del MVP): construir solo cuando exista el editor manual. Falta confirmar el modelo de IA con la prueba de 30 a 50 textos.
+- Rutinas con IA (ADR-042, 066 y 067): lista en la web. Falta confirmar el modelo con 30 a 50 textos reales (`nextjs-app/tests/ai-compare.mjs`) y la pantalla en la app.
 - Detallar el esquema JSON del `content` de la sesión (Zod) al diseñar el constructor.

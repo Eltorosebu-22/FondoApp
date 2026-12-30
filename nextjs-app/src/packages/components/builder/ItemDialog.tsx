@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import type { ReviewInterface } from '@/packages/types/AiDraftInterface'
 import type { UnitsInterface } from '@/packages/types/SessionInterface'
 import type { BlockInterface, CatalogInterface, ItemInterface, SetInterface } from '@/packages/types/WorkoutInterface'
 import { Button, IconButton } from '@/packages/ui/Button'
@@ -12,15 +13,16 @@ import { AMOUNTS, amountKind, amountText, intRange, parseAmount, type AmountKind
 import { durationText, editRange, itemText, newKey, parseRange } from '@/packages/utils/workout'
 import { LoadFields } from './LoadFields'
 import { ParsedField } from './ParsedField'
+import { ReviewList } from './ReviewList'
 import { SetList } from './SetList'
 import { TechniqueFields } from './TechniqueFields'
 
 type Props = {
-  item: ItemInterface; block: BlockInterface; catalog: CatalogInterface; units: UnitsInterface
+  item: ItemInterface; block: BlockInterface; catalog: CatalogInterface; units: UnitsInterface; review?: ReviewInterface[]
   onClose: () => void; onItem: (item: ItemInterface) => void; onPlace: (item: ItemInterface, blockKey: string, before: string | null) => void; onRemove: () => void
 }
 
-export const ItemDialog = ({ item, block, catalog, units, onClose, onItem, onPlace, onRemove }: Props) => {
+export const ItemDialog = ({ item, block, catalog, units, review, onClose, onItem, onPlace, onRemove }: Props) => {
   const t = useTranslations('builder.item')
   const root = useTranslations('builder')
   const [tab, setTab] = useState<'basic' | 'more'>('basic')
@@ -40,6 +42,7 @@ export const ItemDialog = ({ item, block, catalog, units, onClose, onItem, onPla
 
   return (
     <Dialog open side onClose={onClose} title={exercise?.name ?? root('unknown')} note={itemText(item, units.weight)} footer={<Button className="w-full" onClick={onClose}>{root('done')}</Button>}>
+      <ReviewList list={review} />
       <Chips label={t('sections')} value={tab} onPick={setTab} options={[{ value: 'basic', label: t('basic') }, { value: 'more', label: t('more') }]} />
       {tab === 'basic' ? (
         item.set_list ? <SetList list={item.set_list} units={units} onList={(set_list) => set({ set_list })} onJoin={join} /> : (

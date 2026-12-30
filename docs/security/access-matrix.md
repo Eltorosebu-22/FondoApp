@@ -117,6 +117,21 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Training, rutinas con IA (migraciones 17 y 18)
+**Confirmadas por luis, 2026-12-29.** La 18 quita el rol `ai_drafts_api` y cambia `finish_ai_draft()` por `deliver_ai_draft()`. El usuario desactivado no puede ejecutar nada.
+
+| Recurso | Acción | anon | athlete | coach_a | coach_b | admin_1fa | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|
+| `reserve_ai_draft()` | ejecutar | ❌ | ❌ | ✅ | 🔸 | ❌ | ❌ | Con plan, usos del mes, menos de 10 intentos sin resultado hoy, función encendida y bajo el tope global. Un id de otro coach se rechaza |
+| `get_ai_usage()` | ejecutar | ❌ | ❌ | 🔸 | 🔸 | ❌ | ❌ | Solo lo suyo, sin costo ni modelo |
+| `deliver_ai_draft()` | ejecutar | ❌ | ❌ | ✅ | 🔸 | ❌ | ❌ | Solo lo suyo, apartado y sin vencer. Gasta un uso; el costo no pasa de lo apartado |
+| `get_ai_report()`, `set_ai_settings()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Exige 2FA. Nunca incluye borradores; los ajustes quedan en `audit.log` |
+| `training.ai_draft_requests`, `ai_settings`; funciones internas | todo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
+
+Edge Function `ai-workout-draft` (privada): sin sesión o con sesión falsa, 401; atleta, 403; sin usos, apagada o con el tope lleno, 409, siempre sin llamar a la IA. Usa solo la sesión del coach, nunca `service_role`.
+
+El hallazgo H1 (el rol alcanzaba el esquema `net`) se resuelve al quitar el rol: ya no hay entrada directa a la base.
+
 ## Delivery, asignaciones (migración 6)
 **Confirmada por luis, 2026-12-23.** Asignación de coach_a a `mine`. Actores: `mine` = ese atleta activo · `frozen` = congelado · `ex` = cuando la relación terminó (se borran sus asignaciones) · `other` = cualquier otra persona, también otros atletas de coach_a. El usuario desactivado no puede ejecutar ningún RPC.
 

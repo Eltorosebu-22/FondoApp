@@ -1,5 +1,5 @@
-import type { ItemInterface, Range } from '@/packages/types/WorkoutInterface'
-import { editRange, parseRange, parseReps } from './workout'
+import type { ItemInterface, Range } from '../types/WorkoutInterface.ts'
+import { editRange, parseRange, parseReps } from './workout.ts'
 
 export type AmountKind = 'reps' | 'time' | 'distance' | 'calories'
 type Field = 'reps' | 'duration_ms' | 'distance_m' | 'calories'

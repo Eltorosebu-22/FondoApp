@@ -88,8 +88,13 @@ Los textos ya lo dicen, pero **todavía no existe o no se ha comprobado**. No se
 - [ ] Cerrar cuenta: no existe en la base, por eso no está en Configuración.
 - [ ] Importar: invitar atletas por lista y marcas anteriores que acepta el atleta (ADR-062). Necesitan migración.
 - [ ] Memoria del navegador (`staleTimes`, 5 min): decidir si basta, cuando la app del atleta mande resultados en vivo. Next la marca como experimental: revisarla al actualizar.
+- [ ] Repetir la prueba de 3,000 coaches desde varias máquinas en la nube, con el panel en Vercel y también guardando datos. Desde una sola computadora, con la base de desarrollo (256 MB): 280 solicitudes por segundo con fluidez; a 525 responde lento a ratos, sin fallas y con la base casi desocupada. El tope real no se conoce: no agrandar la base antes de medirlo.
+- [ ] Muchos enlaces de correo abiertos a la vez en Vercel: esa sesión sí la crea el servidor y comparte conexión.
 - [ ] Importar y descargar con una cuenta grande (500 ejercicios, 100 atletas). Se probó con archivos chicos.
 - [ ] Abrir la plantilla y la copia en Excel real. Se comprobaron con una librería que lee Excel.
 - [ ] App: registrar un entrenamiento sin señal y sincronizar al volver, también si la relación terminó mientras tanto.
 - [ ] Por la API, que un atleta que vuelve con un coach puede anotar de nuevo. Probado en la base; la prueba por la API era débil.
 - [ ] Carga: muchos coaches y atletas a la vez. Solo se midió el análisis de un coach.
+- [ ] Rutinas con IA: comparar modelos con 30 a 50 textos reales (`nextjs-app/tests/ai-compare.mjs`). Con Haiku 5.5 solo se probaron 5 textos nuestros.
+- [ ] Rutinas con IA: poner límite de US$25 al mes en la cuenta de Claude. Es el freno del gasto real.
+- [ ] Rutinas con IA: probar con una biblioteca de 500 ejercicios y hacer la pantalla en la app, sin precios.

@@ -214,14 +214,14 @@ flowchart TB
 1. `roster.end_relationship(...)` (coach o atleta); si es baja del coach, marca `deleted_at`.
 2. `CoachingRelationshipEnded` → Delivery borra las asignaciones de ese atleta y oculta al coach sus registros; el atleta conserva lo que anotó (ADR-048). Coaching y Training actualizan su `athlete_access`: deja de ver el contenido `athletes` de ese coach.
 
-### 8. Coach crea una rutina con IA (después del MVP, ADR-042)
+### 8. Coach crea una rutina con IA (ADR-042, 066 y 067)
 1. El coach escribe el texto en el editor. El cliente llama a la Edge Function `ai-workout-draft` con su sesión, el texto y un `request_id` (UUID) propio.
-2. La función valida el token y el largo del texto, y llama `training.reserve_ai_draft(request_id)` **con la sesión del coach**. El RPC revisa, en orden: usuario activo → es coach y dueño del tenant → no pasó `max_workouts` → le quedan usos este mes → intentos del día → función encendida y tope global. Con un bloqueo por tenant, aparta el uso (`pending`, vence a los 3 minutos). Si algo falla, termina ahí y no se llama a la IA.
+2. La función valida el token y el largo del texto, y llama `training.reserve_ai_draft(request_id)` **con la sesión del coach**. El RPC revisa, en orden: usuario activo → es coach y dueño del tenant → no pasó `max_workouts` → le quedan usos este mes → intentos sin resultado del día → función encendida y tope global. Con un bloqueo por tenant, aparta el uso (`pending`, vence a los 2 minutos). Si algo falla, termina ahí y no se llama a la IA.
 3. Lee, también con la sesión del coach, los ejercicios que puede ver (globales y suyos): solo id y nombre.
 4. Llama a la IA fuera de toda transacción, con máximo de tokens y 60 segundos de espera. El texto del coach va como datos, nunca como instrucciones del sistema, y la IA no tiene herramientas ni acceso a la base.
 5. Valida la respuesta con el mismo esquema Zod del editor. Todo `exercise_id` debe estar en la lista del paso 3; si no, se trata como ejercicio no encontrado. Se descarta cualquier enlace.
-6. Cierra con `training.finish_ai_draft(...)` usando el rol `ai_drafts_api`: `delivered` descuenta el uso y `failed` lo libera. Guarda tokens, costo y el borrador por 24 h.
-7. El editor abre el borrador. Cada ejercicio no encontrado muestra similares o **Crear nuevo** (nombre, tipo de registro, músculos y enlace de video de YouTube o Vimeo opcional). Crear usa el RPC normal de ejercicios, con los permisos del coach. No se puede guardar la rutina con ejercicios sin resolver.
+6. **Antes de mostrar el borrador**, lo entrega con `training.deliver_ai_draft(...)` y la sesión del coach (ADR-067): gasta el uso y guarda tokens, costo y el borrador por 24 h. Si responde `false`, no muestra nada. Si la IA falla, nadie avisa: lo apartado vence solo y el uso regresa.
+7. El editor abre el borrador. Cada ejercicio no encontrado muestra similares o **Crear nuevo** (nombre, grupo y músculos ya sugeridos, y enlace de video de YouTube o Vimeo opcional). Crear usa el RPC normal de ejercicios, con los permisos del coach. No se puede guardar la rutina con ejercicios sin resolver.
 8. Guardar usa el RPC normal de sesiones, que vuelve a validar el contenido y `max_workouts`.
 
 Repetir la llamada con el mismo `request_id` devuelve el mismo borrador y no gasta otro uso.
@@ -290,8 +290,8 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster, para leer las sesiones `athletes` (ADR-033).
 - `programs` (P2) — semanas y días que referencian workouts.
 - `entitlements` — copia local: max_workouts; con ADR-042, max_ai_drafts_month.
-- `ai_draft_requests` (ADR-042) — id (UUID del cliente), tenant_id, coach_user_id, month (primer día del mes en la zona del tenant), status (pending, delivered, failed), expires_at, error_code, model, input_tokens, output_tokens, cost_usd_micros, draft (jsonb, se borra a las 24 h), created_at, finished_at. No guarda el texto del coach. Un `pending` vencido no cuenta como uso.
-- `ai_settings` (ADR-042) — una fila: enabled, model, monthly_cap_usd_micros, max_input_chars, max_output_tokens, max_attempts_day.
+- `ai_draft_requests` (ADR-042) — id (UUID del cliente), tenant_id, coach_user_id, month (primer día del mes en la zona del tenant), status (pending, delivered), expires_at, model, input_tokens, output_tokens, cost_usd_micros (al apartar, el máximo; al entregar, el real, sin pasar del apartado), draft (jsonb, se borra a las 24 h), created_at, finished_at. No guarda el texto del coach. Un `pending` vencido no cuenta como uso.
+- `ai_settings` (ADR-042) — una fila: enabled, model, precios del modelo por millón de tokens, monthly_cap_usd_micros, max_input_chars, max_output_tokens, max_failed_day (ADR-066).
 
 ### delivery
 - `athlete_access` — tenant_id, athlete_user_id, status (active, frozen, ended). Copia local de Roster.
@@ -445,8 +445,8 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | disciplines, muscles, workout_formats globales, exercises globales (+ exercise_muscles) | Cualquier autenticado | Solo Ad |
 | exercises / workout_formats del coach | C: los suyos | C: los suyos |
 | workouts | C: los suyos. A: las `public` de coaches `listed`, y las `athletes` o `public` de sus coaches activos | C: crear/editar/borrar los suyos; crear respeta `max_workouts`; `public` solo se abre a todos si el coach está `listed` |
-| ai_draft_requests (ADR-042) | C: las suyas. Ad: uso y costo, nunca el borrador | C: solo apartar (`reserve_ai_draft`). Cerrar: solo el rol `ai_drafts_api`; un coach nunca puede marcar su uso como fallido |
-| ai_settings (ADR-042) | Ad | Ad |
+| ai_draft_requests (ADR-042) | Nadie directo. C: sus usos por `get_ai_usage`. Ad: uso y costo por `get_ai_report`, nunca el borrador | C: apartar (`reserve_ai_draft`) y entregar lo suyo (`deliver_ai_draft`), que solo gasta su propio uso. Nadie puede marcar un uso como fallido (ADR-067) |
+| ai_settings (ADR-042) | Ad, por RPC | Ad, por RPC |
 
 ### delivery
 | Tabla | Leer | Escribir (RPC) |
@@ -497,7 +497,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 - Rutinas con IA (ADR-042):
   - Sin usos, sin rol de coach, usuario desactivado o función apagada → rechazado **sin** llamar a la IA.
   - Dos solicitudes a la vez con un solo uso disponible → solo una pasa.
-  - `ai_drafts_api` no puede leer ni escribir ninguna tabla; solo ejecuta `finish_ai_draft`. `authenticated` no puede ejecutarla.
+  - Un coach no puede liberar un uso, entregar el de otro ni inflar el costo para llenar el tope de todos (ADR-067).
   - Un coach nunca recibe ejercicios privados de otro coach, ni en el borrador ni en los similares.
   - Un texto que pida "ignora las reglas" no cambia permisos ni devuelve datos de otros.
 

@@ -1,41 +1,37 @@
-import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { SUPABASE_KEY, SUPABASE_URL } from '@/packages/supabase/env'
+import { cookieToken, isExpired } from '@/packages/supabase/cookie'
 import { secondStep, verifiedClaims } from '@/packages/supabase/verified'
+import { ownPath } from '@/packages/utils/navigation'
 
 // Las lee cualquiera, con o sin cuenta.
 const OPEN = ['/terminos', '/privacidad']
 const PUBLIC = ['/entrar', '/crear-cuenta', '/olvide', '/auth/confirmar']
 // Con dos pasos activados, nada se abre hasta poner el código.
 const CODE = '/codigo'
+// Con la sesión vencida, aquí el navegador la renueva y regresa. El servidor nunca la renueva (ADR-065).
+const RENEW = '/renovar'
 const ANY_ACCOUNT = ['/descarga', '/bienvenida', '/nueva-contrasena']
 const under = (path: string, list: string[]) => list.some((base) => path === base || path.startsWith(`${base}/`))
 
 // Único punto que bloquea antes de pintar. El control real es RLS en la base.
 export const proxy = async (request: NextRequest) => {
-  let response = NextResponse.next({ request })
-  const db = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (list) => {
-        list.forEach(({ name, value }) => request.cookies.set(name, value))
-        response = NextResponse.next({ request })
-        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
-      },
-    },
-  })
+  const response = NextResponse.next()
   const path = request.nextUrl.pathname
-  const signed = await verifiedClaims(db)
-  const step = signed?.aal === 'aal1' ? await secondStep(db) : 'open'
+  const go = (to: string) => NextResponse.redirect(new URL(to, request.url))
+  if (path === '/auth/confirmar' || under(path, OPEN)) return response
+
+  const token = await cookieToken(request.cookies.getAll())
+  if (token && isExpired(token)) {
+    if (path === RENEW) return response
+    const search = new URLSearchParams(request.nextUrl.search)
+    search.delete('_rsc')
+    return go(`${RENEW}?volver=${encodeURIComponent(search.size ? `${path}?${search}` : path)}`)
+  }
+  if (path === RENEW) return go(ownPath(request.nextUrl.searchParams.get('volver')))
+  const signed = await verifiedClaims(token)
+  const step = token && signed?.aal === 'aal1' ? await secondStep(token) : 'open'
   const claims = step === 'closed' ? null : signed
 
-  const go = (to: string) => {
-    const redirect = NextResponse.redirect(new URL(to, request.url))
-    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
-    return redirect
-  }
-
-  if (path === '/auth/confirmar' || under(path, OPEN)) return response
   if (!claims) return path === '/' || under(path, PUBLIC) ? response : go(`/entrar?volver=${encodeURIComponent(path)}`)
   if (step === 'code') return path === CODE ? response : go(`${CODE}?volver=${encodeURIComponent(under(path, PUBLIC) ? '/' : path)}`)
   const isAdmin = claims.roles.includes('admin')
