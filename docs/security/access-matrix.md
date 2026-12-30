@@ -117,6 +117,18 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Training, programas (migración 22)
+**Confirmada por luis, 2026-12-30.** Programas de coach_a. El usuario desactivado no ve ni ejecuta nada.
+
+| Recurso | Acción | anon | atleta | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `programs`, `program_days` | leer | ❌ | ❌ | ✅ | ❌ | ❌ | También sin plan |
+| `programs`, `program_days` | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+| `create_program()`, `copy_program()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan; 1 a 24 semanas; máximo 100 programas |
+| `apply_program_changes()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan, versión vigente, no borrado; hasta 3 rutinas por día; solo rutinas de su tenant |
+| `adjust_program_day()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan y versión vigente; no cambia la plantilla |
+| `set_program_deleted()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan; se recupera durante 30 días |
+
 ## Delivery, lo último que hizo (migración 21)
 **Confirmada por luis, 2026-12-30.** Registros de un atleta de coach_a. El usuario desactivado no puede ejecutar nada.
 

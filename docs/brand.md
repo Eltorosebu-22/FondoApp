@@ -101,7 +101,7 @@ Valores del modo claro. En oscuro mandan las variables de `globals.css`.
 | Rutinas asignadas en gráficas | #C3CCF2 | |
 
 ### Fases de un programa
-Modo claro; los tonos en oscuro se definen al construir programas.
+Los mismos tonos en claro y en oscuro. Solo la que escribe el coach se invierte en oscuro: fondo claro (`--ink`) y texto oscuro (`--bg`).
 
 | Fase | Fondo | Texto |
 |---|---|---|

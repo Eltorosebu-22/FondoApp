@@ -102,10 +102,11 @@ export interface WorkoutInterface {
 }
 export interface VersionInterface { version: number; replacedAt: string; draft: DraftInterface }
 export interface BuilderInterface {
-  mode: 'workout' | 'assignment'
+  mode: 'workout' | 'assignment' | 'program' // la plantilla, la copia de un atleta o la de un día de un programa
   id: string
   token: string // versión de la rutina, o copia vigente de lo asignado
   athlete: { id: string; name: string; date: string } | null
+  program?: { id: string; title: string; week: number; weekday: number }
   saved: DraftInterface // la rutina como está hoy
   draft: DraftInterface // lo que se está armando
   draftToken: string | null // del último borrador guardado; null = no hay

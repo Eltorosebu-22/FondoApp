@@ -1,0 +1,18 @@
+{
+  "tabs": { "label": "Rutinas y programas", "workouts": "Rutinas", "programs": "Programas" },
+  "title": "Programas", "section": "Rutinas", "editTitle": "Armar programa", "dayTitle": "Ajustar un día", "note": "Programas: varias semanas de rutinas. También son plantillas",
+  "new": "Nuevo programa", "newNote": "Puedes agregar o quitar semanas después.", "name": "Nombre", "howMany": "Semanas", "create": "Crear y armar",
+  "show": "Qué ver", "alive": "Todos", "deletedOnes": "Borrados", "deletedText": "Se borran para siempre a los 30 días.",
+  "empty": "Todavía no tienes programas", "emptyText": "Junta tus rutinas en varias semanas y reutilízalas las veces que quieras.",
+  "program": "Programa", "weeksPhases": "Semanas y fases", "takes": "Dura", "weeks": "{count, plural, one {# semana} other {# semanas}}", "endsIn": "Termina en: {goal}", "noPhases": "Sin fases",
+  "edit": "Editar", "copy": "Copiar", "restore": "Recuperar", "deleteOne": "Borrar {name}", "copied": "Copiaste {name}", "deleted": "Borraste {name}. Lo puedes recuperar 30 días.", "restored": "Recuperaste {name}",
+  "phases": { "none": "Sin fase", "base": "Base", "build": "Construcción", "peak": "Pico", "deload": "Descarga", "write": "Escribir otra…" }, "phaseOf": "Fase de la semana {week}", "phaseName": "Nombre de la fase de la semana {week}",
+  "missing": "Este programa ya no existe", "missingDay": "Esta rutina ya no está en el programa", "back": "Ver programas", "summary": "{weeks, plural, one {# semana} other {# semanas}}, {count, plural, one {# rutina} other {# rutinas}}", "saving": "Guardando…", "saved": "Todo guardado", "offline": "Sin señal. No cierres la página", "retry": "Intentar otra vez", "undo": "Deshacer", "done": "Listo", "close": "Cerrar",
+  "goal": "Termina en (opcional)", "goalHint": "Ej. Competencia", "copies": "Cada día lleva su propia copia de la rutina: puedes ajustarla ahí sin cambiar la plantilla.",
+  "templates": "Tus rutinas", "templatesText": "Arrastra una a un día, o tócala y luego toca los días", "noTemplates": "Todavía no tienes rutinas con ejercicios.", "search": "Buscar rutina", "none": "No hay rutinas así",
+  "weekPhase": "Semana y fase", "week": "Semana {week}", "days": { "1": "lunes", "2": "martes", "3": "miércoles", "4": "jueves", "5": "viernes", "6": "sábado", "7": "domingo" }, "short": { "1": "Lun", "2": "Mar", "3": "Mié", "4": "Jue", "5": "Vie", "6": "Sáb", "7": "Dom" }, "place": "Semana {week}, {day}", "addTo": "Agregar rutina: {place}",
+  "addWeek": "Agregar semana", "duplicate": "Duplicar", "duplicateOne": "Duplicar la semana {week}", "remove": "Quitar", "removeOne": "Quitar la semana {week}", "full": "Caben hasta 3 rutinas por día",
+  "placing": "Poniendo {name}", "placingText": "Toca los días donde va. Vuelve a tocar para quitarla.", "custom": "Ajustada solo aquí", "adjust": "Ajustar solo este día", "repeat": "Ponerla en todas las semanas", "repeated": "{count, plural, =0 {Ya estaba en todas las semanas} one {La pusiste en # semana más} other {La pusiste en # semanas más}}",
+  "choose": "Elige una rutina", "newWorkout": "¿Falta una? Escribe su nombre", "newWorkoutText": "La armas y al tocar Listo regresas a este día.", "createWorkout": "Crear rutina",
+  "returning": "Al tocar Listo, esta rutina queda en la semana {week}, {day}, y regresas al programa.", "onlyDay": "Solo cambia la semana {week}, {day}. Tu plantilla queda igual."
+}

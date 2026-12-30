@@ -13,6 +13,8 @@ import { noticesSlice } from './slices/notices.slice'
 import { noticeSettingsSlice } from './slices/noticeSettings.slice'
 import { profileSlice } from './slices/profile.slice'
 import { progressSlice } from './slices/progress.slice'
+import { programReducer } from './slices/program.slice'
+import { programsSlice } from './slices/programs.slice'
 import { rosterReducer } from './slices/roster.slice'
 import { sessionReducer } from './slices/session.slice'
 import { settingsSlice } from './slices/settings.slice'
@@ -35,6 +37,8 @@ const reducer = combineReducers({
   noticeSettings: noticeSettingsSlice.reducer,
   profile: profileSlice.reducer,
   progress: progressSlice.reducer,
+  program: programReducer,
+  programs: programsSlice.reducer,
   roster: rosterReducer,
   session: sessionReducer,
   settings: settingsSlice.reducer,

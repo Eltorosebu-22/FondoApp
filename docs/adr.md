@@ -696,3 +696,15 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   4. Se lee con `delivery.get_last_results()`, con los permisos de quien llama: solo lo que el atleta hizo con ese coach. Elegir un atleta no cambia ni guarda nada en la rutina.
   5. El ritmo exacto se escribe **por km, por 500 m o por milla**, lo que elija el coach, y así lo ve el atleta. Siempre se guarda en ms por km (`pace_ms_per_km`); `pace_unit` solo dice cómo mostrarlo.
 - **Consecuencias:** sin tablas nuevas. En 500 m y millas el ritmo se redondea al segundo al mostrarlo.
+
+## ADR-077 Programas: plantillas de varias semanas con su propia copia de cada rutina
+- **Estado:** Aceptado por luis, 2026-12-30. Confirma la parte de crear del punto 3 de ADR-072 y precisa ADR-047 y ADR-074.
+- **Contexto:** el coach arma varias semanas y las reutiliza. No debe confundir la plantilla con lo que ya tiene cada atleta.
+- **Decisión:**
+  1. Rutinas tiene dos pestañas, Rutinas y Programas. Las dos guardan **plantillas**, y un texto lo explica. Lo que tiene cada atleta se ve y se ajusta desde Atletas.
+  2. Al poner una rutina en un día se guarda una **copia** dentro del programa. Se ajusta ahí y solo cambia ese día. Cambiar o borrar la plantilla no toca el programa.
+  3. Hasta 24 semanas, 3 rutinas por día y 100 programas por coach. La fase es opcional.
+  4. El programa **se guarda solo, con Deshacer**: sin borrador ni versiones. Si cambió en otro equipo, no se encima: se avisa y se muestra lo más nuevo. Sin señal, se reintenta mientras la página siga abierta.
+  5. Si falta una rutina, "Crear rutina" abre el editor y al tocar Listo regresa al programa con la rutina ya puesta en ese día.
+  6. Borrar un programa se puede deshacer durante 30 días. Una rutina sin ejercicios no se puede poner.
+- **Consecuencias:** sin tabla `program_weeks`: las fases van en `programs.phases`. Cambiar una plantilla no actualiza los programas que ya la usan.

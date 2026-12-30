@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import { browserDb } from '@/packages/supabase/client'
 import { supaCreateExercise, supaCreateFormat, type ExerciseForm } from '@/packages/supabase/services/apiCatalog'
+import { supaAdjustProgramDay } from '@/packages/supabase/services/apiPrograms'
 import { supaAdjustAssignment } from '@/packages/supabase/services/apiWorkouts'
 import { addMarks, clearReview, loadBuilder, markSaved, undoDraft, updateDraft } from '@/packages/store/slices/builder.slice'
 import type { AiDraftInterface } from '@/packages/types/AiDraftInterface'
@@ -29,7 +30,7 @@ export const useBuilderStore = (initial: BuilderInterface, hasPlan: boolean) => 
   const unresolved = allItems(draft.content).filter(isUnresolved)
   const drafts = useDraftSync(builder, hasPlan && !unresolved.length)
   // Lo demás ya quedó guardado, en la base o en este equipo.
-  const isRisky = isDirty && (builder.mode === 'assignment' || !hasPlan || unresolved.length > 0)
+  const isRisky = isDirty && (builder.mode !== 'workout' || !hasPlan || unresolved.length > 0)
 
   useEffect(() => {
     if (!isRisky) return
@@ -102,12 +103,15 @@ export const useBuilderStore = (initial: BuilderInterface, hasPlan: boolean) => 
     return id
   }
 
-  // "Listo": pasa el borrador a la rutina. En la copia de un atleta se guarda directo (ADR-048).
+  // "Listo": pasa el borrador a la rutina. Una copia se guarda directo (ADR-048 y ADR-077).
   const startSave = () => attempt('builder', async () => {
     if (unresolved.length) throw { code: '22023', message: t('ai.unresolved', { count: unresolved.length }) }
     if (!await isValidContent(draft.content)) throw { code: '22023', message: t('invalid') }
     if (builder.mode === 'workout') await drafts.finish()
-    else dispatch(markSaved({ id: builder.id, token: unwrap(await supaAdjustAssignment(browserDb(), builder.id, builder.token, draft)), draft }))
+    else {
+      const saved = await (builder.mode === 'program' ? supaAdjustProgramDay : supaAdjustAssignment)(browserDb(), builder.id, builder.token, draft)
+      dispatch(markSaved({ id: builder.id, token: String(unwrap<string | number>(saved)), draft }))
+    }
     notify(t('saved'))
     router.refresh()
   })

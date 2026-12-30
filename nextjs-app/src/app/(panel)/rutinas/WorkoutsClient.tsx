@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useState, type FormEvent } from 'react'
 import { ImportDialog } from '@/packages/components/importing/ImportDialog'
+import { RoutineTabs } from '@/packages/components/programs/RoutineTabs'
 import { DisciplinesDialog } from '@/packages/components/DisciplinesDialog'
 import { disciplineIcon } from '@/packages/constants/disciplines'
 import { useWorkoutsStore } from '@/packages/hooks/useStore/useWorkoutsStore'
@@ -44,6 +45,8 @@ export const WorkoutsClient = ({ initial }: { initial: WorkoutsInterface }) => {
   return (
     <>
       <PageHeader title={t('title')} note={canCreate ? (max === null ? t('note') : t('limit', { used: alive.length, max })) : common('plan.needed')} actions={create} />
+      <RoutineTabs />
+      <p className="max-w-[80ch] text-mute">{t.rich('templates', { link: (text) => <Link href="/atletas" className="font-semibold text-link underline underline-offset-4">{text}</Link> })}</p>
       {!workouts.length ? <EmptyState title={t('empty')} text={t('emptyText')} /> : (
         <>
           <div className="flex flex-wrap items-center gap-4">

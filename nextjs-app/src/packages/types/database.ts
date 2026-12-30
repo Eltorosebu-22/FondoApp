@@ -4503,6 +4503,112 @@ export type Database = {
         }
         Relationships: []
       }
+      program_days: {
+        Row: {
+          data: NonNullable<Json>
+          id: string
+          is_custom: boolean
+          position: number
+          program_id: string
+          removed_at: string | null
+          source_workout_id: string | null
+          tenant_id: string
+          version: number
+          week_no: number
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          id: string
+          is_custom?: boolean
+          position?: number
+          program_id: string
+          removed_at?: string | null
+          source_workout_id?: string | null
+          tenant_id: string
+          version?: number
+          week_no: number
+          weekday: number
+        }
+        Update: {
+          data?: NonNullable<Json>
+          id?: string
+          is_custom?: boolean
+          position?: number
+          program_id?: string
+          removed_at?: string | null
+          source_workout_id?: string | null
+          tenant_id?: string
+          version?: number
+          week_no?: number
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_days_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_days_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
+      programs: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          id: string
+          last_request_id: string | null
+          objective: string | null
+          phases: string[]
+          tenant_id: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          id: string
+          last_request_id?: string | null
+          objective?: string | null
+          phases: string[]
+          tenant_id: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          last_request_id?: string | null
+          objective?: string | null
+          phases?: string[]
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "programs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
       workout_drafts: {
         Row: {
           data: NonNullable<Json>
@@ -4744,16 +4850,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      adjust_program_day: {
+        Args: { p_changes: Json; p_day_id: string; p_expected_version: number }
+        Returns: number
+      }
       ai_spent: { Args: Record<PropertyKey, never>; Returns: number }
       ai_uses: { Args: { p_month: string; p_tenant: string }; Returns: number }
+      apply_program_changes: {
+        Args: {
+          p_changes: Json
+          p_expected_version: number
+          p_program_id: string
+          p_request_id: string
+        }
+        Returns: number
+      }
       can_edit: { Args: { p_owner_tenant: string }; Returns: boolean }
       can_log_workout: { Args: { p_workout_id: string }; Returns: boolean }
       check_exercise_limit: { Args: { p_tenant: string }; Returns: undefined }
       check_plan: { Args: { p_tenant: string }; Returns: undefined }
+      check_program_limit: { Args: { p_tenant: string }; Returns: undefined }
       check_workout_limit: { Args: { p_tenant: string }; Returns: undefined }
       clean_discipline_name: { Args: { p_name: string }; Returns: string }
       copy_exercise: {
         Args: { p_exercise_id: string; p_name?: string }
+        Returns: string
+      }
+      copy_program: {
+        Args: { p_new_id: string; p_program_id: string }
         Returns: string
       }
       copy_workout: {
@@ -4781,6 +4905,10 @@ export type Database = {
           p_name: string
           p_parameters?: Json
         }
+        Returns: string
+      }
+      create_program: {
+        Args: { p_program_id: string; p_title: string; p_weeks?: number }
         Returns: string
       }
       create_workout: {
@@ -4824,6 +4952,27 @@ export type Database = {
       get_ai_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       get_workout: { Args: { p_workout_id: string }; Returns: Json }
       listed_tenants: { Args: Record<PropertyKey, never>; Returns: string[] }
+      lock_my_program: {
+        Args: { p_program_id: string }
+        Returns: {
+          created_at: string
+          deleted_at: string | null
+          id: string
+          last_request_id: string | null
+          objective: string | null
+          phases: string[]
+          tenant_id: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "programs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       lock_my_workout: {
         Args: { p_workout_id: string }
         Returns: {
@@ -4967,6 +5116,10 @@ export type Database = {
       }
       set_format_in_use: {
         Args: { p_format_id: string; p_in_use: boolean }
+        Returns: undefined
+      }
+      set_program_deleted: {
+        Args: { p_deleted: boolean; p_program_id: string }
         Returns: undefined
       }
       set_use_afondo_library: { Args: { p_use: boolean }; Returns: undefined }

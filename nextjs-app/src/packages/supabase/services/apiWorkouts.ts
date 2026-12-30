@@ -3,7 +3,7 @@ import type { BuilderInterface, ContentInterface, DraftInterface, WorkoutInterfa
 import { run, type Result } from '@/packages/utils/result'
 import type { Db } from '../client'
 
-type Raw = Pick<Tables<{ schema: 'training' }, 'workouts'>, 'title' | 'objective' | 'discipline_code' | 'difficulty' | 'est_duration_min' | 'coach_notes' | 'content'>
+export type Raw = Pick<Tables<{ schema: 'training' }, 'workouts'>, 'title' | 'objective' | 'discipline_code' | 'difficulty' | 'est_duration_min' | 'coach_notes' | 'content'>
 export const toDraft = (raw: Raw): DraftInterface => ({
   title: raw.title, objective: raw.objective ?? '', discipline: raw.discipline_code, difficulty: raw.difficulty as DraftInterface['difficulty'],
   minutes: raw.est_duration_min, notes: raw.coach_notes ?? '', content: raw.content as unknown as ContentInterface,
@@ -82,8 +82,10 @@ export const supaSaveDraft = (db: Db, id: string, version: number, token: string
   }))
 export const supaFinishDraft = (db: Db, id: string, token: string) => run(db.schema('training').rpc('finish_workout_draft', { p_workout_id: id, p_token: token }))
 export const supaDiscardDraft = (db: Db, id: string, token: string) => run(db.schema('training').rpc('discard_workout_draft', { p_workout_id: id, p_token: token }))
+// Lo que se puede cambiar en una copia: la de un atleta o la de un día de un programa.
+export const toChanges = (draft: DraftInterface) => ({ title: draft.title, objective: draft.objective.trim() || null, est_duration_min: draft.minutes, coach_notes: draft.notes.trim() || null, content: draft.content }) as unknown as Json
 export const supaAdjustAssignment = (db: Db, id: string, snapshotId: string, draft: DraftInterface) =>
   run(db.schema('delivery').rpc('adjust_assignment', {
     p_assignment_id: id, p_expected_snapshot_id: snapshotId,
-    p_changes: { title: draft.title, objective: draft.objective.trim() || null, est_duration_min: draft.minutes, coach_notes: draft.notes.trim() || null, content: draft.content } as unknown as Json,
+    p_changes: toChanges(draft),
   }))

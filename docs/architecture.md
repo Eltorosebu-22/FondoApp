@@ -300,9 +300,8 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `workout_versions` — workout_id, version, data, exercise_ids, format_ids. Las 10 versiones anteriores (ADR-047).
 - `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster, para leer las sesiones `athletes` (ADR-033).
 - `workout_drafts` (ADR-075) — workout_id (uno por rutina), tenant_id, workout_version (sobre cuál se hizo), token (cambia en cada guardado), data (jsonb validado), updated_at. No cuenta para `max_workouts`. RPC: `save_workout_draft`, `finish_workout_draft`, `discard_workout_draft`.
-- `programs` (ADR-072, propuesta) — tenant_id, title, objective, weeks_count, version, deleted_at.
-- `program_weeks` — program_id, tenant_id, week_no, phase (texto, opcional). Único `(program_id, week_no)`.
-- `program_days` — program_id, tenant_id, week_no, weekday (1 a 7), position, workout_id.
+- `programs` (ADR-077) — id (lo genera la app), tenant_id, title, objective ("Termina en"), phases text[] (una por semana, 1 a 24: base, build, peak, deload, texto del coach o vacío), version, last_request_id, deleted_at.
+- `program_days` (ADR-077) — id, program_id, tenant_id, week_no, weekday (1 = lunes a 7), position, source_workout_id, data (jsonb: copia de la rutina), is_custom, version, removed_at (lo quitado se conserva 1 día para Deshacer). RPC: `create_program`, `apply_program_changes`, `adjust_program_day`, `copy_program`, `set_program_deleted`.
 - `entitlements` — copia local: max_workouts; con ADR-042, max_ai_drafts_month.
 - `ai_draft_requests` (ADR-042) — id (UUID del cliente), tenant_id, coach_user_id, month (primer día del mes en la zona del tenant), status (pending, delivered), expires_at, model, input_tokens, output_tokens, cost_usd_micros (al apartar, el máximo; al entregar, el real, sin pasar del apartado), draft (jsonb, se borra a las 24 h), created_at, finished_at. No guarda el texto del coach. Un `pending` vencido no cuenta como uso.
 - `ai_settings` (ADR-042) — una fila: enabled, model, precios del modelo por millón de tokens, monthly_cap_usd_micros, max_input_chars, max_output_tokens, max_failed_day (ADR-066).
@@ -413,7 +412,8 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Coaches listados por nombre | `coaching.coach_profiles` | `(brand_name) where listing_status = 'listed'` |
 | Programa activo de un atleta | `delivery.program_enrollments` | `(athlete_user_id, tenant_id) where status in ('active','paused')` |
 | Asignaciones de un programa | `delivery.assignments` | `(enrollment_id, scheduled_date) where enrollment_id is not null` |
-| Semanas de un programa | `training.program_days` | `(program_id, week_no, weekday, position)` |
+| Programas del coach | `training.programs` | `programs_tenant_idx` |
+| Días de un programa | `training.program_days` | `program_days_program_idx` |
 | Borradores del coach | `training.workout_drafts` | `(tenant_id, updated_at desc)` |
 | Quién debe o está por vencer | `roster.athlete_fees` | `(tenant_id, next_due_date) where status = 'active'` |
 | Pagos de un atleta | `roster.athlete_payments` | `(tenant_id, athlete_user_id, paid_on desc)` + único `(tenant_id, request_id)` |
@@ -475,7 +475,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | exercises / workout_formats del coach | C: los suyos | C: los suyos |
 | workouts | C: los suyos. A: las `public` de coaches `listed`, y las `athletes` o `public` de sus coaches activos | C: crear/editar/borrar los suyos; crear respeta `max_workouts`; `public` solo se abre a todos si el coach está `listed` |
 | workout_drafts (ADR-072) | C: los suyos. A y Ad: no | C: los suyos |
-| programs, program_weeks, program_days (ADR-072) | C: los suyos. A: nunca directo; ve sus asignaciones | C: los suyos, con sesiones de su tenant |
+| programs, program_days (ADR-077) | C: los suyos. A: nunca directo; ve sus asignaciones | C: los suyos, con sesiones de su tenant |
 | ai_draft_requests (ADR-042) | Nadie directo. C: sus usos por `get_ai_usage`. Ad: uso y costo por `get_ai_report`, nunca el borrador | C: apartar (`reserve_ai_draft`) y entregar lo suyo (`deliver_ai_draft`), que solo gasta su propio uso. Nadie puede marcar un uso como fallido (ADR-067) |
 | ai_settings (ADR-042) | Ad, por RPC | Ad, por RPC |
 

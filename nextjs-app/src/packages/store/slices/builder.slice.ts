@@ -32,7 +32,7 @@ const builderSlice = createSlice({
       const isSame = now.token === payload.token && now.draftToken === payload.draftToken
       // Se respeta lo que el coach siguió cambiando mientras se releía.
       if (isSame) return { ...state, data: { ...payload, draft: now.draft } }
-      if (payload.mode === 'assignment') return fresh(payload)
+      if (payload.mode !== 'workout') return fresh(payload)
       // El navegador conserva la página unos minutos: puede traer algo anterior a lo que este equipo ya guardó.
       const isOld = Number(payload.token) < Number(now.token) || (now.token === payload.token && state.seen.includes(payload.draftToken))
       if (isOld) return state
