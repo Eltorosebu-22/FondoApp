@@ -1,6 +1,7 @@
 import type { AssignmentInterface, AthleteProfileInterface, LogInterface, MaxInterface } from '@/packages/types/AthleteDetailInterface'
 import type { Json } from '@/packages/types/database'
 import type { ContentInterface } from '@/packages/types/WorkoutInterface'
+import type { LastTimeInterface } from '@/packages/types/LastResultsInterface'
 import { dayOf } from '@/packages/utils/dates'
 import { run, type Result } from '@/packages/utils/result'
 import type { Db } from '../client'
@@ -70,6 +71,13 @@ export const supaReadMaxes = async (db: Db, athleteId: string, timezone: string)
   const { data, error } = await run(db.schema('delivery').rpc('list_athlete_maxes', { p_athlete_user_id: athleteId }))
   if (error) return { data: null, error }
   return { data: data.map((m) => ({ id: m.id, exerciseId: m.exercise_id, name: m.exercise_name, grams: m.load_g, day: dayOf(m.recorded_at, timezone), byAthlete: m.by_athlete })), error: null }
+}
+// Hasta 3 veces por ejercicio, solo lo que hizo con este coach (ADR-076).
+export const supaReadLastResults = async (db: Db, athleteId: string, exerciseIds: string[], timezone: string): Promise<Result<LastTimeInterface[]>> => {
+  const { data, error } = await run(db.schema('delivery').rpc('get_last_results', { p_athlete_user_id: athleteId, p_exercise_ids: exerciseIds }))
+  if (error) return { data: null, error }
+  const times = data as unknown as { exercise_id: string; completed_at: string; sets: LastTimeInterface['sets'] }[]
+  return { data: times.map((x) => ({ exerciseId: x.exercise_id, day: dayOf(x.completed_at, timezone), sets: x.sets })), error: null }
 }
 export const supaRecordMax = (db: Db, athleteId: string, exerciseId: string, grams: number) =>
   run(db.schema('delivery').rpc('record_max', { p_id: crypto.randomUUID(), p_exercise_id: exerciseId, p_load_g: grams, p_athlete_user_id: athleteId }))

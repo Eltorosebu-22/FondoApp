@@ -8,6 +8,7 @@ import { builderReducer } from './slices/builder.slice'
 import { calendarSlice } from './slices/calendar.slice'
 import { catalogSlice } from './slices/catalog.slice'
 import { contentSlice } from './slices/content.slice'
+import { lastResultsReducer } from './slices/lastResults.slice'
 import { noticesSlice } from './slices/notices.slice'
 import { noticeSettingsSlice } from './slices/noticeSettings.slice'
 import { profileSlice } from './slices/profile.slice'
@@ -29,6 +30,7 @@ const reducer = combineReducers({
   calendar: calendarSlice.reducer,
   catalog: catalogSlice.reducer,
   content: contentSlice.reducer,
+  lastResults: lastResultsReducer,
   notices: noticesSlice.reducer,
   noticeSettings: noticeSettingsSlice.reducer,
   profile: profileSlice.reducer,

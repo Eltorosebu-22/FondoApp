@@ -685,3 +685,14 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   6. Carrera y remo aceptan ritmo **suave, medio o fuerte** (`pace_effort`) o el exacto (`pace_ms_per_km`), no los dos.
   7. Los formatos propios del coach se eligen al agregar un bloque, junto con los de Afondo. Si falta uno, también se crea ahí mismo, igual que en Ejercicios. Es una excepción a ADR-073, pedida por luis.
 - **Consecuencias:** ajustar la copia de un atleta sigue con su botón Guardar y sin borrador en la base: esa copia vive en `delivery`.
+
+## ADR-076 Lo último que hizo el atleta y en qué se lee el ritmo
+- **Estado:** Aceptado por luis, 2026-12-30. Confirma el punto 2 de ADR-072 y precisa ADR-075.
+- **Contexto:** al armar una rutina, el coach tenía que salir a la ficha del atleta para recordar qué cargas movió.
+- **Decisión:**
+  1. El editor tiene el selector opcional "Ver datos de", con los atletas **activos**. Los congelados no salen: sus registros siguen en su ficha. Al ajustar la copia de un atleta, sus datos ya vienen puestos.
+  2. Cada ejercicio muestra lo último que hizo y, al abrirlo, sus 3 últimas veces. Si las series fueron distintas, el resumen muestra la **más pesada** con sus reps. Si no anotó series, se dice.
+  3. "Usar 97.5 kg" solo copia el dato. Afondo no sugiere cargas.
+  4. Se lee con `delivery.get_last_results()`, con los permisos de quien llama: solo lo que el atleta hizo con ese coach. Elegir un atleta no cambia ni guarda nada en la rutina.
+  5. El ritmo exacto se escribe **por km, por 500 m o por milla**, lo que elija el coach, y así lo ve el atleta. Siempre se guarda en ms por km (`pace_ms_per_km`); `pace_unit` solo dice cómo mostrarlo.
+- **Consecuencias:** sin tablas nuevas. En 500 m y millas el ritmo se redondea al segundo al mostrarlo.

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import type { ReviewInterface } from '@/packages/types/AiDraftInterface'
+import type { LastTimeInterface } from '@/packages/types/LastResultsInterface'
 import type { UnitsInterface } from '@/packages/types/SessionInterface'
 import type { BlockInterface, CatalogInterface, ItemInterface, SetInterface } from '@/packages/types/WorkoutInterface'
 import { Button, IconButton } from '@/packages/ui/Button'
@@ -10,7 +11,8 @@ import { Dialog } from '@/packages/ui/Dialog'
 import { Chips, SelectField, Switch, TextArea } from '@/packages/ui/Field'
 import { Stepper } from '@/packages/ui/Stepper'
 import { AMOUNTS, amountKind, amountText, intRange, parseAmount, type AmountKind } from '@/packages/utils/prescription'
-import { durationText, editRange, itemText, newKey, parseRange } from '@/packages/utils/workout'
+import { durationText, editRange, itemText, loadText, mapRange, newKey, parseRange } from '@/packages/utils/workout'
+import { LastTimes } from './LastTimes'
 import { LoadFields } from './LoadFields'
 import { ParsedField } from './ParsedField'
 import { PaceField } from './PaceField'
@@ -21,13 +23,15 @@ import { TechniqueFields } from './TechniqueFields'
 
 type Props = {
   item: ItemInterface; block: BlockInterface; catalog: CatalogInterface; units: UnitsInterface; review?: ReviewInterface[]
+  athlete: { name: string; times?: LastTimeInterface[]; max?: number | null } | null // de quién se ven los datos
   onClose: () => void; onItem: (item: ItemInterface) => void; onPlace: (item: ItemInterface, blockKey: string, before: string | null) => void; onRemove: () => void
 }
 
-export const ItemDialog = ({ item, block, catalog, units, review, onClose, onItem, onPlace, onRemove }: Props) => {
+export const ItemDialog = ({ item, block, catalog, units, review, athlete, onClose, onItem, onPlace, onRemove }: Props) => {
   const t = useTranslations('builder.item')
   const root = useTranslations('builder')
   const [tab, setTab] = useState<'basic' | 'more'>('basic')
+  const [used, setUsed] = useState(0) // al usar un dato, el campo de la carga se vuelve a llenar
   const kind = amountKind(item)
   const at = block.items.findIndex((i) => i.key === item.key)
   const exercise = catalog.exercises.find((e) => e.id === item.exercise_id)
@@ -46,6 +50,7 @@ export const ItemDialog = ({ item, block, catalog, units, review, onClose, onIte
   return (
     <Dialog open side onClose={onClose} title={exercise?.name ?? root('unknown')} note={itemText(item, units.weight)} footer={<Button className="w-full" onClick={onClose}>{root('done')}</Button>}>
       <ReviewList list={review} />
+      {athlete && tab === 'basic' && <LastTimes name={athlete.name} times={athlete.times} units={units} onUse={item.set_list ? undefined : (load) => { set({ load }); setUsed(used + 1) }} />}
       <Chips label={t('sections')} value={tab} onPick={setTab} options={[{ value: 'basic', label: t('basic') }, { value: 'more', label: t('more') }]} />
       {tab === 'basic' ? (
         item.set_list ? <SetList list={item.set_list} units={units} onList={(set_list) => set({ set_list })} onJoin={join} /> : (
@@ -53,8 +58,9 @@ export const ItemDialog = ({ item, block, catalog, units, review, onClose, onIte
             <Stepper label={t('sets')} value={sets} min={1} max={100} onStep={(n) => set({ sets: n })} />
             <div><p className="pb-1.5 text-[14px] leading-5 font-semibold">{t('measure')}</p><Chips label={t('measure')} value={kind} onPick={setKind} options={(Object.keys(AMOUNTS) as AmountKind[]).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} /></div>
             <ParsedField key={kind} label={t(`kinds.${kind}`)} hint={t(`hints.${kind}`)} value={amountText(item)} parse={(text) => parseAmount(kind, text)} onValue={(value) => set({ [AMOUNTS[kind].field]: value })} />
-            {hasPace && <PaceField item={item} onPace={set} />}
-            <LoadFields load={item.load} units={units} onLoad={(load) => set({ load })} />
+            {hasPace && <PaceField item={item} distance={units.distance} onPace={set} />}
+            <LoadFields key={used} load={item.load} units={units} onLoad={(load) => set({ load })} />
+            {athlete && item.load?.unit === 'pct_1rm' && item.load.value !== undefined && athlete.max !== undefined && <p className="text-[14px] leading-5 font-semibold text-link">{athlete.max === null ? root('last.noMax', { name: athlete.name }) : root('last.max', { name: athlete.name, load: loadText({ unit: 'kg', value: mapRange(item.load.value, (n) => (athlete.max! * n) / 100) }, units.weight) })}</p>}
             {kind === 'reps' && <Button tone="outline" onClick={split}>{t('split')}</Button>}
           </>
         )

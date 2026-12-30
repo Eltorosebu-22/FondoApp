@@ -59,6 +59,7 @@ export const itemSchema: z.ZodType<ItemInterface> = z.strictObject({
   calories: range(whole(1, 10_000)).optional(),
   pace_ms_per_km: range(whole(60_000, 3_600_000)).optional(),
   pace_effort: z.enum(['easy', 'medium', 'hard']).optional(),
+  pace_unit: z.enum(['500m', 'mi']).optional(),
   hr_zone: range(whole(1, 5)).optional(),
   power_w: range(whole(1, 3000)).optional(),
   cadence_rpm: range(whole(1, 300)).optional(),
@@ -72,6 +73,7 @@ export const itemSchema: z.ZodType<ItemInterface> = z.strictObject({
   set_list: z.array(set).min(1).max(30).optional(),
 }).refine((item) => item.type !== 'exercise' || item.exercise_id !== undefined, { path: ['exercise_id'] })
   .refine((item) => item.pace_effort === undefined || item.pace_ms_per_km === undefined, { path: ['pace_effort'] })
+  .refine((item) => item.pace_unit === undefined || item.pace_ms_per_km !== undefined, { path: ['pace_unit'] })
 
 const count = whole(1, 100)
 const ms = whole(1, 86_400_000)

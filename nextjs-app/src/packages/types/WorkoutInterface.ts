@@ -31,6 +31,7 @@ export interface ItemInterface {
   distance_m?: Range
   calories?: Range
   pace_ms_per_km?: Range
+  pace_unit?: '500m' | 'mi' // cómo se lee el ritmo exacto; sin él, por km
   pace_effort?: 'easy' | 'medium' | 'hard' // o el ritmo exacto, no los dos
   hr_zone?: Range
   power_w?: Range

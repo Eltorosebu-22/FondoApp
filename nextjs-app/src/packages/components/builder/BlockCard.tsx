@@ -15,11 +15,12 @@ import { ReviewList } from './ReviewList'
 
 type Props = {
   block: BlockInterface; index: number; total: number; isActive: boolean; names: Map<string, string>; ai: AiMarks; units: UnitsInterface; formats: FormatInterface[]
+  lastOf: (exerciseId?: string) => string
   onActive: () => void; onEdit: (key: string) => void; onAdd: () => void; onDrop: (data: string, blockKey: string, before: string | null) => void
   onBlock: (part: Partial<BlockInterface>) => void; onMove: (by: number) => void; onRemove: () => void; onReviewed: () => void
 }
 
-export const BlockCard = ({ block, index, total, isActive, names, ai, units, formats, onActive, onEdit, onAdd, onDrop, onBlock, onMove, onRemove, onReviewed }: Props) => {
+export const BlockCard = ({ block, index, total, isActive, names, ai, units, formats, lastOf, onActive, onEdit, onAdd, onDrop, onBlock, onMove, onRemove, onReviewed }: Props) => {
   const t = useTranslations('builder')
   const [open, setOpen] = useState(false)
   const [over, setOver] = useState<string | null>(null)
@@ -46,11 +47,12 @@ export const BlockCard = ({ block, index, total, isActive, names, ai, units, for
           const name = names.get(item.exercise_id ?? '') ?? ai.missing[item.key]?.name ?? t('unknown')
           const isMissing = isUnresolved(item)
           const written = ai.written[item.key]
+          const last = lastOf(item.exercise_id)
           return (
             <li key={item.key} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', `puesto:${item.key}`)} onDragOver={(e) => hover(e, item.key)} onDrop={(e) => drop(e, item.key)} className={`rounded-[20px] border-2 bg-bg ${over === item.key ? 'border-link' : isMissing ? 'border-warn-ink' : 'border-transparent'}`}>
               <button type="button" onClick={() => onEdit(item.key)} className="flex min-h-14 w-full flex-wrap items-center gap-x-3 rounded-[18px] px-3 py-2 text-left hover:bg-outline-over">
                 <Icon name="drag" className="cursor-grab text-mute" />
-                <span className="min-w-0 flex-1"><strong className="block break-words">{name}</strong>{item.rest_ms ? <span className="block text-[14px] leading-5 text-mute">{t('restText', { time: durationText(item.rest_ms) })}</span> : null}{item.superset_next && <span className="block text-[14px] font-semibold text-link">{t('superset')}</span>}{isMissing && <strong className="block text-[14px] leading-5 text-warn-ink">{t('ai.missing')}</strong>}{written && <span className="block text-[14px] leading-5 text-mute">{t('ai.written', { name: written })}</span>}<ReviewList list={ai.review[item.key]} /></span>
+                <span className="min-w-0 flex-1"><strong className="block break-words">{name}</strong>{item.rest_ms ? <span className="block text-[14px] leading-5 text-mute">{t('restText', { time: durationText(item.rest_ms) })}</span> : null}{last && <span className="block text-[14px] leading-5 font-semibold text-link">{last}</span>}{item.superset_next && <span className="block text-[14px] font-semibold text-link">{t('superset')}</span>}{isMissing && <strong className="block text-[14px] leading-5 text-warn-ink">{t('ai.missing')}</strong>}{written && <span className="block text-[14px] leading-5 text-mute">{t('ai.written', { name: written })}</span>}<ReviewList list={ai.review[item.key]} /></span>
                 <strong className={`max-w-[60%] text-right ${itemText(item, units.weight) ? '' : 'font-normal text-mute'}`}>{itemText(item, units.weight) || t('noAmount')}</strong>
               </button>
             </li>

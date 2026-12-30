@@ -2010,6 +2010,10 @@ export type Database = {
       check_date: { Args: { p_date: string }; Returns: undefined }
       delete_workout_log: { Args: { p_log_id: string }; Returns: undefined }
       get_analysis: { Args: { p_weeks?: number }; Returns: Json }
+      get_last_results: {
+        Args: { p_athlete_user_id: string; p_exercise_ids: string[] }
+        Returns: Json
+      }
       list_athlete_maxes: {
         Args: { p_athlete_user_id?: string }
         Returns: {

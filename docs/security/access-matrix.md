@@ -117,6 +117,13 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Delivery, lo último que hizo (migración 21)
+**Confirmada por luis, 2026-12-30.** Registros de un atleta de coach_a. El usuario desactivado no puede ejecutar nada.
+
+| Recurso | Acción | anon | atleta | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `get_last_results()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` atleta activo o congelado de coach_a, y solo lo que hizo con coach_a. Al terminar la relación ya no lo ve |
+
 ## Training, borrador de la rutina (migración 20)
 **Confirmada por luis, 2026-12-30.** Borrador de coach_a. `mine` = atleta activo de coach_a, aunque la rutina sea pública · `frozen` = atleta congelado. El usuario desactivado no puede ejecutar nada.
 
