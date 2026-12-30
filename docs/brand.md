@@ -73,6 +73,46 @@ El amarillo nunca es texto ni borde sobre fondo claro: no alcanza contraste. La 
 | Error | #F9DDF0 / #8A1460 | #4B1239 / #FFB8E3 | 7.0 / 9.1 |
 | Desactivado | #E3E5EB / #5B6170 | #262C42 / #A3A9BD | 4.9 / 5.9 |
 
+### Campos y controles
+Valores del modo claro. En oscuro mandan las variables de `globals.css`.
+
+| Elemento | Estado | Fondo | Texto | Borde |
+|---|---|---|---|---|
+| Campo | Vacío | #FFFFFF | #56607F | #7480A5, 1 px |
+| Campo | Escribiendo | #FFFFFF | #0E1638 | #1B3FC4, 2 px, y contorno #C9D4FA de 3 px |
+| Campo | Lleno | #FFFFFF | #0E1638 | #7480A5, 1 px |
+| Campo | Error | #FFFFFF | #0E1638 | #8A1460, 2 px; mensaje #8A1460 |
+| Campo | Desactivado | #E3E5EB | #5B6170 | sin borde |
+| Filtro | Elegido | #1B3FC4 | #FFFFFF | sin borde |
+| Filtro | Sin elegir | #E1E7FA | #0E1638 | sin borde |
+| Filtro | Desactivado | #E3E5EB | #5B6170 | sin borde |
+| Interruptor | Encendido | #1B3FC4 | círculo #FFFFFF | sin borde |
+| Interruptor | Apagado | #7480A5 | círculo #FFFFFF | sin borde |
+| Interruptor | Desactivado | #E3E5EB | círculo #F7F8FA | sin borde |
+| Casilla | Marcada | #1B3FC4 | palomita #FFFFFF | sin borde |
+| Casilla | Sin marcar | #FFFFFF | | #7480A5, 2 px |
+| Casilla | Desactivada | #E3E5EB | | sin borde |
+
+### Otros usos
+| Uso | Color | Texto encima |
+|---|---|---|
+| Serie pendiente en la pirámide, sobre azul | #5F7AE0 | |
+| Ocupado en el calendario | #D9DEEF | #0E1638 |
+| Rutinas asignadas en gráficas | #C3CCF2 | |
+
+### Fases de un programa
+Modo claro; los tonos en oscuro se definen al construir programas.
+
+| Fase | Fondo | Texto |
+|---|---|---|
+| Base | #C9D4FA | #0E1638 |
+| Construcción | #1B3FC4 | #FFFFFF |
+| Pico | #FFD21F | #0E1638 |
+| Descarga | #D9DEEF | #0E1638 |
+| La que escribe el coach | #0E1638 | #FFFFFF |
+
+La barra de semanas siempre va con el texto "Semana 3 de 8 · Construcción". La semana actual lleva borde de 2 px en #0E1638.
+
 ### Mapa corporal
 **El rojo está reservado para músculos.** Por eso el error es ciruela y ningún botón es rojo.
 
@@ -117,8 +157,28 @@ Espacios en múltiplos de 4. Esquinas redondas: botones, etiquetas y filtros en 
 | | App del atleta | App del coach |
 |---|---|---|
 | Barra de abajo | Blanca, pestaña activa azul | Tinta, pestaña activa amarilla |
-| Pestañas | Hoy, Rutinas, Explorar, Historial | Hoy, Atletas, Rutinas, Ejercicios |
+| Pestañas | Hoy, Rutinas, Explorar, Historial | Hoy, Rutinas, Ejercicios, Calendario, Atletas |
 | Arriba | Logo | Logo y etiqueta "Coach" |
+
+### Menú del panel
+Lo de todos los días va arriba y lo demás no estorba (ADR-074):
+
+1. **Inicio, Rutinas, Ejercicios, Calendario, Atletas.**
+2. **Tu negocio:** Citas, Mensualidades, Análisis.
+3. **Abajo:** Avisos y Configuración. Contenido y Mi perfil público se abren desde Configuración, en "Lo que otros ven de ti". En el celular, desde Tu cuenta.
+
+Revisiones es una pestaña de Atletas; Programas, una pestaña de Rutinas (propuesta, igual que las pestañas del teléfono). Una función nueva entra en la sección que ya existe; solo crea una entrada en el menú si se usa todos los días.
+
+### Cada sección hace solo lo suyo
+| Para | Se hace solo en | En las demás |
+|---|---|---|
+| Crear o editar un ejercicio | Ejercicios | Se elige de la lista, con enlace "Crearlo en Ejercicios" |
+| Armar rutinas y programas | Rutinas | Enlace para abrirlos |
+| Asignar una rutina | Calendario y la ficha del atleta | Enlace a cualquiera de los dos |
+| Copiar semanas, recorrer o pausar un programa | Calendario | Enlace a Calendario con ese atleta |
+| Ver cómo va alguien | Atletas | Enlace a su ficha |
+
+Otra excepción: "Crear con IA" confirma ahí mismo los ejercicios que faltan.
 
 ### Fotos
 - La foto acompaña, el entrenamiento manda. Solo llevan foto: la tarjeta de **Hoy**, los **coaches** (Explorar y perfil público), los **videos** y la página de inicio.
@@ -129,8 +189,48 @@ Espacios en múltiplos de 4. Esquinas redondas: botones, etiquetas y filtros en 
 - La foto del coach aparece solo en Explorar y en su perfil público. En lo demás se usan iniciales; los atletas siempre con iniciales.
 - Mostrar variedad de personas y disciplinas. Las fotos actuales son de Pexels y solo de muestra.
 
+### Página de inicio
+Orden: demo, el problema de hoy, coach (4 pasos), formas de entrenar, atleta, todo lo que incluye, precios, tres pasos, dudas y cierre. Cada parte explica qué gana la persona, con un párrafo corto y de 3 a 4 puntos. Solo se prometen funciones que estén en `requirements.md`; antes de lanzar se quita lo que no haya salido.
+
+Se prueba antes de crear cuenta: el visitante arma una rutina y la ve llegar al teléfono, registra series y mueve cuántos atletas tiene para ver su plan. Sin testimonios ni cifras de uso hasta tener reales. Las animaciones se apagan con "reducir movimiento". Los planes salen de `billing.plans`.
+
 ### Íconos
 Propios (`coaches-docs/marca/iconos/`). Salen de la pirámide del logo: formas llenas, esquinas rectas, la misma inclinación y siempre una pieza en color (azul sobre claro o amarillo, amarilla sobre tinta o azul). Las flechas y acciones simples son de línea gruesa, sin puntas redondas.
+
+### Rutinas con IA
+Entrada: "Crear con IA" en Rutinas. Así está en la web (ADR-066 y 067):
+
+1. **Escribir.** Un solo campo de hasta 5,000 letras, ejemplos para probar, cuántas lleva del mes y qué puede escribir.
+2. **Revisar, en el editor normal.** Lo que no existe va en color de aviso con "No está en tus ejercicios" y muestra hasta 3 parecidos, con el músculo que trabajan. Al resolver uno se pasa al siguiente.
+3. **Ejercicio nuevo.** Llega con nombre, grupo y músculos sugeridos para que el coach los confirme. El video es opcional y siempre lo pone el coach; la IA nunca inventa enlaces.
+4. **Terminar.** Mientras falte alguno no se puede guardar y se dice cuántos faltan.
+
+Si el texto no se entiende, se dice por qué, no se borra y el uso regresa solo. Sin usos: cuándo se renuevan y "Armarla a mano"; "Ver planes" solo en la web (ADR-014). En la app del coach, pendiente.
+
+### Armar una rutina
+Igual en panel y celular; en el celular cada ejercicio se abre en una hoja desde abajo.
+
+- **Borrador solo, rutina con botón (ADR-072).** Lo que lleva el coach se guarda solo como borrador. La rutina cambia hasta que toca el botón ("Listo" en el diseño, hoy "Guardar"), y ahí se crea la versión. Junto al título: "Guardando…", "Guardado hace un momento", "Sin señal. Se guarda en este equipo" o "No se pudo guardar" con "Intentar otra vez".
+- **Lo último que hizo.** En "Ver datos de" se elige un atleta. Cada ejercicio muestra "Último: 5 × 5, 97.5 kg, lun 14 dic" y, al abrirlo, sus 3 últimas veces con "Usar 97.5 kg". Un % del 1RM dice cuántos kilos son para esa persona.
+- **Tempo.** Cuatro opciones: Normal, Lento, Con pausa y Explosivo, más "A mi manera". Siempre se traduce: "Baja en 3 s, pausa 1 s, sube rápido".
+- **Ritmo.** En cardio: Suave, Medio, Fuerte o Exacto ("2:05 por 500 m").
+- **Siguiente ejercicio** pasa al que sigue sin cerrar.
+
+### Programas, revisiones, reporte y mensualidades
+- **Programa:** una fila por semana y una columna por día. Cada semana lleva su fase. "Termina en" es opcional. El atleta ve la semana en que va, no toda la tabla.
+- **Tempo para el atleta:** tres cajas (Baja, Pausa, Sube) y "Seguir el tempo", que las enciende con el conteo.
+- **Apunte de técnica:** nota amarilla; la escribe el coach en Resultados y el atleta la ve en ese ejercicio. El video va por WhatsApp (ADR-071).
+- **Revisión semanal:** 3 preguntas, una pantalla, sin configurar nada. Si un día que no puede ya tiene rutina, se avisa al coach con enlace a Calendario.
+- **Reporte del mes:** se arma solo; el coach agrega un mensaje y elige qué incluye. Se usa el dato real, sin calificar a la persona.
+- **Mensualidades:** solo registro. Dice "Afondo no cobra". Deber no bloquea las rutinas. Solo las ve el coach. Se dice "mensualidad", nunca "plan" ni "suscripción".
+
+### Vacíos y errores
+Lámina "Vacíos y errores" (`#play-Vacios`).
+
+- **Vacío:** ícono, qué falta en una línea y una sola acción. Sin acción si no depende de quien lo ve.
+- **Error:** qué pasó, qué pasó con sus datos y qué hacer. Lo escrito nunca se borra.
+- **Sin señal** es aviso, no error. **Dos equipos:** se pide abrir la última versión antes de editar.
+- Borrar, quitar, mover, recorrer y pausar se pueden deshacer.
 
 ### Varios coaches
 Las rutinas se ordenan por fecha y cada una dice qué coach la puso; un filtro muestra solo las de un coach. Si dos coaches ponen algo el mismo día, Hoy muestra las dos.
@@ -139,7 +239,7 @@ Las rutinas se ordenan por fecha y cada una dice qué coach la puso; un filtro m
 |---|---|
 | Botón | Alto mínimo 48 px (filtros 44 px); 56 px para registrar una serie. Un solo botón principal por pantalla. |
 | Botón de baja | Borde y texto ciruela, con confirmación. |
-| Campo | Etiqueta visible arriba, 52 px de alto, borde de 1 px en `border`. Error debajo, con la palabra "Error". |
+| Campo | Etiqueta visible arriba, 52 px de alto, borde de 1 px en `border`. Al escribir, borde `primary`. Con error, borde ciruela de 2 px y el mensaje debajo, con la palabra "Error". Desactivado: gris, sin borde. |
 | Avance de la serie | Pirámide que se llena de abajo hacia arriba, un escalón por serie; la última es amarilla. Siempre junto a "Serie 3 de 5". Con más de 8 series, solo el texto. |
 | Etiqueta de estado | "Toca ahora", "Completada", "Sin señal", "Error al enviar". |
 | Fila de lista | Mínimo 60 px: nombre, detalle y estado o acción. |
@@ -195,6 +295,7 @@ Curva `cubic-bezier(.2, .8, .2, 1)`.
 1. **Registro del nombre:** solo se hizo una búsqueda web. Falta revisar Afondo en el IMPI, las tiendas y el dominio antes de publicar.
 2. **Bloques:** en la interfaz van en español (Calentamiento, Fuerza, Bloque principal, Vuelta a la calma). El MVP es solo en español y el inglés llega en P2 (ADR-022).
 3. **Híbrido:** decidido por el autor. Es una disciplina más; la app cubre todo tipo de entrenamiento, y las pantallas y anuncios deben mostrar variedad (fuerza, carrera, movilidad, funcional).
-4. **Cuerpo de puntos:** medir su rendimiento en Android de gama baja (ADR-032).
-5. **1RM:** confirmar que lo capturan atleta y coach, y el redondeo a 2.5 kg (ADR-031).
-6. **"Rutina" y "sesión":** en pantalla se dice "rutina"; en los docs y el código sigue siendo sesión (`workout`).
+4. **Menú por jerarquía (ADR-074):** aceptado para el panel; faltan pestañas y teléfono.
+5. **Cuerpo de puntos:** medir su rendimiento en Android de gama baja (ADR-032).
+6. **1RM:** confirmar que lo capturan atleta y coach, y el redondeo a 2.5 kg (ADR-031).
+7. **"Rutina" y "sesión":** en pantalla se dice "rutina"; en los docs y el código sigue siendo sesión (`workout`).

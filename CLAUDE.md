@@ -64,6 +64,9 @@ coach → `coach` · atleta → `athlete` · organización (tenant) → `organiz
 - **JWT** (`roles[]`, `tenant_id`, ~15 min) decide qué se muestra; la base decide qué se permite (ADR-008).
 - Checklist §6 del framework antes de cada commit.
 
+## Interfaz: cada sección hace solo lo suyo (ADR-073)
+Ejercicios se crean en Ejercicios; sesiones y programas en Rutinas; asignar en Calendario o en la ficha del atleta; copiar semanas, recorrer y pausar en Calendario; pagos en Mensualidades. Las demás secciones muestran y enlazan, no duplican la acción. **Menú (ADR-074):** Inicio, Rutinas, Ejercicios, Calendario, Atletas · Tu negocio: Citas, Mensualidades, Análisis · Avisos, Configuración (incluye Contenido y Mi perfil público). Nada más entra al menú sin un ADR. Diseño: lienzo del proyecto JC, https://claude.ai/artifact/T6PSHiV3sNyPhh67C3Z8CJ, y `docs/brand.md`, que manda.
+
 ## Reglas no negociables
 1. Un módulo solo escribe en su schema; se comunica por eventos o RPC públicos. La frontera se refuerza con grants.
 2. ACID dentro del módulo, BASE entre módulos. Si una invariante necesita datos de otro módulo, se usa copia local alimentada por eventos.
@@ -88,4 +91,6 @@ coach → `coach` · atleta → `athlete` · organización (tenant) → `organiz
 - Aviso de privacidad conforme a la LFPDPPP 2025.
 - Primera migración (`identity` + `ops` + `audit`) y `docs/security/access-matrix.md` con `security-tests`.
 - Rutinas con IA (ADR-042, 066 y 067): lista en la web. Falta confirmar el modelo con 30 a 50 textos reales (`nextjs-app/tests/ai-compare.mjs`) y la pantalla en la app.
+- Funciones que entraron al MVP el 30-dic-2026 (ADR-069, 071, 072): construir una por una con `docs/prompt-features-mvp.md`. Confirmar lo marcado como propuesta antes de cada una.
+- Biblioteca propia de ejercicios: grabar videos, subirlos a YouTube y cargarlos como ejercicios globales.
 - Detallar el esquema JSON del `content` de la sesión (Zod) al diseñar el constructor.

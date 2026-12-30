@@ -25,7 +25,7 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Asignación por fecha con calendario semanal y "repetir esta semana N semanas". Snapshot inmutable al asignar.
 - Contenido del coach aparte del plan: sesiones sueltas, videos por enlace (YouTube/Vimeo) y consejos de texto, con borrador. El coach elige quién lo ve: **solo sus atletas** (cualquier coach) o **todos** en Explorar y su perfil (solo coach aprobado).
 - Panel web interactivo: armar la sesión arrastrando ejercicios y asignar arrastrando la sesión al día del atleta, con deshacer. Los cambios del calendario se envían juntos al confirmar. Todo se puede hacer también sin arrastrar.
-- Panel del coach con una tarea por página (ADR-034). En la ficha del atleta, el coach ve lo ya asignado y agrega sesiones a partir de una fecha, eligiendo días y semanas; los días ocupados no se tocan.
+- Panel del coach con una tarea por página (ADR-034). En la ficha del atleta, el coach ve lo ya asignado y agrega sesiones a partir de una fecha, eligiendo días y semanas; también se asigna desde Calendario (ADR-073); los días ocupados no se tocan.
 - Análisis del coach: cumplimiento, sesiones hechas, esfuerzo, atletas que necesitan atención, por atleta y por sesión. Progreso del atleta: 1RM y series por músculo. El coach ajusta cuándo un atleta necesita atención (ADR-050).
 - 1RM de cada atleta por ejercicio: la app convierte los porcentajes a kilos.
 - Atleta: ver por bloque, marcar completado, registrar resultados reales por serie, score (AMRAP/For Time), RPE y nota; historial. Funciona **offline** para la sesión del día.
@@ -46,13 +46,27 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Correo solo para recordatorio de cita del atleta y próximos cobros del coach (ADR-055).
 - Retención de inactivos (archivado y anonimización).
 
+**Funciones agregadas al MVP el 30-dic-2026 (ADR-072):**
+- **Autoguardado del borrador** en el editor de sesiones, con aviso de "Guardado". La sesión cambia solo con el botón y ahí se crea la versión (ADR-047 y 072).
+- **Lo último que hizo el atleta:** al armar, el coach elige un atleta y ve su último resultado en cada ejercicio.
+- **Programar desde el teléfono:** la app del coach crea, edita y asigna sesiones y programas, sin depender de arrastrar.
+- **Programas por bloques y periodización:** varias semanas con fase opcional (Base, Construcción, Pico, Descarga o la que escriba el coach) y fecha meta opcional. Asignar, copiar una semana a otro atleta, recorrer, pausar y aviso de bloque por terminar.
+- **Control de mensualidades** (ADR-069): el coach anota pagos y ve quién está al corriente, por vencer o debe. Recordatorio por WhatsApp. Afondo no cobra ni toca el dinero.
+- **Revisión semanal:** el atleta contesta 3 preguntas cortas; el coach las revisa y ajusta.
+- **Apuntes de técnica** (ADR-071): el video va por WhatsApp y el apunte queda en el ejercicio.
+- **Reporte mensual** del atleta, que el coach revisa y comparte.
+- **Cada sección hace solo lo suyo** (ADR-073): ejercicios en Ejercicios, sesiones y programas en Rutinas. Asignar se puede desde Calendario o desde la ficha del atleta.
+- **Menú por jerarquía** (ADR-074): rutinas al frente; contenido y perfil público se abren desde Configuración.
+
+**Pendiente de contenido: biblioteca propia de ejercicios.** Grabar videos propios, subirlos a YouTube y cargarlos como ejercicios globales, para que el coach no tenga que buscar enlaces. La función ya está en el MVP (catálogo global del admin); falta el contenido. Usar nombres comunes en México y sus sinónimos.
+
 ### P2
-Servicios con precio en el perfil del coach, programas de Afondo a la venta, traer citas de Calendly, crear salas de Zoom o Meet automáticamente, velocidad de barra, carga excéntrica distinta, programas de varias semanas y programación mensual, autoguardado, galería de fotos del coach, mensajes escritos por el coach a sus atletas, paquetes de citas y clases en grupo, recordatorios por WhatsApp, inglés, gestión de promociones desde el panel, CFDI automático, pruebas E2E móviles (Maestro).
+Servicios con precio en el perfil del coach, programas de Afondo a la venta, traer citas de Calendly, crear salas de Zoom o Meet automáticamente, velocidad de barra, carga excéntrica distinta, galería de fotos del coach, mensajes escritos por el coach a sus atletas, paquetes de citas y clases en grupo, recordatorios por WhatsApp, inglés, gestión de promociones desde el panel, CFDI automático, pruebas E2E móviles (Maestro).
 
 ### Después del MVP: rutinas con IA (ADR-042)
 - El coach escribe la rutina en texto natural y la IA llena un borrador en el editor normal; el coach revisa y guarda.
 - Usos al mes incluidos según el plan (sección 4). El coach ve cuántos le quedan.
-- Si un ejercicio no existe: "No encontré *X*. Se parecen estos", con hasta 3 similares, o **Crear nuevo** con enlace de video.
+- Si un ejercicio no existe: "No encontré *X*. Se parecen estos", con hasta 3 similares, o **Crear nuevo**, que llega prellenado (nombre, grupo y músculos) para que el coach lo confirme; el enlace de video es opcional.
 - La API verifica, en este orden: sesión, que sea coach activo, límite de sesiones del plan, usos disponibles y tope de gasto global. Solo entonces llama a la IA.
 - Se construye después del editor manual.
 
@@ -61,7 +75,7 @@ Cobros de coach a atleta dentro de la plataforma (marketplace), chat, nutrición
 
 ## 3. Políticas de negocio
 
-1. Los coaches **solo le pagan a la plataforma**. No hay cobros de coach a atleta. El atleta no paga nada en el MVP.
+1. Los coaches **solo le pagan a la plataforma**. No hay cobros de coach a atleta dentro de Afondo; el coach solo puede anotar lo que le pagan por fuera (ADR-069). El atleta no paga nada en el MVP.
 2. Cualquiera puede registrarse como coach y usar las herramientas en privado. Para aparecer en el directorio y publicar contenido para todos (sesiones públicas, videos y consejos), el admin debe aprobarlo (la solicitud puede llegar por correo).
 3. Un atleta puede tener varios coaches. Su historial es suyo: lo conserva aunque la relación termine.
 4. El coach puede dar de baja a un atleta: la relación termina y se borran las rutinas puestas, para los dos. El atleta conserva solo lo que anotó; el coach deja de verlo. Si regresa, el calendario empieza de cero (ADR-048).

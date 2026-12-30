@@ -596,3 +596,79 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   5. El atleta no lee la lista del coach. Recibe `discipline_name` dentro de su rutina y en la copia asignada, que conserva el nombre del día en que se asignó.
   6. El perfil público usa solo la lista de Afondo, para que buscar por especialidad sea parejo.
 - **Consecuencias:** las copias asignadas antes de este cambio no traen `discipline_name`; la app debe usar el nombre de Afondo según el código. Análisis agrupa por código, así que renombrar no parte los números.
+
+## ADR-069 Control de mensualidades del coach
+- **Estado:** Aceptado por luis, 2026-12-30. Entra al MVP por ADR-072. **[luis]** = aceptado por luis; **[propuesta]** = detalle de Claude, sin confirmar.
+- **Al integrarse (2026-12-30):** venía como ADR-043 en otro documento; se renumeró porque ese número ya existía. Lo mismo pasó con ADR-070 a 074 (antes 044 a 048).
+- **Contexto:** el coach cobra por fuera (transferencia, efectivo) y necesita saber quién le pagó, quién debe y cuándo vence.
+- **Decisión:**
+  1. **[luis]** El coach anota los pagos de sus atletas y ve quién pagó, quién debe y cuándo vence. Afondo no cobra ni toca el dinero.
+  2. **[luis]** El recordatorio sale listo para mandar por WhatsApp. **[propuesta]** Se abre con un enlace, igual que en ADR-036: sin API de WhatsApp y sin envíos automáticos. Si el atleta no compartió su número, el coach elige el contacto en WhatsApp.
+  3. **[propuesta]** Por atleta: monto, moneda, cada cuánto (semana, quincena, mes o pago único) y próximo vencimiento. Todo es opcional.
+  4. **[propuesta]** Un pago registrado no se edita: se anula y se captura otro. Así la cuenta siempre cuadra.
+  5. **[propuesta]** Solo el coach ve esta información. El atleta no la ve y deber no le quita acceso a nada.
+  6. **[propuesta]** Vive en `roster`, porque es parte de la relación coach–atleta. `billing` queda solo para la suscripción a Afondo.
+- **Relación con decisiones anteriores:** ADR-014 sigue igual: no hay cobros a terceros y las apps no muestran precios de Afondo ni botones de compra. En pantalla se dice "mensualidad", nunca "plan" ni "suscripción".
+- **Consecuencias:** sin costo por uso ni proveedor nuevo. No emite recibos ni CFDI. Al terminar la relación se detienen los vencimientos y el coach conserva lo registrado. Son datos personales: se agregan al aviso de privacidad.
+- **Pendiente:** confirmar los puntos marcados como propuesta antes de construir.
+
+## ADR-070 Orden de lo que sigue después del MVP
+- **Estado:** Reemplazado por ADR-072 en cuanto al orden: todo pasa al MVP. Lo marcado **[propuesta]** es detalle de Claude, sin confirmar.
+- **Reemplaza:** el orden de ADR-069 (mensualidades primero); lo demás de ADR-069 sigue igual. Los programas de varias semanas salen de P2.
+- **Contexto:** luis quiere que Afondo resuelva el día a día del coach. Cada función se evalúa por cuánto le sirve al coach y cuánto cuesta. Lo que más se repite en la investigación es programar rápido y reutilizar (`docs/investigacion-coaches.md`).
+- **Decisión:** 1) programas por bloques, 2) control de mensualidades, 3) revisión semanal, 4) apuntes de técnica (ADR-071).
+  - **Programas:** el coach elige cuánto dura cada bloque; Afondo no impone un ritmo. **[propuesta]** Incluye copiar una semana a otro atleta, recorrer o pausar el programa y avisar cuando a un atleta se le acaba el bloque.
+  - **Revisión semanal:** 3 preguntas cortas. **[propuesta]** Cómo le fue, qué le costó y qué días puede entrenar.
+- **Consecuencias:** asignar un programa genera asignaciones con fecha y snapshot, igual que ADR-027. Recorrer o pausar solo mueve las que siguen en `scheduled`.
+- **Pendiente:** confirmar las propuestas. Las rutinas con IA ya se construyeron en la web.
+
+## ADR-071 Apuntes de técnica con el video por WhatsApp
+- **Estado:** Aceptado por luis, 2026-12-30: puntos 1 y 2. Lo demás es **[propuesta]**.
+- **Contexto:** corregir la técnica es de lo más valorado, pero subir videos del atleta contradice ADR-020 y es lo más pesado de construir.
+- **Decisión:**
+  1. El atleta manda su video por WhatsApp. Afondo no lo recibe ni lo guarda.
+  2. El coach guarda su apunte en el ejercicio de ese atleta.
+  3. **[propuesta]** El apunte aparece la próxima vez que al atleta le toque ese ejercicio, aunque sea en otra rutina. Se guarda aparte del snapshot, que sigue sin cambiar.
+  4. **[propuesta]** Lo ven solo el atleta y el coach que lo escribió.
+  5. **[propuesta]** Un botón en el ejercicio abre WhatsApp con el nombre del ejercicio ya escrito; el atleta adjunta el video.
+- **A futuro:** guardar videos en Afondo no se descarta. Requiere un ADR que cambie ADR-020 y revisar precio, permisos y privacidad.
+- **Consecuencias:** sin costo de almacenamiento. El video y el apunte quedan en lugares distintos.
+
+## ADR-072 Funciones que entran al MVP
+- **Estado:** Aceptado por luis, 2026-12-30: que todas entren al MVP. **[propuesta]** = detalle de Claude, sin confirmar; se confirma al construir cada función.
+- **Reemplaza:** el orden de ADR-070 y el "después del MVP" de ADR-069. El autoguardado y los programas salen de P2.
+- **Contexto:** la investigación dice que los coaches valoran programar rápido, que sea fácil y ver el avance. luis pidió tenerlo desde el lanzamiento y confirmó que le importa la periodización.
+- **Decisión:** entran autoguardado, lo último que hizo el atleta, programar desde el teléfono, programas por bloques, mensualidades (ADR-069), revisión semanal, apuntes de técnica (ADR-071) y reporte mensual. No entran los videos guardados en Afondo. Las rutinas con IA (ADR-042, 066 y 067) ya están en la web; falta la app.
+- **Detalles [propuesta]:**
+  1. **Autoguardado [luis]:** la rutina cambia solo con el botón y ahí se crea la versión, como en ADR-047. Lo que cambia de ADR-047 es dónde vive el borrador: pasa del dispositivo a la base, para seguirlo en otro equipo. **[propuesta]** Se guarda un borrador aparte unos segundos después de cada cambio. El borrador no es la sesión: se vuelve sesión al tocar el botón, y ahí se revisa `max_workouts`. Si la sesión cambió en otro dispositivo, se avisa y no se sobrescribe. Se borra a los 30 días sin uso.
+  2. **Lo último que hizo:** una sesión no pertenece a un atleta, así que el editor tiene un selector opcional "Ver datos de". El coach solo ve registros ligados a su tenant.
+  3. **Programas:** la fase por semana es texto opcional; Afondo no calcula ni recomienda la periodización. Asignar genera asignaciones con fecha y snapshot (ADR-027). Los días ocupados no se tocan.
+  4. **Recorrer y pausar:** solo mueven asignaciones en `scheduled`. Al pausar pasan a `paused` y no cuentan como faltas; al reanudar se recorren los días que duró la pausa.
+  5. **Bloque por terminar:** aviso al coach cuando quedan 5 días o menos.
+  6. **Revisión semanal:** cómo te fue (1 a 5), qué te costó más y qué días puedes entrenar la próxima semana. Una por atleta, coach y semana. Sin nada que configurar. No pregunta por lesiones ni salud. Se avisa dentro de la app; si también llega al teléfono se decide con las reglas de ADR-055.
+  7. **Reporte mensual:** sesiones hechas, constancia, mejores marcas, esfuerzo y series por músculo, más un comentario del coach. Los números se calculan al momento, como en ADR-050. Se congela al compartir. El atleta lo ve en su app; WhatsApp solo lleva el aviso y el enlace, porque `anon` no lee nada (ADR-007).
+- **Consecuencias:** el lanzamiento tarda más. Sin proveedores nuevos ni costo por uso.
+
+## ADR-073 Cada sección hace solo lo suyo
+- **Estado:** Aceptado por luis, 2026-12-30.
+- **Contexto:** luis pidió separar responsabilidades también en la interfaz, para que el coach siempre sepa a dónde ir.
+- **Decisión:**
+  1. Los ejercicios se crean y editan solo en **Ejercicios**.
+  2. Las sesiones y los programas se crean y editan solo en **Rutinas**.
+  3. **[luis]** Asignar se puede desde **Calendario** y desde la **ficha del atleta**. Copiar semanas, recorrer y pausar un programa se hace en Calendario. **[por confirmar]** Si un programa completo también se asigna desde la ficha.
+  4. Los pagos van en **Mensualidades** y las respuestas de los atletas en **Revisiones**.
+  5. Otra sección puede mostrar el dato y enlazar al lugar correcto, pero no duplica la acción.
+- **Sobre ADR-034:** la ficha del atleta sigue agregando sesiones. La versión original de este ADR lo quitaba; luis decidió conservarlo.
+- **Excepción:** "Crear con IA" abre un ejercicio nuevo prellenado sin salir del flujo, porque luis lo pidió así (ADR-042).
+- **Consecuencias:** cada acción tiene una sola pantalla, salvo asignar, que tiene dos y usa el mismo RPC. A veces cuesta un toque más; el enlace debe llevar el contexto (atleta, fecha) y permitir volver sin perder lo escrito.
+
+## ADR-074 Menú por jerarquía: primero lo de todos los días
+- **Estado:** Puntos 1 y 2 aceptados por luis, 2026-12-30. Los puntos 3 y 4 son **[propuesta]** del diseño, hasta que luis vea las pantallas.
+- **Contexto:** luis quiere que Afondo sea simple: un coach no debe necesitar un curso para usarla. Pidió que el menú muestre primero el objetivo de la app, hacer rutinas, y que lo secundario no estorbe.
+- **Decisión:**
+  1. **[luis]** Rutinas va al frente. Contenido y Mi perfil público salen del menú principal y se abren desde Configuración.
+  2. **Panel.** Principal, sin título: Inicio, Rutinas, Ejercicios, Calendario, Atletas. "Tu negocio": Citas, Mensualidades, Análisis. Abajo: Avisos, Configuración.
+  3. **Pestañas dentro de cada sección:** Rutinas (Rutinas, Programas); Calendario (Semana, Un atleta, Programas); Atletas (Lista, Revisiones). Revisiones no va en el menú: se avisa en Inicio. Configuración suma "Lo que otros ven de ti": Contenido y Mi perfil público.
+  4. **Teléfono del coach:** Hoy, Rutinas, Ejercicios, Calendario, Atletas. Contenido pasa a Tu cuenta, Mensualidades se abre desde Atletas y Revisiones desde Hoy. El atleta conserva sus pestañas.
+- **Cambia:** el menú de ADR-034. Precisa ADR-073: Revisiones es una pestaña de Atletas.
+- **Consecuencias:** una función nueva no entra al menú principal por defecto; primero se busca su lugar dentro de una sección. Solo cambia la navegación: no toca esquemas ni permisos.
