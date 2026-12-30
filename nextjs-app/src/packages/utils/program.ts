@@ -1,7 +1,7 @@
 import type { ProgramChange, ProgramDayInterface, ProgramInterface, TemplateInterface } from '../types/ProgramInterface.ts'
 
 export const MAX_WEEKS = 24
-export const MAX_PER_DAY = 3
+export { MAX_PER_DAY, WARN_PER_DAY } from './enrollment.ts'
 export const PHASES = ['base', 'build', 'peak', 'deload'] as const
 export const isPhase = (text: string): text is (typeof PHASES)[number] => (PHASES as readonly string[]).includes(text)
 export const daysAt = (program: ProgramInterface, week: number, weekday: number) => program.days.filter((d) => d.week === week && d.weekday === weekday)

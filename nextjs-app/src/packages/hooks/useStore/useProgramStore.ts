@@ -3,11 +3,12 @@ import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef } from 'react'
 import { browserDb } from '@/packages/supabase/client'
 import { supaChangeProgram, supaReadProgram } from '@/packages/supabase/services/apiPrograms'
+import { supaUpdateFollowers } from '@/packages/supabase/services/apiEnrollments'
 import { supaCreateWorkout } from '@/packages/supabase/services/apiWorkouts'
 import { changeProgram, loadProgram, markSent, resetProgram, setOffline } from '@/packages/store/slices/program.slice'
 import type { ProgramChange, ProgramDayInterface, ProgramInterface, TemplateInterface } from '@/packages/types/ProgramInterface'
 import { describeError } from '@/packages/utils/errors'
-import { daysAt, MAX_PER_DAY } from '@/packages/utils/program'
+import { daysAt, MAX_PER_DAY, WARN_PER_DAY } from '@/packages/utils/program'
 import { unwrap } from '@/packages/utils/result'
 import { useAppSelector, useAppStore, useReduxStore } from './useAppStore'
 import { useHydrate } from './useHydrate'
@@ -68,7 +69,9 @@ export const useProgramStore = (initial: ProgramInterface, templates: TemplateIn
     void send()
   }
   const hasRoom = (week: number, weekday: number) => {
-    if (daysAt(program, week, weekday).length < MAX_PER_DAY) return true
+    const total = daysAt(program, week, weekday).length + 1
+    if (total <= MAX_PER_DAY && total >= WARN_PER_DAY) notify(t('crowded', { total }))
+    if (total <= MAX_PER_DAY) return true
     notify(t('full'))
     return false
   }
@@ -101,5 +104,12 @@ export const useProgramStore = (initial: ProgramInterface, templates: TemplateIn
     unwrap(await supaCreateWorkout(browserDb(), id, title, discipline))
     router.push(`/rutinas/${id}?programa=${program.id}&semana=${week}&dia=${weekday}`)
   })
-  return { program, isPending, isOffline: state.isOffline, canUndo: state.undo.length > 0, isBusy, add, remove, move, repeat, addWeek, duplicateWeek, removeWeek, setPhase, rename, undo, startCreateWorkout, retry: () => void send() }
+  // Lo que ya siguen los atletas no cambia hasta que el coach lo pide.
+  const startUpdate = (enrollmentIds: string[], today: string, replace: boolean) => attempt('followers', async () => {
+    unwrap(await supaUpdateFollowers(browserDb(), program.id, enrollmentIds, today, replace))
+    notify(t('followers.done', { count: enrollmentIds.length }))
+    router.push('/rutinas/programas')
+    router.refresh()
+  })
+  return { startUpdate, program, isPending, isOffline: state.isOffline, canUndo: state.undo.length > 0, isBusy, add, remove, move, repeat, addWeek, duplicateWeek, removeWeek, setPhase, rename, undo, startCreateWorkout, retry: () => void send() }
 }

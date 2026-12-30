@@ -15,6 +15,7 @@ import landing from './es/landing.json'
 import notices from './es/notices.json'
 import plan from './es/plan.json'
 import profile from './es/profile.json'
+import enrollments from './es/enrollments.json'
 import programs from './es/programs.json'
 import roster from './es/roster.json'
 import settings from './es/settings.json'
@@ -38,6 +39,7 @@ export const messages = {
   notices,
   plan,
   profile,
+  enrollments,
   programs,
   roster,
   settings,

@@ -5,7 +5,7 @@ import { run, type Result } from '@/packages/utils/result'
 import type { Db } from '../client'
 import { toChanges, toDraft, type Raw } from './apiWorkouts'
 
-export const supaReadPrograms = async (db: Db, tenantId: string): Promise<Result<ProgramRowInterface[]>> => {
+export const supaReadPrograms = async (db: Db, tenantId: string): Promise<Result<Omit<ProgramRowInterface, 'followers'>[]>> => {
   const { data, error } = await run(db.schema('training').from('programs').select('id, title, objective, phases, deleted_at').eq('tenant_id', tenantId).order('updated_at', { ascending: false }).limit(500))
   if (error) return { data: null, error }
   return { data: data.map((p) => ({ id: p.id, title: p.title, goal: p.objective ?? '', phases: p.phases, deleted: p.deleted_at !== null })), error: null }

@@ -117,6 +117,20 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Delivery, asignar programas (migración 23)
+**Confirmada por luis, 2026-12-30.** Programa de coach_a que sigue un atleta suyo. El usuario desactivado no puede ejecutar nada.
+
+| Recurso | Acción | anon | atleta | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `program_enrollments` | leer | ❌ | cond: | ✅ | ❌ | ❌ | `cond:` el suyo y activo; el congelado no |
+| `program_enrollments` | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+| `preview_program()` | ejecutar | ❌ | ❌ | ✅ | ❌ | ❌ | *Invoker*: a los demás les sale en cero |
+| `assign_program()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` programa suyo y atletas activos suyos; de 1 a 50; 1 principal y 2 complementos; de hoy a un año |
+| `end_program()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` atleta suyo, activo o congelado; conserva lo empezado y lo hecho |
+| `undo_program_change()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` lo hecho por él, hasta 1 día después, con el atleta activo |
+| `update_followers()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` atletas activos suyos que siguen ese programa; lo ajustado solo si lo pide |
+| `apply_calendar_changes()`, `apply_program_changes()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | Igual que antes; el tope por día sube de 3 a 6 |
+
 ## Training, programas (migración 22)
 **Confirmada por luis, 2026-12-30.** Programas de coach_a. El usuario desactivado no ve ni ejecuta nada.
 
@@ -125,7 +139,7 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 | `programs`, `program_days` | leer | ❌ | ❌ | ✅ | ❌ | ❌ | También sin plan |
 | `programs`, `program_days` | escribir directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
 | `create_program()`, `copy_program()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan; 1 a 24 semanas; máximo 100 programas |
-| `apply_program_changes()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan, versión vigente, no borrado; hasta 3 rutinas por día; solo rutinas de su tenant |
+| `apply_program_changes()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan, versión vigente, no borrado; hasta 6 rutinas por día (migración 23); solo rutinas de su tenant |
 | `adjust_program_day()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan y versión vigente; no cambia la plantilla |
 | `set_program_deleted()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan; se recupera durante 30 días |
 

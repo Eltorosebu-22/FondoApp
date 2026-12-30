@@ -1,5 +1,5 @@
 // phases: una por semana. base, build, peak, deload, lo que escriba el coach, o vacío.
-export interface ProgramRowInterface { id: string; title: string; goal: string; phases: string[]; deleted: boolean }
+export interface ProgramRowInterface { id: string; title: string; goal: string; phases: string[]; deleted: boolean; followers: number }
 // Una rutina puesta en un día. Es una copia: ya no depende de la plantilla de la que salió.
 export interface ProgramDayInterface { id: string; week: number; weekday: number; title: string; minutes: number | null; workoutId: string | null; isCustom: boolean }
 export interface ProgramInterface { id: string; title: string; goal: string; phases: string[]; version: number; days: ProgramDayInterface[] }

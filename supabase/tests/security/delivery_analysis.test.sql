@@ -75,7 +75,7 @@ select roster.join_with_invite_code((select v from kv where k = 'c3'));
 select tests.act_as_postgres();
 select ops.dispatch_events();
 select ops.dispatch_events();
-insert into tap (line) select is((select (select count(*) from delivery.coaches)::int * 10 + (select count(*) from delivery.athlete_access)::int), 23, 'llegan coaches y atletas');
+insert into tap (line) select is((select (select count(*) from delivery.coaches where tenant_id in (select v::uuid from kv where k in ('ta', 'tb')))::int * 10 + (select count(*) from delivery.athlete_access where tenant_id in (select v::uuid from kv where k in ('ta', 'tb')))::int), 23, 'llegan coaches y atletas');
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d2', '{"aal":"aal1"}');
 insert into kv select 'eb', (select training.create_exercise('De B', 'legs'))::text;

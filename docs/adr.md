@@ -708,3 +708,15 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   5. Si falta una rutina, "Crear rutina" abre el editor y al tocar Listo regresa al programa con la rutina ya puesta en ese día.
   6. Borrar un programa se puede deshacer durante 30 días. Una rutina sin ejercicios no se puede poner.
 - **Consecuencias:** sin tabla `program_weeks`: las fases van en `programs.phases`. Cambiar una plantilla no actualiza los programas que ya la usan.
+
+## ADR-078 Asignar programas: un principal y complementos, y el coach decide
+- **Estado:** Aceptado por luis, 2026-12-30. Confirma la parte de asignar del punto 3 de ADR-072. Reemplaza el tope de 3 rutinas por día del punto 3 de ADR-077 y del punto 5 de ADR-048.
+- **Contexto:** cada coach trabaja distinto. Uno pone fuerza, movilidad y equilibrio el mismo día; otro, un solo bloque. Afondo avisa y deja elegir; no supone ni bloquea sin necesidad.
+- **Decisión:**
+  1. Se asigna desde **Calendario, Programas** y desde la **ficha del atleta**, con el mismo cuadro. Hasta 50 atletas a la vez.
+  2. Cada atleta sigue **un programa principal**, que marca en qué semana va, y hasta **2 complementos** a la vez. Si ya sigue un principal, se pregunta: cambiarlo o sumar el nuevo como complemento. Al cambiarlo, el anterior se corta el día en que empieza el nuevo; lo hecho se queda.
+  3. El coach elige que **empiece** o que **termine** en una fecha. Si no cae en lunes, elige entre respetar los días de la semana (lo que ya pasó no se pone y se dice cuántas son) o contar desde ese día.
+  4. Si ya hay rutinas esos días, se quedan las dos y se avisa antes. Desde **4 rutinas en un día** se avisa; el tope técnico es **6**, igual en Calendario, ficha y programas.
+  5. Asignar y quitar se pueden **deshacer** durante un día.
+  6. Cambiar el programa no toca a quien ya lo sigue. Al tocar Listo se pregunta a quién aplicar los cambios; si no contesta, queda un aviso en el programa. Lo que el coach ajustó a cada atleta se conserva, salvo que marque reemplazarlo. No toca lo pasado ni lo empezado. **No se puede deshacer** y se dice antes.
+- **Consecuencias:** cada rutina asignada sigue siendo una copia (ADR-047 y ADR-048), así que se ajusta por atleta. «Repetir semana» copia también las rutinas de un programa como sueltas; se revisa al construir copiar semanas.

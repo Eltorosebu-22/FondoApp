@@ -5,20 +5,23 @@ import { useState } from 'react'
 import { PhaseBar } from '@/packages/components/programs/PhaseBar'
 import { useProgramStore } from '@/packages/hooks/useStore/useProgramStore'
 import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
+import type { FollowerInterface } from '@/packages/types/EnrollmentInterface'
 import type { ProgramInterface, TemplateInterface } from '@/packages/types/ProgramInterface'
 import { Button, ButtonLink } from '@/packages/ui/Button'
 import { Crumbs } from '@/packages/ui/Crumbs'
 import { Dialog } from '@/packages/ui/Dialog'
 import { TextField } from '@/packages/ui/Field'
 import { PageHeader } from '@/packages/ui/Layout'
+import { Note } from '@/packages/ui/Note'
 import { daysAt, MAX_WEEKS } from '@/packages/utils/program'
+import { FollowersDialog } from './components/FollowersDialog'
 import { TemplateList } from './components/TemplateList'
 import { WeekRow } from './components/WeekRow'
 
-type Props = { initial: ProgramInterface; templates: TemplateInterface[]; discipline: string }
+type Props = { initial: ProgramInterface; templates: TemplateInterface[]; discipline: string; today: string; followers: FollowerInterface[] }
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'] as const
 
-export const ProgramClient = ({ initial, templates, discipline }: Props) => {
+export const ProgramClient = ({ initial, templates, discipline, today, followers }: Props) => {
   const t = useTranslations('programs')
   const { hasPlan } = useSessionStore()
   const store = useProgramStore(initial, templates)
@@ -29,6 +32,8 @@ export const ProgramClient = ({ initial, templates, discipline }: Props) => {
   const [title, setTitle] = useState(program.title)
   const [goal, setGoal] = useState(program.goal)
   const [name, setName] = useState('')
+  const [isAsking, setIsAsking] = useState(false)
+  const behind = followers.filter((f) => f.isStale || program.version > initial.version || store.isPending)
   const template = templates.find((x) => x.id === picked)
   const day = program.days.find((d) => d.id === selected)
   const pick = (id: string) => { setPicked(id === picked ? null : id); setSelected(null) }
@@ -58,7 +63,8 @@ export const ProgramClient = ({ initial, templates, discipline }: Props) => {
     <>
       <Crumbs href="/rutinas/programas" parent={t('title')} current={program.title} />
       <PageHeader title={program.title} note={<span className="flex flex-wrap items-center gap-x-4"><span>{t('summary', { weeks: program.phases.length, count: program.days.length })}</span><span role="status" className="text-[14px] font-semibold">{status}</span></span>}
-        actions={<><Button tone="outline" icon="undo" disabled={!store.canUndo || !hasPlan} onClick={() => { store.undo(); setSelected(null) }}>{t('undo')}</Button><ButtonLink href="/rutinas/programas">{t('done')}</ButtonLink></>} />
+        actions={<><Button tone="outline" icon="undo" disabled={!store.canUndo || !hasPlan} onClick={() => { store.undo(); setSelected(null) }}>{t('undo')}</Button>{program.days.length > 0 && hasPlan && <ButtonLink tone="outline" href={`/calendario/programas?programa=${program.id}`}>{t('assign')}</ButtonLink>}{behind.length && hasPlan ? <Button onClick={() => setIsAsking(true)}>{t('done')}</Button> : <ButtonLink href="/rutinas/programas">{t('done')}</ButtonLink>}</>} />
+      {behind.length > 0 && hasPlan && <Note tone="warn">{t('followers.behind', { count: behind.length })} <button type="button" onClick={() => setIsAsking(true)} className="min-h-6 font-bold underline underline-offset-4">{t('followers.choose')}</button></Note>}
       <fieldset disabled={!hasPlan} className="contents">
         <div className="grid items-end gap-4 md:grid-cols-2 xl:grid-cols-[320px_300px_minmax(0,1fr)]">
           <TextField label={t('name')} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => { if (title.trim()) store.rename(title, goal); else setTitle(program.title) }} />
@@ -92,6 +98,7 @@ export const ProgramClient = ({ initial, templates, discipline }: Props) => {
           <Button small tone="now" onClick={() => { setPicked(null); setSelected(null) }}>{t(template ? 'done' : 'close')}</Button>
         </section>
       )}
+      <FollowersDialog open={isAsking} followers={behind} busy={store.isBusy('followers') || store.isPending} onClose={() => setIsAsking(false)} onApply={(ids, replace) => void store.startUpdate(ids, today, replace)} />
       <Dialog open={adding !== null} onClose={() => setAdding(null)} title={t('choose')} note={adding ? place(adding.week, adding.weekday) : ''}>
         <TemplateList templates={templates} picked={null} onPick={(id) => { if (adding) store.add(id, adding.week, adding.weekday); setAdding(null) }} />
         <form className="flex flex-col gap-3 border-t border-surface pt-4" onSubmit={(e) => { e.preventDefault(); if (adding) void store.startCreateWorkout(name.trim(), discipline, adding.week, adding.weekday) }}>

@@ -14,7 +14,9 @@ import { IconTile } from '@/packages/ui/IconTile'
 import { Avatar, EmptyState, PageHeader } from '@/packages/ui/Layout'
 import { add, moveTo, remove, withChanges, type Cell } from '@/packages/utils/calendar'
 import { addDays, dayMonth, daysFrom, inDay, longDay, weekdayName } from '@/packages/utils/dates'
+import { MAX_PER_DAY, WARN_PER_DAY } from '@/packages/utils/enrollment'
 import { firstName, matches } from '@/packages/utils/text'
+import { CalendarTabs } from '@/packages/components/programs/CalendarTabs'
 import { RepeatWeek } from './components/RepeatWeek'
 
 export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface; picked: string | null }) => {
@@ -29,7 +31,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
   const days = daysFrom(from, 7)
   const cells = withChanges(assignments, changes, (id) => workouts.find((w) => w.id === id)?.title ?? '')
   const current = cells.find((c) => c.id === selected)
-  const isFree = (athleteId: string, day: string) => cells.filter((c) => c.athleteId === athleteId && c.date === day).length < 3
+  const isFree = (athleteId: string, day: string) => cells.filter((c) => c.athleteId === athleteId && c.date === day).length < MAX_PER_DAY
   const isEditable = (c: Cell) => c.status === 'scheduled' && c.date >= today && athletes.some((a) => a.id === c.athleteId)
 
   const place = (athleteId: string, day: string, workoutId: string) => {
@@ -59,6 +61,8 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
     setChanges([...changes, ...more.map((a) => add(a.id, cell.workoutId, cell.date))])
     setSelected(null)
   }
+  // Se avisa y el coach decide (ADR-078).
+  const crowded = cells.find((c) => c.pending && cells.filter((x) => x.athleteId === c.athleteId && x.date === c.date).length >= WARN_PER_DAY)
   const apply = async () => { if (await startApply(changes)) { setChanges([]); setSelected(null) } }
 
   if (!athletes.length) return <><PageHeader title={t('title')} /><EmptyState title={t('noAthletes')} text={t('noAthletesText')} action={<ButtonLink href="/atletas">{t('goAthletes')}</ButtonLink>} /></>
@@ -72,6 +76,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
           <Button tone="outline" icon="repeat" disabled={!assignments.length || changes.length > 0} onClick={() => setRepeating(true)}>{t('repeat')}</Button>
         </>}
       />
+      <CalendarTabs />
       <div className="grid items-start gap-[18px] min-[1340px]:grid-cols-[224px_minmax(0,1fr)]">
         <aside className="flex min-w-0 flex-col gap-3 rounded-card border border-surface bg-bg p-[18px]">
           <h2>{t('yours')}</h2><p className="text-[14px] leading-5 text-mute">{t('yoursText')}</p>
@@ -119,7 +124,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
               <Button small tone="quiet" onClick={() => { setChanges(remove(changes, current.id)); setSelected(null) }}>{t('remove')}</Button>
               <IconButton icon="close" label={t('close')} onClick={() => setSelected(null)} className="text-white! hover:bg-white/10!" /></>
           ) : (
-            <><strong className="flex-1">{t('pendingChanges', { count: changes.length })}</strong><Button tone="quiet" onClick={() => setChanges([])}>{t('discard')}</Button><button type="button" disabled={isSaving} onClick={apply} className="min-h-12 rounded-full bg-now px-6 text-[17px] font-bold text-night disabled:cursor-not-allowed disabled:opacity-55">{t('apply')}</button></>
+            <><div className="min-w-0 flex-1 basis-48"><strong>{t('pendingChanges', { count: changes.length })}</strong>{crowded && <p className="flex items-center gap-2"><Icon name="alert" size={16} />{t('crowded', { name: firstName(athletes.find((a) => a.id === crowded.athleteId)?.name ?? ''), total: cells.filter((x) => x.athleteId === crowded.athleteId && x.date === crowded.date).length, day: inDay(crowded.date) })}</p>}</div><Button tone="quiet" onClick={() => setChanges([])}>{t('discard')}</Button><button type="button" disabled={isSaving} onClick={apply} className="min-h-12 rounded-full bg-now px-6 text-[17px] font-bold text-night disabled:cursor-not-allowed disabled:opacity-55">{t('apply')}</button></>
           )}
         </div>
       )}
