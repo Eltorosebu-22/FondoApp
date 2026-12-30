@@ -151,7 +151,7 @@ Google Fonts, licencia OFL. Ancha (125 %, peso 850) solo en títulos y logo; nor
 - **Expo:** desde SDK 58 acepta fuentes variables, pero Android solo lee el eje de peso, no el de ancho (docs.expo.dev/develop/user-interface/fonts). Usar archivos estáticos: Archivo ancha 850, y normal 400, 600 y 700.
 
 ## 6. Forma y componentes
-Espacios en múltiplos de 4. Esquinas redondas: botones, etiquetas y filtros en píldora (999 px); tarjetas 24 a 28 px; campos y miniaturas 16 a 18 px. Solo la barra de abajo lleva sombra.
+Espacios en múltiplos de 4. Esquinas redondas: botones, etiquetas y filtros en píldora (999 px); tarjetas 24 a 28 px; campos y miniaturas 16 a 18 px. Solo llevan sombra la barra de abajo y la barra lateral del panel cuando está abierta, porque queda encima del contenido.
 
 ### Atleta y coach no se confunden
 | | App del atleta | App del coach |
