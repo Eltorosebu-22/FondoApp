@@ -4499,6 +4499,49 @@ export type Database = {
         }
         Relationships: []
       }
+      workout_drafts: {
+        Row: {
+          data: NonNullable<Json>
+          tenant_id: string
+          token: string
+          updated_at: string
+          workout_id: string
+          workout_version: number
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          tenant_id: string
+          token?: string
+          updated_at?: string
+          workout_id: string
+          workout_version: number
+        }
+        Update: {
+          data?: NonNullable<Json>
+          tenant_id?: string
+          token?: string
+          updated_at?: string
+          workout_id?: string
+          workout_version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_drafts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+          {
+            foreignKeyName: "workout_drafts_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: true
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workout_formats: {
         Row: {
           archived_at: string | null
@@ -4758,17 +4801,53 @@ export type Database = {
         }
         Returns: boolean
       }
+      discard_workout_draft: {
+        Args: { p_token: string; p_workout_id: string }
+        Returns: undefined
+      }
       discipline_name: { Args: { p_code: string }; Returns: string }
       exercise_ref: {
         Args: { p_exercise_id: string }
         Returns: Record<string, unknown>
       }
       exercises_json: { Args: { p_ids: string[] }; Returns: Json }
+      finish_workout_draft: {
+        Args: { p_token: string; p_workout_id: string }
+        Returns: number
+      }
       formats_json: { Args: { p_ids: string[] }; Returns: Json }
       get_ai_report: { Args: Record<PropertyKey, never>; Returns: Json }
       get_ai_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       get_workout: { Args: { p_workout_id: string }; Returns: Json }
       listed_tenants: { Args: Record<PropertyKey, never>; Returns: string[] }
+      lock_my_workout: {
+        Args: { p_workout_id: string }
+        Returns: {
+          coach_notes: string | null
+          content: NonNullable<Json>
+          created_at: string
+          deleted_at: string | null
+          difficulty: string
+          discipline_code: string
+          equipment: string[]
+          est_duration_min: number | null
+          exercise_ids: string[]
+          format_ids: string[]
+          id: string
+          objective: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+          version: number
+          visibility: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "workouts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       moderate_workout: {
         Args: { p_reason: string; p_workout_id: string }
         Returns: undefined
@@ -4843,6 +4922,15 @@ export type Database = {
           p_workout_id: string
         }
         Returns: number
+      }
+      save_workout_draft: {
+        Args: {
+          p_data: Json
+          p_token: string
+          p_workout_id: string
+          p_workout_version: number
+        }
+        Returns: string
       }
       set_ai_settings: {
         Args: {

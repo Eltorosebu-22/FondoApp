@@ -13,8 +13,10 @@ import { AMOUNTS, amountKind, amountText, intRange, parseAmount, type AmountKind
 import { durationText, editRange, itemText, newKey, parseRange } from '@/packages/utils/workout'
 import { LoadFields } from './LoadFields'
 import { ParsedField } from './ParsedField'
+import { PaceField } from './PaceField'
 import { ReviewList } from './ReviewList'
 import { SetList } from './SetList'
+import { TempoField } from './TempoField'
 import { TechniqueFields } from './TechniqueFields'
 
 type Props = {
@@ -39,6 +41,7 @@ export const ItemDialog = ({ item, block, catalog, units, review, onClose, onIte
   }
   const join = () => { const [first] = item.set_list!; set({ set_list: undefined, sets: item.set_list!.length, reps: first.reps, load: first.load }) }
   const isCardio = kind === 'time' || kind === 'distance'
+  const hasPace = item.type === 'cardio' || kind === 'distance' || item.pace_ms_per_km !== undefined || item.pace_effort !== undefined
 
   return (
     <Dialog open side onClose={onClose} title={exercise?.name ?? root('unknown')} note={itemText(item, units.weight)} footer={<Button className="w-full" onClick={onClose}>{root('done')}</Button>}>
@@ -50,6 +53,7 @@ export const ItemDialog = ({ item, block, catalog, units, review, onClose, onIte
             <Stepper label={t('sets')} value={sets} min={1} max={100} onStep={(n) => set({ sets: n })} />
             <div><p className="pb-1.5 text-[14px] leading-5 font-semibold">{t('measure')}</p><Chips label={t('measure')} value={kind} onPick={setKind} options={(Object.keys(AMOUNTS) as AmountKind[]).map((k) => ({ value: k, label: t(`kinds.${k}`) }))} /></div>
             <ParsedField key={kind} label={t(`kinds.${kind}`)} hint={t(`hints.${kind}`)} value={amountText(item)} parse={(text) => parseAmount(kind, text)} onValue={(value) => set({ [AMOUNTS[kind].field]: value })} />
+            {hasPace && <PaceField item={item} onPace={set} />}
             <LoadFields load={item.load} units={units} onLoad={(load) => set({ load })} />
             {kind === 'reps' && <Button tone="outline" onClick={split}>{t('split')}</Button>}
           </>
@@ -58,13 +62,8 @@ export const ItemDialog = ({ item, block, catalog, units, review, onClose, onIte
         <>
           <TechniqueFields value={item.technique} onTechnique={(technique) => set({ technique })} />
           <ParsedField label={t('rir')} hint={t('rirHint')} value={editRange(item.rir)} parse={(x) => intRange(x, 0, 10)} onValue={(rir) => set({ rir })} />
-          <div role="group" aria-label={t('tempo')}>
-            <p className="text-[14px] leading-5 font-semibold">{t('tempo')}</p><p className="pb-1.5 text-[14px] leading-5 text-mute">{t('tempoHint')}</p>
-            <div className="grid grid-cols-4 gap-2">
-              {([0, 1, 2, 3] as const).map((i) => <SelectField key={i} label={t(`tempoParts.${i}`)} value={item.tempo ? String(item.tempo[i]) : ''} onChange={(e) => { const v = e.target.value; if (!v) return set({ tempo: undefined }); const next = [...(item.tempo ?? [0, 0, 0, 0])]; next[i] = v === 'X' ? 'X' : Number(v); set({ tempo: next }) }}><option value="">–</option>{[0, 1, 2, 3, 4, 5, 6, 8, 10].map((n) => <option key={n}>{n}</option>)}<option>X</option></SelectField>)}
-            </div>
-          </div>
-          {isCardio && <><ParsedField label={t('zone')} hint={t('zoneHint')} value={editRange(item.hr_zone)} parse={(x) => intRange(x, 1, 5)} onValue={(hr_zone) => set({ hr_zone })} /><ParsedField label={t('pace')} hint={t('paceHint')} value={item.pace_ms_per_km === undefined ? '' : amountText({ ...item, duration_ms: item.pace_ms_per_km, distance_m: undefined, reps: undefined, calories: undefined })} parse={(x) => { const v = parseAmount('time', x); return typeof v === 'number' && v >= 60_000 && v <= 3_600_000 ? v : null }} onValue={(pace) => set({ pace_ms_per_km: pace })} /></>}
+          <TempoField value={item.tempo} onTempo={(tempo) => set({ tempo })} />
+          {isCardio && <ParsedField label={t('zone')} hint={t('zoneHint')} value={editRange(item.hr_zone)} parse={(x) => intRange(x, 1, 5)} onValue={(hr_zone) => set({ hr_zone })} />}
           <ParsedField label={t('rpe')} hint={t('rpeHint')} value={editRange(item.rpe)} parse={(x) => { const r = parseRange(x); const all = r === null ? [] : typeof r === 'number' ? [r] : [r.min, r.max]; return all.length && all.every((n) => n >= 1 && n <= 10 && Number.isInteger(n * 2)) ? r : null }} onValue={(rpe) => set({ rpe })} />
           <Switch label={t('unilateral')} hint={t('unilateralHint')} checked={Boolean(item.unilateral)} onToggle={(on) => set({ unilateral: on || undefined })} />
           {at < block.items.length - 1 && <Switch label={t('superset')} hint={t('supersetHint')} checked={Boolean(item.superset_next)} onToggle={(on) => set({ superset_next: on || undefined })} />}

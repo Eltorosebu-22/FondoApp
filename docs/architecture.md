@@ -299,7 +299,7 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `workouts` — id (lo genera la app), tenant_id, title, objective, discipline_code, difficulty, est_duration_min, equipment[], coach_notes, visibility (private, athletes, public), version (sube en cada guardado), **content** (jsonb validado: bloques → prescripciones), `exercise_ids uuid[]` y `format_ids uuid[]` derivados del content (GIN), deleted_at. Toda rutina es una plantilla (ADR-047).
 - `workout_versions` — workout_id, version, data, exercise_ids, format_ids. Las 10 versiones anteriores (ADR-047).
 - `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster, para leer las sesiones `athletes` (ADR-033).
-- `workout_drafts` (ADR-072, propuesta) — id (UUID del cliente), tenant_id, coach_user_id, workout_id (null = sesión nueva), base_version, content (jsonb), updated_at. No cuenta para `max_workouts`.
+- `workout_drafts` (ADR-075) — workout_id (uno por rutina), tenant_id, workout_version (sobre cuál se hizo), token (cambia en cada guardado), data (jsonb validado), updated_at. No cuenta para `max_workouts`. RPC: `save_workout_draft`, `finish_workout_draft`, `discard_workout_draft`.
 - `programs` (ADR-072, propuesta) — tenant_id, title, objective, weeks_count, version, deleted_at.
 - `program_weeks` — program_id, tenant_id, week_no, phase (texto, opcional). Único `(program_id, week_no)`.
 - `program_days` — program_id, tenant_id, week_no, weekday (1 a 7), position, workout_id.

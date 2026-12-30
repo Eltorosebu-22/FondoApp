@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { browserDb } from '@/packages/supabase/client'
 import { supaBecomeCoach, supaChangePassword, supaLogin, supaLogout, supaRefresh, supaResendSignup, supaSendRecovery, supaSignup } from '@/packages/supabase/services/apiAuth'
 import { supaUpdateOrganization } from '@/packages/supabase/services/apiSession'
+import { clearLocalDrafts } from '@/packages/utils/localDraft'
 import { leaveApp } from '@/packages/utils/navigation'
 import { unwrap, type AppError } from '@/packages/utils/result'
 
@@ -70,6 +71,7 @@ export const useAuthStore = () => {
   })
   const startLogout = () => attempt(async () => {
     unwrap(await supaLogout(browserDb()))
+    clearLocalDrafts()
     leaveApp()
   })
   return { isSaving, error, startLogin, startSignup, startResend, startRecovery, startChangePassword, startBecomeCoach, startLogout }

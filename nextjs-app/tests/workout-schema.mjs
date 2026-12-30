@@ -20,6 +20,8 @@ const NUMBERS = { work_ms: [1000, 86400000], rest_ms: [0, 3600000], rest_after_m
 for (const [field, [lo, hi]] of Object.entries({ ...RANGES, ...NUMBERS })) {
   for (const value of [lo, hi, lo - 1, hi + 1, lo + 0.5, lo + 0.25, String(lo), null, true, [], {}, { min: lo, max: hi }, { min: hi, max: lo }, { min: lo }, { min: lo, max: hi, x: 1 }, { min: lo, max: hi + 1 }]) add(`${field} ${JSON.stringify(value)}`, one({ [field]: value }))
 }
+for (const pace_effort of ['easy', 'medium', 'hard', 'suave', '', 1, null]) add(`esfuerzo ${pace_effort}`, one({ pace_effort }))
+add('esfuerzo y ritmo exacto', one({ pace_effort: 'easy', pace_ms_per_km: 300000 }))
 for (const reps of ['10-8-6', '10', '10-8-', '', '1000-1', Array(20).fill('5').join('-'), Array(21).fill('5').join('-')]) add(`reps "${reps}"`, one({ reps }))
 const LOADS = { kg: [0, 1000000], pct_1rm: [1, 150], pct_bw: [1, 500], band: [1, 5], machine: [1, 100], rpe: [1, 10], none: [1, 1], otra: [1, 1] }
 for (const [unit, [lo, hi]] of Object.entries(LOADS)) {

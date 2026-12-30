@@ -1,11 +1,12 @@
 import { useTranslations } from 'next-intl'
 import { useCallback, useMemo } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector, useStore } from 'react-redux'
 import { endBusy, hideToast, showToast, startBusy } from '@/packages/store/slices/ui.slice'
 import type { AppStore, RootState } from '@/packages/store/store'
 import { describeError } from '@/packages/utils/errors'
 
 export const useAppDispatch = useDispatch.withTypes<AppStore['dispatch']>()
+export const useReduxStore = useStore.withTypes<AppStore>()
 export const useAppSelector = useSelector.withTypes<RootState>()
 
 // Estado común: qué se está guardando, avisos en pantalla y errores en palabras claras.

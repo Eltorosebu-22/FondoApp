@@ -1,0 +1,145 @@
+-- Matriz de acceso de la migración 20 (docs/security/access-matrix.md).
+-- Todo corre en una transacción con rollback: no deja datos.
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create function tests.act_as(p_user_id uuid, p_extra jsonb default '{}') returns void language plpgsql as $$
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims',
+    (jsonb_build_object('sub', p_user_id, 'role', 'authenticated') || p_extra)::text, true);
+end $$;
+create function tests.act_as_anon() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+end $$;
+create function tests.act_as_postgres() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+create temp table tap (n bigint generated always as identity, line text);
+grant all on tap to public;
+insert into tap (line) select plan(67);
+
+select tests.act_as_postgres();
+insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-4000-8000-0000000000e1', 'te1@example.test', '{"full_name":"E1"}'), ('00000000-0000-4000-8000-0000000000e2', 'te2@example.test', '{"full_name":"E2"}'), ('00000000-0000-4000-8000-0000000000e3', 'te3@example.test', '{"full_name":"E3"}'), ('00000000-0000-4000-8000-0000000000e4', 'te4@example.test', '{"full_name":"E4"}'), ('00000000-0000-4000-8000-0000000000e5', 'te5@example.test', '{"full_name":"E5"}'), ('00000000-0000-4000-8000-0000000000e9', 'te9@example.test', '{"full_name":"E9"}');
+insert into identity.user_roles (user_id, role) values ('00000000-0000-4000-8000-0000000000e9', 'admin');
+create temp table kv (k text primary key, v text);
+grant all on kv to public;
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into kv select 'ta', (select identity.become_coach())::text;
+select tests.act_as('00000000-0000-4000-8000-0000000000e2', '{"aal":"aal1"}');
+insert into kv select 'tb', (select identity.become_coach())::text;
+select tests.act_as_postgres();
+select ops.dispatch_events();
+select ops.dispatch_events();
+update training.entitlements set plan_code = 'starter', max_workouts = 2 where tenant_id in (select v::uuid from kv);
+insert into training.athlete_access (tenant_id, athlete_user_id, status, version) values ((select v::uuid from kv where k = 'ta'), '00000000-0000-4000-8000-0000000000e3', 'active', 1), ((select v::uuid from kv where k = 'ta'), '00000000-0000-4000-8000-0000000000e4', 'frozen', 1);
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+select training.create_workout('71000000-0000-4000-8000-000000000001', 'Pierna', 'strength');
+select training.create_workout('71000000-0000-4000-8000-000000000002', 'Otra', 'strength');
+select training.set_workout_visibility('71000000-0000-4000-8000-000000000001', 'public');
+insert into kv select 't1', training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, null, jsonb_build_object('title','Pierna pesada','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[{"key":"i1","type":"cardio","duration_ms":60000,"pace_effort":"easy"}]}]}'::jsonb))::text;
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 1, 'el borrador se guarda, con ritmo suave');
+insert into tap (line) select is((select title from training.workouts where id = '71000000-0000-4000-8000-000000000001'), 'Pierna', 'la rutina no cambia');
+insert into tap (line) select is((select version from training.workouts where id = '71000000-0000-4000-8000-000000000001'), 1, 'ni crea version');
+insert into tap (line) select is((select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, null, jsonb_build_object('title','Pierna pesada','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[{"key":"i1","type":"cardio","duration_ms":60000,"pace_effort":"easy"}]}]}'::jsonb))), (select v::uuid from kv where k = 't1'), 'un reintento igual no choca');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, null, jsonb_build_object('title','Sin permiso','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, 'PT409', null, 'otro equipo sin el ultimo cambio recibe aviso');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, gen_random_uuid(), jsonb_build_object('title','Sin permiso','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, 'PT409', null, 'con uno viejo tambien');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 2, (select v::uuid from kv where k = 't1'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, 'PT409', null, 'ni sobre otra version');
+insert into tap (line) select is((select data ->> 'title' from training.workout_drafts), 'Pierna pesada', 'nada se piso');
+insert into kv select 't2', training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't1'), jsonb_build_object('title','Pierna B','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))::text;
+insert into tap (line) select ok((select v from kv where k = 't2') <> (select v from kv where k = 't1'), 'cada guardado cambia la clave');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[{"key":"i1","type":"cardio","duration_ms":60000,"pace_effort":"brutal"}]}]}'::jsonb))$q$, '23514', null, 'esfuerzo inventado');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[{"key":"i1","type":"cardio","duration_ms":60000,"pace_effort":"easy","pace_ms_per_km":300000}]}]}'::jsonb))$q$, '23514', null, 'esfuerzo y ritmo exacto juntos');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[{"key":"i1","type":"exercise"}]}]}'::jsonb))$q$, '23514', null, 'ejercicio sin resolver');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb) || '{"tenant_id":"x"}')$q$, '23514', null, 'dato de mas');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb) || '{"est_duration_min":"mucho"}')$q$, '23514', null, 'minutos invalidos');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb) || jsonb_build_object('objective', repeat('a', 130000)))$q$, '23514', null, 'demasiado grande');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), '[]'::jsonb)$q$, '23514', null, 'no es un borrador');
+insert into tap (line) select throws_ok($q$insert into training.workout_drafts (workout_id, tenant_id, workout_version, data) values ('71000000-0000-4000-8000-000000000002', (select v::uuid from kv where k = 'ta'), 1, '{}')$q$, '42501', null, 'nadie puede crear directo en la tabla');
+insert into tap (line) select throws_ok($q$update training.workout_drafts set data = '{}'$q$, '42501', null, 'nadie puede cambiar directo en la tabla');
+insert into tap (line) select throws_ok($q$delete from training.workout_drafts$q$, '42501', null, 'nadie puede borrar directo en la tabla');
+insert into tap (line) select throws_ok($q$select training.lock_my_workout('71000000-0000-4000-8000-000000000001')$q$, '42501', null, 'funcion interna cerrada');
+select tests.act_as('00000000-0000-4000-8000-0000000000e2', '{"aal":"aal1"}');
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 0, 'otro coach no ve el borrador');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','Robo','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, '42501', null, 'otro coach no lo guarda');
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'otro coach no lo pasa a la rutina');
+insert into tap (line) select throws_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'otro coach no lo descarta');
+select tests.act_as('00000000-0000-4000-8000-0000000000e3', '{"aal":"aal1"}');
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 0, 'su atleta no ve el borrador');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','Robo','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, '42501', null, 'su atleta no lo guarda');
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'su atleta no lo pasa a la rutina');
+insert into tap (line) select throws_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'su atleta no lo descarta');
+select tests.act_as('00000000-0000-4000-8000-0000000000e4', '{"aal":"aal1"}');
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 0, 'atleta congelado no ve el borrador');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','Robo','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, '42501', null, 'atleta congelado no lo guarda');
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'atleta congelado no lo pasa a la rutina');
+insert into tap (line) select throws_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'atleta congelado no lo descarta');
+select tests.act_as('00000000-0000-4000-8000-0000000000e5', '{"aal":"aal1"}');
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 0, 'alguien sin coach no ve el borrador');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','Robo','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, '42501', null, 'alguien sin coach no lo guarda');
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'alguien sin coach no lo pasa a la rutina');
+insert into tap (line) select throws_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'alguien sin coach no lo descarta');
+select tests.act_as('00000000-0000-4000-8000-0000000000e9', '{"aal":"aal1"}');
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 0, 'admin no ve el borrador');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, (select v::uuid from kv where k = 't2'), jsonb_build_object('title','Robo','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, '42501', null, 'admin no lo guarda');
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'admin no lo pasa a la rutina');
+insert into tap (line) select throws_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, '42501', null, 'admin no lo descarta');
+select tests.act_as('00000000-0000-4000-8000-0000000000e3', '{"aal":"aal1"}');
+insert into tap (line) select is((select training.get_workout('71000000-0000-4000-8000-000000000001') #>> '{workout,title}'), 'Pierna', 'el atleta ve la rutina de antes, no el borrador');
+select tests.act_as_anon();
+insert into tap (line) select throws_ok($q$select 1 from training.workout_drafts$q$, '42501', null, 'sin sesion no ve');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, null, '{}')$q$, '42501', null, 'sin sesion no llama');
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', null)$q$, '42501', null, 'sin sesion no llama');
+insert into tap (line) select throws_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', null)$q$, '42501', null, 'sin sesion no llama');
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't1'))$q$, 'PT409', null, 'Listo con uno viejo recibe aviso');
+insert into tap (line) select is((select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))), 2, 'Listo crea la version 2');
+insert into tap (line) select is((select title || difficulty || est_duration_min from training.workouts where id = '71000000-0000-4000-8000-000000000001'), 'Pierna Bhard45', 'y la rutina cambia');
+insert into tap (line) select is((select count(*)::int from training.workout_versions where workout_id = '71000000-0000-4000-8000-000000000001'), 1, 'la anterior queda guardada');
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 0, 'el borrador desaparece');
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't2'))$q$, 'PT409', null, 'Listo dos veces no repite');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 1, null, jsonb_build_object('title','Viejo','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, 'PT409', null, 'el equipo que se quedo en la version 1 recibe aviso');
+insert into kv select 't3', training.save_workout_draft('71000000-0000-4000-8000-000000000001', 2, null, jsonb_build_object('title','Tres','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))::text;
+insert into tap (line) select throws_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't1'))$q$, 'PT409', null, 'descartar uno viejo no borra el nuevo');
+insert into tap (line) select lives_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't3'))$q$, 'descarta el suyo');
+insert into tap (line) select lives_ok($q$select training.discard_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't3'))$q$, 'repetirlo no falla');
+insert into tap (line) select is((select title from training.workouts where id = '71000000-0000-4000-8000-000000000001'), 'Pierna B', 'la rutina queda como estaba');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 2, (select v::uuid from kv where k = 't3'), jsonb_build_object('title','Tras descartar','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, 'PT409', null, 'un equipo atrasado no lo revive');
+insert into tap (line) select throws_ok($q$select training.create_workout('71000000-0000-4000-8000-000000000003', 'Tercera', 'strength')$q$, '54000', null, 'el limite del plan sigue igual');
+insert into kv select 't4', training.save_workout_draft('71000000-0000-4000-8000-000000000001', 2, null, jsonb_build_object('title','Ajeno','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[{"key":"i1","type":"exercise","exercise_id":"72000000-0000-4000-8000-000000000001"}]}]}'::jsonb))::text;
+insert into tap (line) select throws_ok($q$select training.finish_workout_draft('71000000-0000-4000-8000-000000000001', (select v::uuid from kv where k = 't4'))$q$, '22023', null, 'un ejercicio que no es suyo no pasa');
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 1, 'y el borrador no se pierde');
+select training.set_workout_deleted('71000000-0000-4000-8000-000000000001', true);
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 2, (select v::uuid from kv where k = 't4'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, '22023', null, 'una rutina borrada no recibe cambios');
+select training.set_workout_deleted('71000000-0000-4000-8000-000000000001', false);
+select tests.act_as_postgres();
+update training.entitlements set plan_code = 'none' where tenant_id = (select v::uuid from kv where k = 'ta');
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 2, (select v::uuid from kv where k = 't4'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, 'PT402', null, 'sin plan no guarda');
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 1, 'pero su borrador sigue ahi');
+select tests.act_as_postgres();
+update training.entitlements set plan_code = 'starter' where tenant_id = (select v::uuid from kv where k = 'ta');
+update identity.profiles set status = 'deactivated' where user_id = '00000000-0000-4000-8000-0000000000e1';
+select tests.act_as('00000000-0000-4000-8000-0000000000e1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select training.save_workout_draft('71000000-0000-4000-8000-000000000001', 2, (select v::uuid from kv where k = 't4'), jsonb_build_object('title','X','objective','','discipline_code','strength','difficulty','hard','est_duration_min',45,'coach_notes','','content','{"schema":1,"blocks":[{"key":"b1","name":"A","base_type":"free","items":[]}]}'::jsonb))$q$, '42501', null, 'un coach desactivado no guarda');
+select tests.act_as_postgres();
+update identity.profiles set status = 'active' where user_id = '00000000-0000-4000-8000-0000000000e1';
+update training.workout_drafts set updated_at = now() - interval '29 days';
+select training.purge_archived();
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 1, 'a los 29 dias sigue');
+update training.workout_drafts set updated_at = now() - interval '31 days';
+select training.purge_archived();
+insert into tap (line) select is((select count(*)::int from training.workout_drafts), 0, 'a los 31 se borra');
+insert into tap (line) select is((select count(*)::int from training.workouts where id = '71000000-0000-4000-8000-000000000001'), 1, 'y la rutina se queda');
+
+insert into tap (line) select * from finish();
+select line from tap order by n;
+rollback;

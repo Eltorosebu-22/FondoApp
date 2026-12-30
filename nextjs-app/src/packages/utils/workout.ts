@@ -57,6 +57,11 @@ export const loadText = (load: LoadInterface | undefined, unit: WeightUnit): str
   }
 }
 
+const EFFORTS = { easy: 'suave', medium: 'medio', hard: 'fuerte' }
+const perKm = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+export const paceText = (item: ItemInterface): string =>
+  item.pace_effort ? `ritmo ${EFFORTS[item.pace_effort]}` : item.pace_ms_per_km !== undefined ? `${rangeText(item.pace_ms_per_km, perKm)} por km` : ''
+
 const pct = (item: ItemInterface) => [
   item.duration_ms !== undefined && rangeText(item.duration_ms, durationText),
   item.distance_m !== undefined && rangeText(item.distance_m, (m) => distanceText(m)),
@@ -69,7 +74,7 @@ export const itemText = (item: ItemInterface, unit: WeightUnit): string => {
   const sets = item.set_list ? `${item.set_list.length} series distintas` : item.sets !== undefined ? rangeText(item.sets) : ''
   const amount = pct(item).filter(Boolean).join(', ')
   const main = item.set_list ? sets : sets && (reps || amount) ? `${sets} × ${reps || amount}` : sets ? `${sets} series` : reps ? `${reps} reps` : amount
-  return [main, reps && amount, item.set_list ? '' : loadText(item.load, unit), item.unilateral && 'por lado'].filter(Boolean).join(', ')
+  return [main, reps && amount, item.set_list ? '' : loadText(item.load, unit), paceText(item), item.unilateral && 'por lado'].filter(Boolean).join(', ')
 }
 
 export const allItems = (content: ContentInterface): ItemInterface[] => content.blocks.flatMap((block) => block.items)

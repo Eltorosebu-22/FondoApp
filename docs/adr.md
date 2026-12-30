@@ -672,3 +672,16 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   4. **Teléfono del coach:** Hoy, Rutinas, Ejercicios, Calendario, Atletas. Contenido pasa a Tu cuenta, Mensualidades se abre desde Atletas y Revisiones desde Hoy. El atleta conserva sus pestañas.
 - **Cambia:** el menú de ADR-034. Precisa ADR-073: Revisiones es una pestaña de Atletas.
 - **Consecuencias:** una función nueva no entra al menú principal por defecto; primero se busca su lugar dentro de una sección. Solo cambia la navegación: no toca esquemas ni permisos.
+
+## ADR-075 Borrador de la rutina en la base y ritmo por esfuerzo
+- **Estado:** Aceptado por luis, 2026-12-30. Confirma la propuesta del punto 1 de ADR-072 y precisa ADR-047 y ADR-035.
+- **Contexto:** el editor no guardaba nada hasta tocar "Guardar": cerrar la página perdía el trabajo.
+- **Decisión:**
+  1. Hay un borrador por rutina, aparte de ella, y se guarda solo. La rutina cambia con el botón **Listo**, que crea la versión y borra el borrador. "Descartar cambios" lo borra sin tocar la rutina.
+  2. Si hay cambios más nuevos en otro equipo, este deja de guardar, avisa y el coach elige: abrir los nuevos o quedarse con los suyos. Nunca se encima sin avisar.
+  3. Se borra a los 30 días sin tocarlo.
+  4. El borrador solo lo ve su coach, aunque la rutina sea pública. No crea rutinas ni versiones, así que no toca el límite del plan. Sin plan no se guarda, pero el que había se conserva.
+  5. Con ejercicios de la IA sin resolver no se guarda, igual que la rutina (ADR-042).
+  6. Carrera y remo aceptan ritmo **suave, medio o fuerte** (`pace_effort`) o el exacto (`pace_ms_per_km`), no los dos.
+  7. Los formatos propios del coach se eligen al agregar un bloque, junto con los de Afondo. Si falta uno, también se crea ahí mismo, igual que en Ejercicios. Es una excepción a ADR-073, pedida por luis.
+- **Consecuencias:** ajustar la copia de un atleta sigue con su botón Guardar y sin borrador en la base: esa copia vive en `delivery`.

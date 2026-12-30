@@ -210,7 +210,7 @@ Si el texto no se entiende, se dice por qué, no se borra y el uso regresa solo.
 ### Armar una rutina
 Igual en panel y celular; en el celular cada ejercicio se abre en una hoja desde abajo.
 
-- **Borrador solo, rutina con botón (ADR-072).** Lo que lleva el coach se guarda solo como borrador. La rutina cambia hasta que toca el botón ("Listo" en el diseño, hoy "Guardar"), y ahí se crea la versión. Junto al título: "Guardando…", "Guardado hace un momento", "Sin señal. Se guarda en este equipo" o "No se pudo guardar" con "Intentar otra vez".
+- **Borrador solo, rutina con botón (ADR-072).** Lo que lleva el coach se guarda solo como borrador. La rutina cambia hasta que toca el botón (**Listo**), y ahí se crea la versión. Junto al título: "Guardando…", "Borrador guardado", "Sin señal. Se guarda en este equipo" o "No se pudo guardar" con "Intentar otra vez". Si hay cambios más nuevos en otro equipo, se elige: "Abrir los nuevos" o "Quedarme con estos" (ADR-075).
 - **Lo último que hizo.** En "Ver datos de" se elige un atleta. Cada ejercicio muestra "Último: 5 × 5, 97.5 kg, lun 14 dic" y, al abrirlo, sus 3 últimas veces con "Usar 97.5 kg". Un % del 1RM dice cuántos kilos son para esa persona.
 - **Tempo.** Cuatro opciones: Normal, Lento, Con pausa y Explosivo, más "A mi manera". Siempre se traduce: "Baja en 3 s, pausa 1 s, sube rápido".
 - **Ritmo.** En cardio: Suave, Medio, Fuerte o Exacto ("2:05 por 500 m").

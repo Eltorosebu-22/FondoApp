@@ -31,6 +31,7 @@ export interface ItemInterface {
   distance_m?: Range
   calories?: Range
   pace_ms_per_km?: Range
+  pace_effort?: 'easy' | 'medium' | 'hard' // o el ritmo exacto, no los dos
   hr_zone?: Range
   power_w?: Range
   cadence_rpm?: Range
@@ -95,6 +96,7 @@ export interface WorkoutInterface {
   visibility: 'private' | 'athletes' | 'public'
   exerciseIds: string[]
   isEmpty: boolean
+  hasDraft: boolean // cambios que aún no pasan a la rutina
   deleted: boolean
 }
 export interface VersionInterface { version: number; replacedAt: string; draft: DraftInterface }
@@ -103,6 +105,9 @@ export interface BuilderInterface {
   id: string
   token: string // versión de la rutina, o copia vigente de lo asignado
   athlete: { id: string; name: string; date: string } | null
-  draft: DraftInterface
+  saved: DraftInterface // la rutina como está hoy
+  draft: DraftInterface // lo que se está armando
+  draftToken: string | null // del último borrador guardado; null = no hay
+  draftAt: string | null // cuándo se guardó, si se retoma uno
   versions: VersionInterface[]
 }

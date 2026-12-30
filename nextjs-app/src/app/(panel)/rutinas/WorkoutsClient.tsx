@@ -12,7 +12,7 @@ import { Button, ButtonLink, IconButton } from '@/packages/ui/Button'
 import { Dialog } from '@/packages/ui/Dialog'
 import { Chips, SearchField, TextField } from '@/packages/ui/Field'
 import { IconTile } from '@/packages/ui/IconTile'
-import { EmptyState, PageHeader } from '@/packages/ui/Layout'
+import { Badge, EmptyState, PageHeader } from '@/packages/ui/Layout'
 import { NavIcon } from '@/packages/ui/NavIcon'
 import { workoutTemplate } from '@/packages/utils/exporting'
 import { readWorkouts } from '@/packages/utils/importing'
@@ -56,7 +56,7 @@ export const WorkoutsClient = ({ initial }: { initial: WorkoutsInterface }) => {
             <ul>
             {list.map((w) => (
               <li key={w.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-surface px-5 py-3 first:border-t-0 sm:px-6 ${GRID}`}>
-                <div className="flex w-full min-w-0 items-center gap-4 lg:w-auto"><IconTile name={disciplineIcon(w.discipline)} size={52} />{w.deleted || !canCreate ? <strong className="min-w-0 break-words">{w.title}</strong> : <Link href={`/rutinas/${w.id}`} className="min-w-0 font-bold break-words underline-offset-4 hover:underline">{w.title}</Link>}</div>
+                <div className="flex w-full min-w-0 items-center gap-4 lg:w-auto"><IconTile name={disciplineIcon(w.discipline)} size={52} />{w.deleted || !canCreate ? <strong className="min-w-0 break-words">{w.title}</strong> : <Link href={`/rutinas/${w.id}`} className="min-w-0 font-bold break-words underline-offset-4 hover:underline">{w.title}</Link>}{w.hasDraft && !w.deleted && <Badge>{t('draft')}</Badge>}</div>
                 <p className="w-full truncate text-mute lg:w-auto">{w.isEmpty ? t('noExercises') : w.exerciseIds.map((id) => exerciseNames[id]).filter(Boolean).slice(0, 4).join(', ')}</p>
                 <span className="min-w-0 break-words">{typeName.get(w.discipline)}</span>
                 <span className="tabular-nums">{w.minutes && `${w.minutes} min`}</span>

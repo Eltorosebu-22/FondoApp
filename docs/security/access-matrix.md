@@ -117,6 +117,17 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Training, borrador de la rutina (migración 20)
+**Confirmada por luis, 2026-12-30.** Borrador de coach_a. `mine` = atleta activo de coach_a, aunque la rutina sea pública · `frozen` = atleta congelado. El usuario desactivado no puede ejecutar nada.
+
+| Recurso | Acción | anon | mine | frozen | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|---|
+| `training.workout_drafts` | leer | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | |
+| `save_workout_draft()` | ejecutar | ❌ | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` con plan, rutina sin borrar y sin cambios más nuevos en otro equipo |
+| `finish_workout_draft()` | ejecutar | ❌ | ❌ | ❌ | cond: | ❌ | ❌ | Lo mismo, más las revisiones de `save_workout()` |
+| `discard_workout_draft()` | ejecutar | ❌ | ❌ | ❌ | cond: | ❌ | ❌ | Solo el borrador que tiene enfrente |
+| Tabla y `lock_my_workout()` | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+
 ## Training, tipos de rutina (migración 19)
 **Confirmada por luis, 2026-12-30.** `mine` = atleta activo de coach_a. El usuario desactivado no puede ejecutar nada.
 

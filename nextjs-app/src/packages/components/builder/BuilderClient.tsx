@@ -18,6 +18,7 @@ import { AddBlock } from './AddBlock'
 import { AiDialog } from './AiDialog'
 import { BlockCard } from './BlockCard'
 import { DetailsCard } from './DetailsCard'
+import { DraftStatus } from './DraftStatus'
 import { ItemDialog } from './ItemDialog'
 import { Library } from './Library'
 import { ResolveDialog } from './ResolveDialog'
@@ -36,8 +37,8 @@ export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
   const t = useTranslations('builder')
   const router = useRouter()
   const { hasPlan } = useSessionStore()
-  const store = useBuilderStore(initial)
-  const { builder, draft, isDirty, isSaving, canUndo, placeItem, startSave, undo, ai, unresolved } = store
+  const store = useBuilderStore(initial, hasPlan)
+  const { builder, draft, isDirty, isSaving, canUndo, placeItem, startSave, undo, ai, unresolved, sync, isBusy } = store
   const blocks = draft.content.blocks
   const [active, setActive] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -68,15 +69,23 @@ export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
       <Crumbs href={back} parent={forAthlete?.name ?? t('list')} current={draft.title} />
       <PageHeader
         title={draft.title || t('untitled')}
-        note={forAthlete ? t('onlyFor', { name: forAthlete.name, date: shortDay(forAthlete.date) }) : t('count', { blocks: blocks.length, items: items.length })}
+        note={forAthlete ? t('onlyFor', { name: forAthlete.name, date: shortDay(forAthlete.date) }) : <span className="flex flex-wrap items-center gap-x-4"><span>{t('count', { blocks: blocks.length, items: items.length })}</span>{hasPlan && !unresolved.length && <DraftStatus sync={sync} isStored={store.isStored} isDirty={isDirty} onRetry={store.retry} />}</span>}
         actions={<>
           {blocks.length > 0 && aiButton}
           <IconButton icon="undo" label={t('undo')} disabled={!canUndo} onClick={undo} />
+          {!forAthlete && isDirty && sync !== 'conflict' && <Button tone="quiet" busy={isBusy('discard')} onClick={() => store.startDiscard()}>{t('draft.discard')}</Button>}
           {builder.versions.length > 0 && <Button tone="quiet" onClick={() => setHistory(true)}>{t('versions.open')}</Button>}
-          {!forAthlete && items.length > 0 && <Button tone="outline" busy={isSaving} disabled={!canSave} onClick={async () => { if (!isDirty || await startSave()) router.push(`/calendario?rutina=${builder.id}`) }}>{t(isDirty ? 'saveAssign' : 'assign')}</Button>}
-          <Button busy={isSaving} disabled={!isDirty || !draft.title.trim() || !canSave} onClick={() => startSave()}>{isDirty ? t('save') : t('allSaved')}</Button>
+          {!forAthlete && items.length > 0 && <Button tone="outline" busy={isSaving} disabled={!canSave || !draft.title.trim() || sync === 'conflict'} onClick={async () => { if (!isDirty || await startSave()) router.push(`/calendario?rutina=${builder.id}`) }}>{t(isDirty ? 'saveAssign' : 'assign')}</Button>}
+          <Button busy={isSaving} disabled={!isDirty || !draft.title.trim() || !canSave || sync === 'conflict'} onClick={() => startSave()}>{t(!isDirty ? 'allSaved' : forAthlete ? 'save' : 'done')}</Button>
         </>}
       />
+      {sync === 'conflict' && <Note tone="warn" live>
+        <strong className="block">{t('draft.conflict')}</strong><p>{t('draft.conflictText')}</p>
+        <div className="flex flex-wrap gap-2 pt-3">
+          <Button small busy={isBusy('newer')} disabled={isBusy('mine')} onClick={() => store.startResolve('newer')}>{t('draft.newer')}</Button>
+          <Button small tone="outline" busy={isBusy('mine')} disabled={isBusy('newer')} onClick={() => store.startResolve('mine')}>{t('draft.mine')}</Button>
+        </div>
+      </Note>}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
           {!blocks.length && <EmptyState title={t('empty')} text={t('emptyText')} action={aiButton} />}
@@ -87,7 +96,7 @@ export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
               onBlock={(part) => store.changeBlock(block.key, part)} onMove={(by) => store.moveBlock(block.key, by)} onRemove={() => store.removeBlock(block.key)} onReviewed={() => store.clearReview(block.key)} />
           ))}
           {ai.text && <details className="rounded-field bg-surface px-4"><summary className="flex min-h-11 cursor-pointer items-center font-semibold text-link">{t('ai.original')}</summary><p className="pb-4 break-words whitespace-pre-line">{ai.text}</p></details>}
-          {blocks.length < 20 && <AddBlock formats={catalog.formats.filter((f) => f.inUse)} onAdd={store.addBlock} />}
+          {blocks.length < 20 && <AddBlock formats={catalog.formats.filter((f) => f.inUse)} canCreate={hasPlan} isSaving={isBusy('format')} onAdd={store.addBlock} onCreate={store.startCreateFormat} />}
         </div>
         <aside aria-label={t('panels.label')} className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-8">
           <div role="group" aria-label={t('panels.label')} className="grid grid-cols-3 gap-2">{PANELS.map((k) => <button key={k} type="button" aria-pressed={panel === k} onClick={() => setPanel(k)} className={`min-h-11 rounded-full px-2 font-bold ${panel === k ? 'bg-ink text-bg' : 'bg-surface hover:bg-surface-over active:bg-surface-down'}`}>{t(`panels.${k}`)}</button>)}</div>

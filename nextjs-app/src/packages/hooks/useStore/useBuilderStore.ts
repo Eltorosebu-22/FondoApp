@@ -2,18 +2,20 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import { browserDb } from '@/packages/supabase/client'
-import { supaCreateExercise, type ExerciseForm } from '@/packages/supabase/services/apiCatalog'
-import { supaAdjustAssignment, supaSaveWorkout } from '@/packages/supabase/services/apiWorkouts'
+import { supaCreateExercise, supaCreateFormat, type ExerciseForm } from '@/packages/supabase/services/apiCatalog'
+import { supaAdjustAssignment } from '@/packages/supabase/services/apiWorkouts'
 import { addMarks, clearReview, loadBuilder, markSaved, undoDraft, updateDraft } from '@/packages/store/slices/builder.slice'
 import type { AiDraftInterface } from '@/packages/types/AiDraftInterface'
-import type { BlockInterface, BuilderInterface, DraftInterface, ItemInterface } from '@/packages/types/WorkoutInterface'
+import type { BaseType, BlockInterface, BuilderInterface, DraftInterface, FormatParameters, ItemInterface } from '@/packages/types/WorkoutInterface'
+import { clearLocalDraft } from '@/packages/utils/localDraft'
 import { unwrap } from '@/packages/utils/result'
 import { plain } from '@/packages/utils/text'
 import { allItems, isUnresolved, newKey } from '@/packages/utils/workout'
 import { useAppDispatch, useAppSelector, useAppStore } from './useAppStore'
+import { isValidContent, useDraftSync } from './useDraftSync'
 import { useHydrate } from './useHydrate'
 
-export const useBuilderStore = (initial: BuilderInterface) => {
+export const useBuilderStore = (initial: BuilderInterface, hasPlan: boolean) => {
   const dispatch = useAppDispatch()
   const router = useRouter()
   const t = useTranslations('builder')
@@ -22,10 +24,15 @@ export const useBuilderStore = (initial: BuilderInterface) => {
   const builder = useHydrate(initial, loadBuilder)(state.data)
   const { draft } = builder
   const blocks = draft.content.blocks
+  // ¿Hay algo que "Listo" todavía no pasa a la rutina?
   const isDirty = state.saved !== null && JSON.stringify(state.saved) !== JSON.stringify(draft)
+  const unresolved = allItems(draft.content).filter(isUnresolved)
+  const drafts = useDraftSync(builder, hasPlan && !unresolved.length)
+  // Lo demás ya quedó guardado, en la base o en este equipo.
+  const isRisky = isDirty && (builder.mode === 'assignment' || !hasPlan || unresolved.length > 0)
 
   useEffect(() => {
-    if (!isDirty) return
+    if (!isRisky) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
     // Los enlaces del panel no recargan la página: también se pregunta ahí.
     const ask = (event: MouseEvent) => {
@@ -35,7 +42,7 @@ export const useBuilderStore = (initial: BuilderInterface) => {
     window.addEventListener('beforeunload', warn)
     document.addEventListener('click', ask, true)
     return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('click', ask, true) }
-  }, [isDirty, t])
+  }, [isRisky, t])
 
   const change = (part: Partial<DraftInterface>) => { dispatch(updateDraft(part)) }
   const setBlocks = (next: BlockInterface[]) => change({ content: { schema: 1, blocks: next } })
@@ -63,7 +70,6 @@ export const useBuilderStore = (initial: BuilderInterface) => {
     }))
   }
 
-  const unresolved = allItems(draft.content).filter(isUnresolved)
   // El borrador va después de lo que ya había: no borra nada y se puede deshacer.
   const addAiDraft = ({ content, ...marks }: AiDraftInterface, text: string) => {
     dispatch(addMarks({ ...marks, text }))
@@ -87,21 +93,30 @@ export const useBuilderStore = (initial: BuilderInterface) => {
     router.refresh()
   })
 
+  const startCreateFormat = async (name: string, type: BaseType, parameters: FormatParameters): Promise<string | null> => {
+    let id: string | null = null
+    await attempt('format', async () => {
+      id = unwrap(await supaCreateFormat(browserDb(), name, type, parameters))
+      router.refresh()
+    })
+    return id
+  }
+
+  // "Listo": pasa el borrador a la rutina. En la copia de un atleta se guarda directo (ADR-048).
   const startSave = () => attempt('builder', async () => {
-    // Se carga al guardar para no hacer más pesado abrir el editor. La base vuelve a revisar.
     if (unresolved.length) throw { code: '22023', message: t('ai.unresolved', { count: unresolved.length }) }
-    const { contentSchema } = await import('@/packages/schemas/workoutSchema')
-    if (!contentSchema.safeParse(draft.content).success) throw { code: '22023', message: t('invalid') }
-    const token = builder.mode === 'workout'
-      ? String(unwrap(await supaSaveWorkout(browserDb(), builder.id, Number(builder.token), draft)))
-      : unwrap(await supaAdjustAssignment(browserDb(), builder.id, builder.token, draft))
-    dispatch(markSaved({ token, draft }))
+    if (!await isValidContent(draft.content)) throw { code: '22023', message: t('invalid') }
+    if (builder.mode === 'workout') await drafts.finish()
+    else dispatch(markSaved({ id: builder.id, token: unwrap(await supaAdjustAssignment(browserDb(), builder.id, builder.token, draft)), draft }))
     notify(t('saved'))
     router.refresh()
   })
+  const startDiscard = () => attempt('discard', async () => { await drafts.discard(); notify(t('draft.discarded')) })
+  const startResolve = (choice: 'newer' | 'mine') => attempt(choice, () => drafts.resolve(choice))
   return {
     builder, draft, isDirty, isSaving: isBusy('builder'), isCreating: isBusy('exercise'), ai: state.ai, unresolved, canUndo: state.undo.length > 0,
-    change, changeBlock, addBlock, removeBlock, moveBlock, changeItem, removeItem, placeItem, undo: () => { dispatch(undoDraft()) }, startSave,
+    change, changeBlock, addBlock, removeBlock, moveBlock, changeItem, removeItem, placeItem, undo: () => { clearLocalDraft(builder.id); dispatch(undoDraft()) }, startSave, startDiscard, startResolve, startCreateFormat,
+    sync: state.sync, isStored: drafts.isStored, retry: drafts.retry, isBusy,
     addAiDraft, resolve, nextUnresolved, startCreateExercise, clearReview: (key: string) => { dispatch(clearReview(key)) },
   }
 }
