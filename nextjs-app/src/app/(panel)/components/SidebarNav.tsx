@@ -9,13 +9,14 @@ import { Avatar } from '@/packages/ui/Layout'
 import { Logo, NavIcon, type NavIconName } from '@/packages/ui/NavIcon'
 
 type Item = { href: string; key: NavIconName }
-const GROUPS: { key?: 'people' | 'training' | 'share'; items: Item[] }[] = [
-  { items: [{ href: '/inicio', key: 'home' }, { href: '/analisis', key: 'analysis' }] },
-  { key: 'people', items: [{ href: '/atletas', key: 'athletes' }, { href: '/calendario', key: 'calendar' }, { href: '/citas', key: 'appointments' }] },
-  { key: 'training', items: [{ href: '/rutinas', key: 'workouts' }, { href: '/ejercicios', key: 'exercises' }] },
-  { key: 'share', items: [{ href: '/contenido', key: 'content' }, { href: '/perfil', key: 'profile' }] },
+// Primero lo de todos los días (ADR-074). Una función nueva entra en una sección que ya existe.
+const GROUPS: { key?: 'business'; items: Item[] }[] = [
+  { items: [{ href: '/inicio', key: 'home' }, { href: '/rutinas', key: 'workouts' }, { href: '/ejercicios', key: 'exercises' }, { href: '/calendario', key: 'calendar' }, { href: '/atletas', key: 'athletes' }] },
+  { key: 'business', items: [{ href: '/citas', key: 'appointments' }, { href: '/analisis', key: 'analysis' }] },
 ]
 const BOTTOM: Item[] = [{ href: '/avisos', key: 'notices' }, { href: '/configuracion', key: 'settings' }]
+// Pantallas que se abren desde Configuración.
+const INSIDE_SETTINGS = ['/plan', '/contenido', '/perfil']
 type Props = { collapsed: boolean }
 
 const NavLink = ({ item, active, collapsed, dot }: { item: Item; active: boolean; collapsed: boolean; dot?: boolean }) => {
@@ -34,8 +35,8 @@ const NavLink = ({ item, active, collapsed, dot }: { item: Item; active: boolean
 const Links = ({ collapsed, path }: Props & { path: string }) => {
   const t = useTranslations('common')
   const { session } = useSessionStore()
-  // Suscripción vive dentro de Configuración.
-  const is = (href: string) => path === href || path.startsWith(`${href}/`) || (href === '/configuracion' && (path === '/plan' || path.startsWith('/plan/')))
+  const isIn = (href: string) => path === href || path.startsWith(`${href}/`)
+  const is = (href: string) => isIn(href) || (href === '/configuracion' && INSIDE_SETTINGS.some(isIn))
   return (
     <div className="flex h-full flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-3 pt-5 pb-3.5 [scrollbar-width:none]">
       <div className="mb-3.5 flex h-12 shrink-0 items-center gap-3 px-[13px]">

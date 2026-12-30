@@ -8,12 +8,14 @@ import type { ContentItemInterface, ContentPageInterface } from '@/packages/type
 import { Button } from '@/packages/ui/Button'
 import { Chips } from '@/packages/ui/Field'
 import { IconTile } from '@/packages/ui/IconTile'
+import { Crumbs } from '@/packages/ui/Crumbs'
 import { Badge, Card, EmptyState, PageHeader } from '@/packages/ui/Layout'
 import { ContentDialog } from './ContentDialog'
 
 const ICONS = { video: 'video', tip: 'content', workout: 'workouts' } as const
 export const ContentClient = ({ initial }: { initial: ContentPageInterface }) => {
   const t = useTranslations('content')
+  const common = useTranslations('common')
   const { hasPlan } = useSessionStore()
   const store = useContentStore(initial)
   const { items, isListed } = store.data
@@ -26,6 +28,7 @@ export const ContentClient = ({ initial }: { initial: ContentPageInterface }) =>
     : x.audience === 'athletes' ? <Badge>{t('status.athletes')}</Badge> : isListed ? <Badge tone="ok">{t('status.public')}</Badge> : <Badge tone="warn">{t('status.waiting')}</Badge>
   return (
     <>
+      <Crumbs href="/configuracion" parent={common('menu.settings')} current={t('title')} />
       <PageHeader title={t('title')} note={t('note')} actions={add} />
       {!items.length ? <EmptyState title={t('empty')} text={t('emptyText')} /> : (
         <Card className="max-w-[900px]" title={t('yours')} action={<Chips tone="night" label={t('filter')} value={filter} onPick={setFilter} options={[{ value: 'all', label: t('all') }, { value: 'athletes', label: t('status.athletes') }, { value: 'public', label: t('everyone') }, ...(items.length > alive.length ? [{ value: 'deleted', label: t('deletedOnes') }] : [])]} />}>

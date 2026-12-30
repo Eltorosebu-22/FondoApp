@@ -103,14 +103,16 @@ MXN, **IVA (16%) incluido**. Regla: ningún plan cuesta más que la opción popu
 Promociones con códigos de Stripe (porcentaje o monto), creados por el admin y ligados a quien recomienda: solo primera compra, una vez por coach, descuentan solo el primer pago, con vencimiento y máximo de usos. El admin también puede regalar un plan con fecha de fin (ADR-051). Los precios viven en `billing.plans`, nunca en código.
 
 ### Competencia (dic-2026)
-| App | Precio | Fuente |
-|---|---|---|
-| Kaizer (México) | MX$95 (3) / MX$350 (15) / MX$900 (50) / MX$2,800 (500) | comparasoftware.com |
-| QuickCoach | Gratis hasta 20 activos / Pro US$39 ilimitado | help.quickcoach.fit |
-| Hevy Coach | US$25 (10) / US$50 (25) / US$90 (50) | coachway.io (competidor) |
-| Everfit | Gratis 5 / US$29 (10) / US$49 (20) / US$95 (50) | quickcoach.fit (competidor) |
-| TrueCoach | US$29.98 (5) / US$69.98 (20) / US$164.98 (50) | quickcoach.fit (competidor) |
-| TrainingPeaks Coach | desde US$21.99 + US$9 por atleta premium + activación US$99 | trainingpeaks.com |
+Entre paréntesis, cuántos atletas incluye. Sin nombres ni enlaces, por decisión de luis.
+
+| Tipo de app | Precio al mes |
+|---|---|
+| Hecha en México | MX$95 (3) / MX$350 (15) / MX$900 (50) / MX$2,800 (500) |
+| Con plan gratis amplio | Gratis hasta 20 activos / US$39 ilimitado |
+| Internacional 1 | US$25 (10) / US$50 (25) / US$90 (50) |
+| Internacional 2 | Gratis 5 / US$29 (10) / US$49 (20) / US$95 (50) |
+| Internacional 3 | US$29.98 (5) / US$69.98 (20) / US$164.98 (50) |
+| Enfocada en resistencia | desde US$21.99 + US$9 por atleta premium + activación US$99 |
 
 ## 5. Costos y punto de equilibrio
 

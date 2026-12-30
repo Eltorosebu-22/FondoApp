@@ -185,7 +185,7 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
 - **Consecuencias:** como ya estaba decidido, se sirve desde una proyección precalculada y no con agregaciones en vivo: `delivery.athlete_week_stats`, una fila por coach, atleta, sesión y semana, actualizada por los eventos de asignación y de sesión completada. Solo cuenta lo ligado al coach, nunca lo que el atleta hace con otro.
 
 ## ADR-035 Prescripción por serie y técnicas de intensidad
-- **Contexto:** la prescripción ya cubría tempo, cluster, RIR, RPE, rangos y superseries. Al compararla con otras plataformas (BridgeAthletic, Hevy) y con guías de entrenamiento faltaban: series distintas entre sí, técnicas de intensidad, más formas de carga y ejercicio alternativo.
+- **Contexto:** la prescripción ya cubría tempo, cluster, RIR, RPE, rangos y superseries. Al compararla con otras plataformas y con guías de entrenamiento faltaban: series distintas entre sí, técnicas de intensidad, más formas de carga y ejercicio alternativo.
 - **Decisión (MVP):**
   1. **Series distintas:** `set_list` opcional; cada serie con `kind` (warmup, normal, top, backoff, failure), reps y carga. Si no existe, valen `sets`, `reps` y `load`.
   2. **Técnica:** `technique.type` = straight, cluster (grupos, reps por grupo, pausa), drop_set (bajadas, % que se quita), rest_pause (pausas, segundos) o myo_reps (miniseries, reps, pausa). Una por ejercicio. El cluster que ya existía pasa a este campo.

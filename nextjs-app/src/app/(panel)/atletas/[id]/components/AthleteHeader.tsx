@@ -1,12 +1,12 @@
 'use client'
 
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useAthleteStore } from '@/packages/hooks/useStore/useAthleteStore'
 import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
 import type { AthleteProfileInterface } from '@/packages/types/AthleteDetailInterface'
 import { Button, ButtonLink } from '@/packages/ui/Button'
+import { Crumbs } from '@/packages/ui/Crumbs'
 import { ConfirmDialog } from '@/packages/ui/Dialog'
 import { Avatar, Badge } from '@/packages/ui/Layout'
 import { NavIcon } from '@/packages/ui/NavIcon'
@@ -23,7 +23,7 @@ export const AthleteHeader = ({ initial }: { initial: AthleteProfileInterface })
   const hasSeat = session !== null && session.athletes < session.plan.maxAthletes
   return (
     <div className="flex flex-col gap-4">
-      <nav aria-label={t('path')} className="flex gap-2 text-mute"><Link href="/atletas" className="font-semibold text-link underline-offset-4 hover:underline">{t('list')}</Link><span aria-hidden="true">/</span><span>{athlete.name}</span></nav>
+      <Crumbs href="/atletas" parent={t('list')} current={athlete.name} />
       <div className="flex flex-wrap items-center gap-4">
         <Avatar name={athlete.name} size={64} />
         <div className="min-w-0 flex-1 basis-56">

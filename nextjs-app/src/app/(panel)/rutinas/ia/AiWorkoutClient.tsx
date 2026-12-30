@@ -1,12 +1,12 @@
 'use client'
 
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { AiText } from '@/packages/components/builder/AiText'
 import { useAiDraftStore } from '@/packages/hooks/useStore/useAiDraftStore'
 import type { DisciplineInterface } from '@/packages/types/WorkoutInterface'
 import { Button, ButtonLink } from '@/packages/ui/Button'
+import { Crumbs } from '@/packages/ui/Crumbs'
 import { SelectField } from '@/packages/ui/Field'
 import { Card, EmptyState, Meter, PageHeader } from '@/packages/ui/Layout'
 import { Note } from '@/packages/ui/Note'
@@ -27,7 +27,7 @@ export const AiWorkoutClient = ({ hasRoom, weightUnit, types, names }: Props) =>
   const isClosed = !hasRoom || (blocked !== '' && !text)
   return (
     <>
-      <nav aria-label={builder('path')} className="flex gap-2 text-mute"><Link href="/rutinas" className="font-semibold text-link underline-offset-4 hover:underline">{builder('list')}</Link><span aria-hidden="true">/</span><span>{t('title')}</span></nav>
+      <Crumbs href="/rutinas" parent={builder('list')} current={t('title')} />
       <PageHeader title={t('title')} note={t('text')} />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         {isClosed

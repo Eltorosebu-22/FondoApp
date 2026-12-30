@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -9,6 +8,7 @@ import { useSessionStore } from '@/packages/hooks/useStore/useSessionStore'
 import type { UnitsInterface } from '@/packages/types/SessionInterface'
 import type { BuilderInterface, CatalogInterface, ExerciseInterface, ItemInterface } from '@/packages/types/WorkoutInterface'
 import { Button, IconButton } from '@/packages/ui/Button'
+import { Crumbs } from '@/packages/ui/Crumbs'
 import { Dialog } from '@/packages/ui/Dialog'
 import { Card, EmptyState, PageHeader } from '@/packages/ui/Layout'
 import { Note } from '@/packages/ui/Note'
@@ -65,7 +65,7 @@ export const BuilderClient = ({ initial, catalog, units, timezone }: Props) => {
 
   return (
     <>
-      <nav aria-label={t('path')} className="flex gap-2 text-mute"><Link href={back} className="font-semibold text-link underline-offset-4 hover:underline">{forAthlete?.name ?? t('list')}</Link><span aria-hidden="true">/</span><span className="truncate">{draft.title}</span></nav>
+      <Crumbs href={back} parent={forAthlete?.name ?? t('list')} current={draft.title} />
       <PageHeader
         title={draft.title || t('untitled')}
         note={forAthlete ? t('onlyFor', { name: forAthlete.name, date: shortDay(forAthlete.date) }) : t('count', { blocks: blocks.length, items: items.length })}
