@@ -20,6 +20,7 @@ import { rosterReducer } from './slices/roster.slice'
 import { sessionReducer } from './slices/session.slice'
 import { settingsSlice } from './slices/settings.slice'
 import { uiReducer } from './slices/ui.slice'
+import { weekReducer } from './slices/week.slice'
 import { workoutsSlice } from './slices/workouts.slice'
 
 // Fuera de makeStore: combineReducers usa Math.random() y Next no lo permite al prerenderizar.
@@ -45,6 +46,7 @@ const reducer = combineReducers({
   session: sessionReducer,
   settings: settingsSlice.reducer,
   ui: uiReducer,
+  week: weekReducer,
   workouts: workoutsSlice.reducer,
 })
 

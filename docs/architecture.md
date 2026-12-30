@@ -412,6 +412,7 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Mis coaches (RLS de perfiles y contenido) | `coaching.athlete_access` | `(athlete_user_id, tenant_id) where status = 'active'` |
 | Coaches listados por nombre | `coaching.coach_profiles` | `(brand_name) where listing_status = 'listed'` |
 | Programas que siguen los atletas de un coach | `delivery.program_enrollments` | `program_enrollments_athlete_idx`: `(tenant_id, athlete_user_id, end_date) where status = 'active'` |
+| La semana de un atleta con sus copias (resumen semanal) | `delivery.assignments`, `delivery.snapshots` | `assignments_tenant_athlete_idx` y la llave de `snapshots`; 1.4 ms en desarrollo |
 | Deshacer un cambio de programa | `delivery.program_enrollments`, `delivery.assignments` | `program_enrollments_created_idx`, `program_enrollments_ended_idx`, `assignments_cancel_request_idx` |
 | Asignaciones de un programa | `delivery.assignments` | `assignments_program_day_idx`: único `(enrollment_id, program_day_id) where enrollment_id is not null` |
 | Programas del coach | `training.programs` | `programs_tenant_idx` |

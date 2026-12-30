@@ -19,6 +19,7 @@ import enrollments from './es/enrollments.json'
 import programs from './es/programs.json'
 import roster from './es/roster.json'
 import settings from './es/settings.json'
+import week from './es/week.json'
 import workouts from './es/workouts.json'
 
 export const messages = {
@@ -43,5 +44,6 @@ export const messages = {
   programs,
   roster,
   settings,
+  week,
   workouts,
 }

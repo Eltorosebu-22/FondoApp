@@ -1,0 +1,8 @@
+{
+  "see": "Ver semana", "seeOf": "Ver semana de {name}", "view": "Cómo verlo", "calendar": "Calendario", "week": "Por semana",
+  "of": "Semana del {from} al {to}", "before": "Semana anterior", "after": "Semana siguiente", "now": "Ir a esta semana",
+  "hint": "Lo que tiene asignado, con los ajustes que le hiciste. Toca una rutina para ver el detalle.",
+  "none": "Sin rutina", "today": "Hoy", "more": "+{count} más", "minutes": "{count} min", "unknown": "Ejercicio", "noAmount": "Sin indicación", "rest": "Descanso {time}", "superset": "Junto con el siguiente",
+  "completed": "Hecha", "missed": "No la hizo", "doing": "Entrenando", "custom": "Ajustada",
+  "profile": "Abrir sus entrenamientos", "loading": "Cargando la semana"
+}

@@ -2,7 +2,8 @@ import type { AssignmentInterface, AthleteProfileInterface, LogInterface, MaxInt
 import type { Json } from '@/packages/types/database'
 import type { ContentInterface } from '@/packages/types/WorkoutInterface'
 import type { LastTimeInterface } from '@/packages/types/LastResultsInterface'
-import { dayOf } from '@/packages/utils/dates'
+import type { WeekWorkoutInterface } from '@/packages/types/WeekInterface'
+import { addDays, dayOf } from '@/packages/utils/dates'
 import { run, type Result } from '@/packages/utils/result'
 import type { Db } from '../client'
 
@@ -36,6 +37,21 @@ export const supaReadAssignments = async (db: Db, tenantId: string, from: string
   if (error) return { data: null, error }
   return {
     data: data.map((a) => ({ id: a.id, athleteId: a.athlete_user_id, workoutId: a.workout_id, title: a.title, date: a.scheduled_date, status: a.status as AssignmentInterface['status'], isCustom: a.is_custom, minutes: a.est_duration_min })),
+    error: null,
+  }
+}
+// Una semana con la copia de cada rutina. De semana en semana: las copias pesan.
+export const supaReadWeek = async (db: Db, tenantId: string, athleteId: string, from: string): Promise<Result<WeekWorkoutInterface[]>> => {
+  const { data, error } = await run(db.schema('delivery').from('assignments')
+    .select('id, title, scheduled_date, status, is_custom, est_duration_min, snapshots(content:data->content, exercises:data->exercises)')
+    .eq('tenant_id', tenantId).eq('athlete_user_id', athleteId).neq('status', 'cancelled')
+    .gte('scheduled_date', from).lte('scheduled_date', addDays(from, 6)).order('scheduled_date').order('created_at'))
+  if (error) return { data: null, error }
+  return {
+    data: data.map((a) => ({
+      id: a.id, title: a.title, date: a.scheduled_date, status: a.status as AssignmentInterface['status'], isCustom: a.is_custom, minutes: a.est_duration_min,
+      content: a.snapshots.content as unknown as ContentInterface, names: Object.fromEntries((a.snapshots.exercises as { id: string; name: string }[]).map((e) => [e.id, e.name])),
+    })),
     error: null,
   }
 }
