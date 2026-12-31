@@ -759,3 +759,8 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   6. Por vencer: desde 3 días antes, igual para todos. Debe: al día siguiente del vencimiento.
   7. Solo el coach ve montos y pagos; ni el atleta ni el admin. Deber no quita acceso. Un pago no se edita: se anula. Al anular el último, la fecha regresa; con uno más viejo se avisa y el coach la revisa.
 - **Consecuencias:** solo pesos mexicanos. La bitácora no guarda montos. Al terminar la relación se borra la mensualidad y se conservan los pagos. El aviso de privacidad ya lo dice. Se quitan `currency`, `note` y `status` de la propuesta: no se usan.
+
+## ADR-082 La copia de datos incluye las mensualidades
+- **Estado:** Aceptado por luis, 2026-12-31. Amplía el punto 4 de ADR-062.
+- **Decisión:** el Excel lleva una hoja «Mensualidades» con cada pago anotado: atleta, fecha, monto, cómo pagó y si se anuló. La hoja «Pagos», que es de la suscripción a Afondo, pasa a llamarse «Tu suscripción».
+- **Consecuencias:** incluye pagos de atletas congelados y de quien ya no entrena con el coach (sin nombre), porque el coach los conserva (ADR-081). El archivo tiene montos y queda bajo su cuidado.

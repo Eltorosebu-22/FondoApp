@@ -20,7 +20,7 @@ const readAll = async (db: Db, tenantId: string, userId: string) => {
   const people = unwrap(await run(db.schema('identity').rpc('list_my_athletes')))
   const active = people.filter((p) => p.status === 'active').map((p) => p.user_id)
   const logColumns = 'id, athlete_user_id, title, completed_at, duration_s, rpe, notes, set_results(exercise_id, set_no, segment_no, reps, load_g, distance_m, duration_ms, calories, rir)'
-  const [me, organization, profile, contact, certifications, terms, catalog, workouts, contents, assignments, logs, mine, appointments, subscriptions, movements, consents, maxes] = await Promise.all([
+  const [me, organization, profile, contact, certifications, terms, catalog, workouts, contents, assignments, logs, mine, appointments, subscriptions, movements, consents, payments, maxes] = await Promise.all([
     run(db.schema('identity').from('profiles').select('full_name, contact_whatsapp, city, country, timezone, created_at').eq('user_id', userId).single()).then(unwrap),
     run(coaching.from('organizations').select('name, timezone, created_at').eq('id', tenantId).single()).then(unwrap),
     run(coaching.from('coach_profiles').select('*').eq('tenant_id', tenantId).maybeSingle()).then(unwrap),
@@ -37,6 +37,7 @@ const readAll = async (db: Db, tenantId: string, userId: string) => {
     run(billing.from('subscriptions').select('plan_code, bill_interval, status, created_at, current_period_end').eq('tenant_id', tenantId).order('created_at')).then(unwrap),
     all((a, b) => billing.from('subscription_ledger').select('kind, amount_cents, occurred_at').eq('tenant_id', tenantId).order('occurred_at').order('id').range(a, b)),
     all((a, b) => billing.from('consents').select('kind, plan_code, bill_interval, amount_cents, discount_cents, terms_version, accepted_at').eq('tenant_id', tenantId).order('accepted_at').order('id').range(a, b)),
+    all((a, b) => db.schema('roster').from('athlete_payments').select('athlete_user_id, amount_cents, paid_on, method, voided_at').eq('tenant_id', tenantId).order('paid_on').order('id').range(a, b)),
     // De a uno por atleta activo, como los ve en su ficha. En tandas para no saturar.
     (async () => {
       const found: { athlete: string; name: string; grams: number; at: string }[] = []
@@ -48,7 +49,7 @@ const readAll = async (db: Db, tenantId: string, userId: string) => {
     })(),
   ])
   return {
-    userId, me, organization, profile, contact, certifications, terms, catalog, contents, assignments, logs: [...logs, ...mine], appointments, subscriptions, movements, consents, maxes,
+    userId, me, organization, profile, contact, certifications, terms, catalog, contents, assignments, logs: [...logs, ...mine], appointments, subscriptions, movements, consents, payments, maxes,
     workouts: workouts.map((w) => ({ ...w, content: w.content as unknown as ContentInterface })),
     // De quien está congelado solo el nombre: es lo mismo que el coach ve en pantalla.
     people: people.map((p) => ({ id: p.user_id, name: p.full_name, isActive: p.status === 'active', whatsapp: p.status === 'active' ? p.contact_whatsapp : null })),

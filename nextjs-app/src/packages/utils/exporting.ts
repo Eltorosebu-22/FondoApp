@@ -8,6 +8,7 @@ import { blockText, editRange, itemText, loadText, mapRange, type WeightUnit } f
 const kilos = (grams: number | null) => (grams === null ? null : grams / 1000)
 const STATUS: Record<string, string> = { scheduled: 'Por hacer', completed: 'Hecha', requested: 'Solicitada', confirmed: 'Confirmada', cancelled: 'Cancelada', declined: 'Rechazada', expired: 'Vencida', started: 'Empezada' }
 const MOVEMENT: Record<string, string> = { paid: 'Pago', failed: 'Pago rechazado', refunded: 'Devolución', disputed: 'Aclaración con el banco' }
+const METHOD: Record<string, string> = { transfer: 'Transferencia', cash: 'Efectivo', other: 'Otro' }
 const word = (status: string) => STATUS[status] ?? status
 
 export const exerciseRows = (catalog: CatalogInterface): Cell[][] => {
@@ -35,6 +36,7 @@ export const exportSheets = (data: ExportInterface, unit: WeightUnit): SheetInte
   const day = (at: string | null) => (at ? dayOf(at, zone) : null)
   const exercise = new Map(data.catalog.exercises.map((e) => [e.id, e.name]))
   const people = new Map([...data.people.filter((p) => p.isActive).map((p) => [p.id, p.name] as const), [data.userId, data.me.full_name] as const])
+  const everyone = new Map(data.people.map((p) => [p.id, p.name]))
   const { profile, contact } = data
   const facts: [string, Cell | string[]][] = [
     ['Nombre', data.me.full_name], ['WhatsApp de tu cuenta', data.me.contact_whatsapp], ['País', data.me.country], ['Ciudad de tu cuenta', data.me.city], ['Cuenta creada', day(data.me.created_at)],
@@ -65,8 +67,9 @@ export const exportSheets = (data: ExportInterface, unit: WeightUnit): SheetInte
     { name: 'Resultados', widths: [28, 12, 28, 12, 12, 34, 28], rows: [['Atleta', 'Fecha', 'Rutina', 'Minutos', 'Esfuerzo', 'Comentario', 'Ejercicio', 'Serie', 'Reps', 'Carga (kg)', 'Distancia (m)', 'Tiempo (s)', 'Calorías', 'Reps en reserva'], ...results] },
     { name: 'Marcas', widths: [28, 30, 14, 14], rows: [['Atleta', 'Ejercicio', '1RM (kg)', 'Fecha'], ...data.maxes.map((m): Cell[] => [people.get(m.athlete), m.name, kilos(m.grams), day(m.at)])] },
     { name: 'Citas', widths: [28, 12, 10, 10, 26, 16, 24, 14], rows: [['Persona', 'Fecha', 'Empieza', 'Termina', 'Cita', 'Tipo', 'Lugar', 'Estado'], ...data.appointments.map((a): Cell[] => [people.get(a.athlete_user_id) ?? 'Otra persona', day(a.starts_at), timeOf(a.starts_at, zone), timeOf(a.ends_at, zone), a.title, a.kind === 'video' ? 'Videollamada' : 'Presencial', a.location_name, a.status === 'scheduled' ? 'Agendada' : word(a.status)])] },
+    { name: 'Mensualidades', widths: [28, 14, 14, 16, 12], rows: [['Atleta', 'Fecha', 'Monto (MXN)', 'Cómo pagó', 'Estado'], ...data.payments.map((p): Cell[] => [everyone.get(p.athlete_user_id) ?? 'Ya no entrena contigo', p.paid_on, p.amount_cents / 100, METHOD[p.method] ?? p.method, p.voided_at ? 'Anulado' : 'Pagado'])] },
     { name: 'Contenido', widths: [30, 14, 60, 40, 14], rows: [['Título', 'Tipo', 'Texto', 'Video', 'Publicado'], ...data.contents.map((c): Cell[] => [c.title, c.kind === 'tip' ? 'Consejo' : 'Video', c.body, c.video_url, day(c.published_at)])] },
-    { name: 'Pagos', widths: [24, 14, 14, 14, 40], rows: [['Movimiento', 'Fecha', 'Monto (MXN)', 'Plan', 'Detalle'],
+    { name: 'Tu suscripción', widths: [24, 14, 14, 14, 40], rows: [['Movimiento', 'Fecha', 'Monto (MXN)', 'Plan', 'Detalle'],
       ...data.subscriptions.map((s): Cell[] => ['Suscripción', day(s.created_at), null, s.plan_code, `${s.status}, ${s.bill_interval === 'year' ? 'anual' : 'mensual'}${s.current_period_end ? `, pagada hasta ${day(s.current_period_end)}` : ''}`]),
       ...data.consents.map((c): Cell[] => ['Aceptación de cobro', day(c.accepted_at), (c.amount_cents - c.discount_cents) / 100, c.plan_code, `Términos ${c.terms_version}`]),
       ...data.movements.map((m): Cell[] => [MOVEMENT[m.kind] ?? m.kind, day(m.occurred_at), m.amount_cents / 100, null, null])] },
