@@ -6,7 +6,7 @@ import { disciplineIcon } from '../constants/disciplines'
 import { usePlanStore } from '../hooks/useStore/usePlanStore'
 import { useWorkoutText } from '../hooks/useWorkoutText'
 import type { AssignmentInterface } from '../types/PlanInterface'
-import { Button } from '../ui/Button'
+import { TrainButton } from './TrainButton'
 import { Note, Pad, Row, Screen } from '../ui/Layout'
 import { Chips } from '../ui/Segmented'
 import { Text } from '../ui/Text'
@@ -43,7 +43,7 @@ export const WorkoutsView = () => {
             <Text kind="label" tone="now">{t('tabs.today')}</Text>
             <View><Text kind="wide" tone="white">{main.title}</Text><Text tone="white">{describe(main, coachName(main.tenantId))}</Text></View>
             <Text tone="white">{t('exercises', { count: allItems(main.content).length })}</Text>
-            <Button label={t('today.open')} tone="now" onPress={() => open(main)} />
+            <TrainButton workout={main} onOpen={() => open(main)} />
           </View>
         </Pad>
       )}

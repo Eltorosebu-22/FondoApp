@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking, View } from 'react-native'
 import { usePlanStore } from '../hooks/useStore/usePlanStore'
+import { useTrainingStore } from '../hooks/useStore/useTrainingStore'
 import { Muscles } from '../ui/BodyMap'
 import { Button, RoundButton } from '../ui/Button'
 import { Note, Pad, Screen } from '../ui/Layout'
@@ -9,6 +10,7 @@ import { Segmented } from '../ui/Segmented'
 import { Text } from '../ui/Text'
 import { useTheme } from '../ui/theme'
 import { goBack } from '../utils/navigation'
+import { chosen } from '../utils/training'
 import { isVideoUrl } from '../utils/video'
 import { allItems, amountText, howLines, loadText, maxOf, paceText, restText, setLines, tempoText } from '../utils/workout'
 
@@ -17,8 +19,10 @@ export const ExerciseView = ({ id, itemKey }: { id: string; itemKey: string }) =
   const { colors } = useTheme()
   const { plan, coachName } = usePlanStore()
   const [tab, setTab] = useState<'technique' | 'muscles'>('technique')
-  const workout = plan?.workouts.find((w) => w.id === id)
-  const item = workout && allItems(workout.content).find((i) => i.key === itemKey)
+  const { training } = useTrainingStore()
+  const workout = training?.workout.id === id ? training.workout : plan?.workouts.find((w) => w.id === id)
+  const found = workout && allItems(workout.content).find((i) => i.key === itemKey)
+  const item = found && (training?.workout.id === id ? chosen(found, training.swapped) : found)
   if (!plan || !workout || !item) return <Screen><Pad gap={12}><RoundButton icon="left" label={t('back')} onPress={goBack} /><Text kind="title">{t('workout.missingTitle')}</Text><Text>{t('workout.missingText')}</Text></Pad></Screen>
 
   const nameOf = (exerciseId?: string) => workout.exercises.find((e) => e.id === exerciseId)?.name
@@ -43,7 +47,7 @@ export const ExerciseView = ({ id, itemKey }: { id: string; itemKey: string }) =
   return (
     <Screen>
       <Pad gap={16}>
-        <View style={{ marginLeft: -12 }}><RoundButton icon="left" label={t('exercise.back')} onPress={goBack} /></View>
+        <View style={{ marginLeft: -12 }}><RoundButton icon="left" label={t(training?.workout.id === id ? 'exercise.backTraining' : 'exercise.back')} onPress={goBack} /></View>
         <Text kind="title" style={{ fontSize: 28, lineHeight: 32 }}>{exercise?.name ?? t(item.type === 'transition' ? 'workout.transition' : 'workout.noName')}</Text>
         {stats.length > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -62,7 +66,7 @@ export const ExerciseView = ({ id, itemKey }: { id: string; itemKey: string }) =
         {tab === 'muscles' ? <Muscles list={muscles} />
           : steps.length ? steps.map((step, i) => <View key={i} style={{ flexDirection: 'row', gap: 14 }}><View style={{ minWidth: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.now }}><Text kind="strong" maxFontSizeMultiplier={1.2} tone="night">{i + 1}</Text></View><Text style={{ flex: 1, paddingTop: 4 }}>{step.replace(/^\d+[.)]\s*/, '')}</Text></View>)
             : <Text tone="mute">{t('exercise.noTechnique')}</Text>}
-        <Button label={t('exercise.back')} onPress={goBack} />
+        <Button label={t(training?.workout.id === id ? 'exercise.backTraining' : 'exercise.back')} onPress={goBack} />
       </Pad>
     </Screen>
   )

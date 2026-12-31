@@ -14,9 +14,10 @@ export const durationText = (ms: number): string => {
   if (total % 60 === 0) return total % 3600 === 0 ? `${total / 3600} h` : `${total / 60} min`
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')} min`
 }
-const distanceText = (meters: number, unit: 'km' | 'mi'): string =>
+export const distanceText = (meters: number, unit: 'km' | 'mi'): string =>
   unit === 'mi' ? (meters >= 400 ? `${trim(meters / 1609.344, 2)} mi` : `${meters} m`) : meters >= 1000 ? `${trim(meters / 1000, 2)} km` : `${meters} m`
 
+export const weightText = (grams: number, units: UnitsInterface) => `${trim(grams / GRAMS[units.weight])} ${units.weight}`
 const BANDS = ['muy ligera', 'ligera', 'media', 'fuerte', 'muy fuerte']
 const MODES = { total: '', per_hand: ' por mano', added: ' de lastre', assisted: ' de ayuda' }
 // Con su máximo a la mano, el porcentaje se lee en kilos.

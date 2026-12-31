@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { planSlice } from '@/packages/store/slices/plan.slice'
 import { store, useAppDispatch, useAppSelector } from '@/packages/store/store'
 import { supaJoinCoach, supaReadPlan } from '@/packages/supabase/services/apiPlan'
+import type { AssignmentInterface } from '@/packages/types/PlanInterface'
 import { addDays, today, weekOf } from '@/packages/utils/dates'
 import { describeError } from '@/packages/utils/errors'
 import { unwrap } from '@/packages/utils/result'
@@ -15,7 +16,14 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 export const usePlanStore = () => {
   const dispatch = useAppDispatch()
   const { t } = useTranslation()
-  const plan = useAppSelector((s) => s.plan.data)
+  const saved = useAppSelector((s) => s.plan.data)
+  const queue = useAppSelector((s) => s.queue.list)
+  const activeId = useAppSelector((s) => s.training.active?.workout.id)
+  // Lo hecho en el teléfono cuenta de inmediato, aunque todavía no llegue a la base.
+  const plan = useMemo(() => saved && {
+    ...saved,
+    workouts: saved.workouts.map((w): AssignmentInterface => (queue.some((p) => p.log.assignment_id === w.id) ? { ...w, status: 'completed' } : w.id === activeId ? { ...w, status: 'in_progress' } : w)),
+  }, [saved, queue, activeId])
   const userId = useAppSelector((s) => s.session.user?.id)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')

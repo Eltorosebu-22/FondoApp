@@ -9,12 +9,14 @@ import { usePlanFresh } from '../hooks/useStore/usePlanFresh'
 import { useWorkoutText } from '../hooks/useWorkoutText'
 import type { AssignmentInterface } from '../types/PlanInterface'
 import { Button } from '../ui/Button'
+import { TrainButton } from './TrainButton'
 import { Avatar, Note, Pad, Pill, Row, Screen } from '../ui/Layout'
 import { Logo, NavIcon } from '../ui/NavIcon'
 import { Text } from '../ui/Text'
 import { GUTTER, useTheme } from '../ui/theme'
 import { addDays, dayLetter, dayNumber, longDay, shortDay, timeOf, today, weekOf } from '../utils/dates'
 import { JoinCoach } from './JoinCoach'
+import { QueueNote } from './QueueNote'
 
 export const TodayView = () => {
   const { t } = useTranslation()
@@ -43,6 +45,7 @@ export const TodayView = () => {
         </View>
         <Text kind="title">{first ? t('today.hello', { name: first }) : t('today.helloNoName')}</Text>
         {error !== '' && <Note text={error} />}
+        <QueueNote />
         <WeekStrip start={weekOf(day, plan.units.weekStart)} day={day} workouts={workouts} />
       </Pad>
 
@@ -55,7 +58,7 @@ export const TodayView = () => {
               <View style={{ marginBottom: 'auto' }}><Pill label={statusOf(main) || t('today.badge')} bg={main.status === 'completed' ? 'white' : 'now'} ink="night" /></View>
               <Text kind="title" tone="white" style={{ fontSize: 32, lineHeight: 36, marginTop: 90 }}>{main.title}</Text>
               <Text tone="white" style={{ paddingTop: 6, paddingBottom: 14 }}>{describe(main, coachName(main.tenantId))}</Text>
-              <Button label={t('today.open')} tone="now" onPress={() => open(main)} />
+              <TrainButton workout={main} onOpen={() => open(main)} />
             </View>
           </View>
         </Pad>

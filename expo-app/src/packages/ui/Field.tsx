@@ -14,7 +14,7 @@ export const Field = ({ label, hidden = false, ...props }: TextInputProps & { la
       <Text kind="label" aria-hidden>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: isFocused ? 2 : 1, padding: isFocused ? 0 : 1, borderColor: isFocused ? colors.link : colors.edge, backgroundColor: colors.bg }}>
         <TextInput aria-label={label} secureTextEntry={hidden && !isShown} onFocus={() => setIsFocused(true)} onBlur={() => setIsFocused(false)} selectionColor={colors.link} {...props}
-          style={{ flex: 1, minWidth: 0, minHeight: 52, paddingHorizontal: 16, fontFamily: FONTS.regular, fontSize: 16, color: colors.ink, outlineWidth: 0 }} />
+          style={{ flex: 1, minWidth: 0, minHeight: props.multiline ? 104 : 52, paddingHorizontal: 16, ...(props.multiline && { paddingVertical: 14, textAlignVertical: 'top' }), fontFamily: FONTS.regular, fontSize: 16, color: colors.ink, outlineWidth: 0, outlineStyle: 'none' as 'solid' }} />
         {hidden && <Pressable role="button" aria-label={t(isShown ? 'login.hide' : 'login.show')} onPress={() => setIsShown(!isShown)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 }}><Text kind="label" tone="link">{t(isShown ? 'login.hideShort' : 'login.showShort')}</Text></Pressable>}
       </View>
     </View>

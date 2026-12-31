@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { disciplineIcon } from '../constants/disciplines'
+import { TrainButton } from './TrainButton'
 import { usePlanStore } from '../hooks/useStore/usePlanStore'
 import { useWorkoutText } from '../hooks/useWorkoutText'
 import { RoundButton } from '../ui/Button'
@@ -75,6 +76,7 @@ export const WorkoutView = ({ id }: { id: string }) => {
         {tab === 'note' && (workout.notes ? (
           <View style={{ flexDirection: 'row', gap: 12 }}><Avatar name={coach} /><View style={{ flex: 1 }}><Text kind="strong">{coach}</Text><Text>{workout.notes}</Text></View></View>
         ) : <Text tone="mute">{t('workout.noNote')}</Text>)}
+        <TrainButton workout={workout} />
       </Pad>
     </Screen>
   )

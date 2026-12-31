@@ -1,0 +1,23 @@
+import type { AssignmentInterface } from './PlanInterface'
+import type { WeightMode } from './WorkoutInterface'
+
+export type TrainingMode = 'sets' | 'guided'
+// Una serie como la guarda la base: gramos, metros y milisegundos.
+export interface SetValues { reps?: number; duration_ms?: number; distance_m?: number; calories?: number; load_g?: number; weight_mode?: WeightMode; load_level?: number }
+export interface ScoreValues { rounds?: number; reps?: number; duration_ms?: number }
+// Lo que se está entrenando. Lleva su propia copia: si el coach cambia o quita la rutina mientras, no se pierde.
+export interface TrainingInterface {
+  logId: string; userId: string; workout: AssignmentInterface; startedAt: number; lastAt: number; step: number
+  sets: Record<string, SetValues[]>; scores: Record<string, ScoreValues>
+  seen: string[] // pasos que pasó en "Solo seguir"
+  swapped: string[] // ejercicios que cambió por la alternativa del coach
+}
+export interface LogInterface {
+  id: string; assignment_id: string; snapshot_id: string; title: string; discipline_code?: string; started_at: string; completed_at: string; duration_s: number
+  tracking: 'sets' | 'guided' | 'mixed'; rpe?: number; notes?: string; completed_items: string[]
+  items: { key: string; name: string; exercise_id?: string }[]
+  sets: (SetValues & { item_key: string; set_no: number; exercise_id?: string })[]
+  scores: (ScoreValues & { block_key: string })[]
+}
+// Terminada y guardada en el teléfono, en espera de llegar a la base. `error`: la base la rechazó y reintentar no la arregla.
+export interface PendingLogInterface { userId: string; log: LogInterface; error: string | null }

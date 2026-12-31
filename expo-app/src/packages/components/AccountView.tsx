@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { usePlanStore } from '../hooks/useStore/usePlanStore'
+import { useQueueStore } from '../hooks/useStore/useQueueStore'
+import { useTrainingStore } from '../hooks/useStore/useTrainingStore'
 import { useSessionStore } from '../hooks/useStore/useSessionStore'
 import { Button, RoundButton } from '../ui/Button'
-import { Avatar, Pad, Screen } from '../ui/Layout'
+import { Avatar, Note, Pad, Screen } from '../ui/Layout'
 import { Text } from '../ui/Text'
 import { useTheme } from '../ui/theme'
 import { goBack } from '../utils/navigation'
@@ -15,6 +17,8 @@ export const AccountView = () => {
   const { colors } = useTheme()
   const { user, isSaving, startLogout } = useSessionStore()
   const { plan } = usePlanStore()
+  const { pending } = useQueueStore()
+  const { training } = useTrainingStore()
   const [isAsking, setIsAsking] = useState(false)
   return (
     <Screen>
@@ -29,6 +33,7 @@ export const AccountView = () => {
         <View style={{ height: 1, backgroundColor: colors.line }} />
         {isAsking ? <>
           <Text kind="subtitle" role="heading">{t('account.logoutTitle')}</Text><Text>{t('account.logoutText')}</Text>
+          {(pending.length > 0 || training) && <Note tone="err" text={t('account.lose')} />}
           <Button label={t('account.confirm')} busy={isSaving} onPress={startLogout} /><Button label={t('account.stay')} tone="soft" onPress={() => setIsAsking(false)} />
         </> : <Button label={t('account.logout')} tone="soft" onPress={() => setIsAsking(true)} />}
       </Pad>

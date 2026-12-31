@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState } from 'react-native'
 import { enter, leave } from '@/packages/store/slices/session.slice'
-import { useAppDispatch, useAppSelector } from '@/packages/store/store'
+import { store, useAppDispatch, useAppSelector } from '@/packages/store/store'
 import { supaHasSession, supaKeepFresh, supaListFactors, supaLogin, supaLogout, supaMfaLevel, supaOnSignedOut, supaVerifyFactor } from '@/packages/supabase/services/apiAuth'
 import type { UserInterface } from '@/packages/types/SessionInterface'
 import { unwrap, type AppError } from '@/packages/utils/result'
@@ -49,8 +49,8 @@ export const useSessionStore = () => {
   // Aunque no haya señal, el teléfono se limpia.
   const startLogout = async () => {
     setIsSaving(true)
+    dispatch(leave({ keep: false }))
     await supaLogout()
-    dispatch(leave())
   }
   return { user, isSaving, error, needsCode: pending !== null, startLogin, startCode, startLogout }
 }
@@ -59,12 +59,12 @@ export const useSessionStore = () => {
 export const useSessionWatch = () => {
   const dispatch = useAppDispatch()
   const isIn = useAppSelector((s) => s.session.user !== null)
-  useEffect(() => supaOnSignedOut(() => dispatch(leave())), [dispatch])
+  useEffect(() => supaOnSignedOut(() => { if (store.getState().session.user) dispatch(leave({ keep: true })) }), [dispatch])
   useEffect(() => {
     if (!isIn) return
     const check = async (state: string) => {
       supaKeepFresh(state === 'active')
-      if (state === 'active' && !(await supaHasSession())) dispatch(leave())
+      if (state === 'active' && !(await supaHasSession())) dispatch(leave({ keep: true }))
     }
     check(AppState.currentState ?? 'active')
     const watch = AppState.addEventListener('change', check)
