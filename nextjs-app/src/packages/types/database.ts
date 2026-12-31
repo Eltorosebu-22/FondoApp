@@ -1585,6 +1585,7 @@ export type Database = {
           id: string
           is_adjusted: boolean | null
           is_custom: boolean
+          move_request_id: string | null
           planned_date: string | null
           previous_snapshot_ids: string[]
           program_day_id: string | null
@@ -1611,6 +1612,7 @@ export type Database = {
           id: string
           is_adjusted?: never
           is_custom?: boolean
+          move_request_id?: string | null
           planned_date?: string | null
           previous_snapshot_ids?: string[]
           program_day_id?: string | null
@@ -1636,6 +1638,7 @@ export type Database = {
           id?: string
           is_adjusted?: never
           is_custom?: boolean
+          move_request_id?: string | null
           planned_date?: string | null
           previous_snapshot_ids?: string[]
           program_day_id?: string | null
@@ -1848,8 +1851,17 @@ export type Database = {
           created_request_id: string
           end_date: string
           ended_request_id: string | null
+          gaps: NonNullable<Json>
+          goal_date: string | null
+          goal_name: string | null
           id: string
+          is_end_fixed: boolean
           is_main: boolean
+          last_move: Json | null
+          pause_request_id: string | null
+          paused_end_date: string | null
+          paused_from: string | null
+          paused_until: string | null
           phases: string[]
           previous_end_date: string | null
           program_id: string
@@ -1859,8 +1871,9 @@ export type Database = {
           tenant_id: string
           title: string
           updated_at: string
+          undo_move: undefined | null
         }
-        ComputedFields: never
+        ComputedFields: "undo_move"
         Insert: {
           anchor_date: string
           athlete_user_id: string
@@ -1868,8 +1881,17 @@ export type Database = {
           created_request_id: string
           end_date: string
           ended_request_id?: string | null
+          gaps?: NonNullable<Json>
+          goal_date?: string | null
+          goal_name?: string | null
           id: string
+          is_end_fixed?: boolean
           is_main: boolean
+          last_move?: Json | null
+          pause_request_id?: string | null
+          paused_end_date?: string | null
+          paused_from?: string | null
+          paused_until?: string | null
           phases: string[]
           previous_end_date?: string | null
           program_id: string
@@ -1887,8 +1909,17 @@ export type Database = {
           created_request_id?: string
           end_date?: string
           ended_request_id?: string | null
+          gaps?: NonNullable<Json>
+          goal_date?: string | null
+          goal_name?: string | null
           id?: string
+          is_end_fixed?: boolean
           is_main?: boolean
+          last_move?: Json | null
+          pause_request_id?: string | null
+          paused_end_date?: string | null
+          paused_from?: string | null
+          paused_until?: string | null
           phases?: string[]
           previous_end_date?: string | null
           program_id?: string
@@ -2108,6 +2139,7 @@ export type Database = {
         Args: { p_athletes: string[]; p_dates: string[]; p_tenant: string }
         Returns: undefined
       }
+      check_main: { Args: { p_enrollment_id: string }; Returns: undefined }
       close_enrollment: {
         Args: {
           p_enrollment: Omit<
@@ -2155,11 +2187,66 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      list_paused_workouts: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          athlete_user_id: string
+          enrollment_id: string
+          est_duration_min: number
+          id: string
+          scheduled_date: string
+          title: string
+          workout_id: string
+        }[]
+      }
       lock_athletes: {
         Args: { p_athletes: string[]; p_statuses: string[]; p_tenant: string }
         Returns: undefined
       }
+      lock_enrollments: {
+        Args: { p_ids: string[]; p_tenant: string }
+        Returns: undefined
+      }
       log_title: { Args: { p_log_id: string }; Returns: string }
+      move_enrollment: {
+        Args: {
+          p_days: number
+          p_end: string
+          p_from: string
+          p_loose: boolean
+          p_pause: string
+          p_request_id: string
+          p_row: Omit<
+            Database["delivery"]["Tables"]["program_enrollments"]["Row"],
+            Database["delivery"]["Tables"]["program_enrollments"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      move_note: {
+        Args: {
+          p_days: number
+          p_from: string
+          p_kind: string
+          p_request_id: string
+          p_row: Omit<
+            Database["delivery"]["Tables"]["program_enrollments"]["Row"],
+            Database["delivery"]["Tables"]["program_enrollments"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      move_program: {
+        Args: {
+          p_days: number
+          p_end: string
+          p_enrollment_ids: string[]
+          p_from: string
+          p_loose?: boolean
+          p_request_id: string
+        }
+        Returns: undefined
+      }
       on_coach_role_granted: {
         Args: {
           p_event_id: string
@@ -2178,6 +2265,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      pause_program: {
+        Args: {
+          p_end?: string
+          p_enrollment_ids: string[]
+          p_from: string
+          p_loose?: boolean
+          p_request_id: string
+          p_until?: string
+        }
+        Returns: undefined
+      }
+      plan_day: { Args: { p_day: string; p_gaps: Json }; Returns: string }
       preview_program: {
         Args: {
           p_athletes: string[]
@@ -2227,9 +2326,32 @@ export type Database = {
         }
         Returns: undefined
       }
+      release_loose: {
+        Args: {
+          p_from: string
+          p_row: Omit<
+            Database["delivery"]["Tables"]["program_enrollments"]["Row"],
+            Database["delivery"]["Tables"]["program_enrollments"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      resume_program: {
+        Args: {
+          p_end?: string
+          p_enrollment_ids: string[]
+          p_on: string
+          p_request_id: string
+        }
+        Returns: undefined
+      }
       save_workout_log: {
         Args: { p_expected_version?: number; p_log: Json }
         Returns: number
+      }
+      set_program_goal: {
+        Args: { p_date: string; p_enrollment_ids: string[]; p_name: string }
+        Returns: undefined
       }
       start_assignment: {
         Args: { p_assignment_id: string; p_snapshot_id: string }
@@ -2252,6 +2374,15 @@ export type Database = {
           p_from: string
           p_plan: Json
           p_replace: boolean
+        }
+        Returns: undefined
+      }
+      undo_move: {
+        Args: {
+          p_row: Omit<
+            Database["delivery"]["Tables"]["program_enrollments"]["Row"],
+            Database["delivery"]["Tables"]["program_enrollments"]["ComputedFields"]
+          >
         }
         Returns: undefined
       }

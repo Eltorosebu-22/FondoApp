@@ -1,7 +1,7 @@
 import type { ContentInterface } from './WorkoutInterface'
 
 export interface AthleteProfileInterface { userId: string; relationshipId: string; name: string; whatsapp: string | null; status: 'active' | 'frozen'; since: string; upcoming: number }
-export interface AssignmentInterface { id: string; athleteId: string; workoutId: string; title: string; date: string; status: 'scheduled' | 'in_progress' | 'completed'; isCustom: boolean; minutes: number | null }
+export interface AssignmentInterface { id: string; athleteId: string; workoutId: string; title: string; date: string; status: 'scheduled' | 'in_progress' | 'completed'; isCustom: boolean; minutes: number | null; enrollmentId: string | null }
 export interface SetResultInterface { item_key: string; set_no: number; segment_no: number; exercise_id: string | null; reps: number | null; load_g: number | null; weight_mode: string | null; load_level: number | null; rir: number | null; distance_m: number | null; duration_ms: number | null; calories: number | null }
 export interface LogInterface {
   id: string

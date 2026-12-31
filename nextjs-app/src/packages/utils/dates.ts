@@ -17,6 +17,7 @@ export const weekdayOf = (day: string): number => new Date(`${day}T00:00:00Z`).g
 export const mondayOf = (day: string): string => addDays(day, 1 - weekdayOf(day))
 export const weekOf = (day: string, start: 'monday' | 'sunday'): string => (start === 'monday' ? mondayOf(day) : addDays(day, -(weekdayOf(day) % 7)))
 export const daysFrom = (day: string, count: number): string[] => Array.from({ length: count }, (_, i) => addDays(day, i))
+export const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 export const isDay = (text: unknown): text is string => typeof text === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
 export const weekdayName = (day: string) => capital(format(day, { weekday: 'short' }).replace('.', ''))
 

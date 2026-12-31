@@ -30,7 +30,7 @@ export const EnrollmentsClient = ({ initial, picked }: { initial: EnrollmentsInt
             {following.length ? (
               <section aria-label={t('following')} className="overflow-hidden rounded-card border border-surface bg-bg">
                 <h2 className="bg-soft px-5 py-3">{t('following')}</h2>
-                <ul>{following.map((e) => <EnrollmentRow key={e.id} enrollment={e} today={data.today} name={people.get(e.athleteId)!} isSaving={isBusy} onEnd={() => startEnd(e, firstName(people.get(e.athleteId)!))} href={`/atletas/${e.athleteId}/entrenamientos`} />)}</ul>
+                <ul>{following.map((e) => <EnrollmentRow key={e.id} enrollment={e} today={data.today} name={people.get(e.athleteId)!} isSaving={isBusy} onEnd={() => startEnd(e, firstName(people.get(e.athleteId)!))} href={`/calendario/atleta?atleta=${e.athleteId}`} />)}</ul>
               </section>
             ) : <EmptyState title={t('empty')} text={t('emptyText')} />}
           </div>

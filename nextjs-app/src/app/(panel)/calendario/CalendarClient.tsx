@@ -22,7 +22,7 @@ import { RepeatWeek } from './components/RepeatWeek'
 export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface; picked: string | null }) => {
   const t = useTranslations('calendar')
   const { calendar, isSaving, notify, startApply } = useCalendarStore(initial)
-  const { from, today, athletes, workouts, assignments } = calendar
+  const { from, today, athletes, workouts, assignments, paused } = calendar
   const [changes, setChanges] = useState<CalendarChange[]>([])
   const [routine, setRoutine] = useState(workouts.some((w) => w.id === picked) ? picked : null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -69,7 +69,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
   return (
     <>
       <PageHeader
-        title={t('weekOf', { from: dayMonth(from), to: dayMonth(days[6]) })} note={t('hint')}
+        title={t('title')} note={t('weekOf', { from: dayMonth(from), to: dayMonth(days[6]) })}
         actions={<>
           <Link aria-label={t('before')} href={`/calendario?semana=${addDays(from, -7)}`} title={t('before')} className="inline-flex size-12 items-center justify-center rounded-full bg-surface text-link hover:bg-surface-over active:bg-surface-down"><Icon name="left" /></Link>
           <Link aria-label={t('after')} href={`/calendario?semana=${addDays(from, 7)}`} title={t('after')} className="inline-flex size-12 items-center justify-center rounded-full bg-surface text-link hover:bg-surface-over active:bg-surface-down"><Icon name="right" /></Link>
@@ -105,6 +105,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
                             ? <button key={c.id} type="button" title={c.title} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', `puesta:${c.id}`)} aria-pressed={selected === c.id} onClick={() => { setSelected(selected === c.id ? null : c.id); setRoutine(null) }} className={css}>{c.title}{minutesOf(c)}</button>
                             : <span key={c.id} title={c.title} className={css}>{c.title}<span className="block font-normal">{c.status === 'completed' ? t('completed') : t('missed')}</span></span>
                         })}
+                        {paused.filter((p) => p.athleteId === a.id && p.date === d).map((p) => <span key={p.id} title={p.title} className="w-full rounded-xl border-2 border-dashed border-edge bg-off px-2 py-1.5 text-left text-[14px] leading-5 font-semibold break-words text-off-ink">{p.title}<span className="block font-normal">{t('paused')}</span></span>)}
                         {d >= today && <button type="button" aria-label={t('put', { name: a.name, day: inDay(d) })} onClick={() => tap(a.id, d)} className="min-h-6 flex-1 rounded-xl hover:bg-surface" />}
                       </div>
                     </td>
@@ -124,7 +125,7 @@ export const CalendarClient = ({ initial, picked }: { initial: CalendarInterface
               <Button small tone="quiet" onClick={() => { setChanges(remove(changes, current.id)); setSelected(null) }}>{t('remove')}</Button>
               <IconButton icon="close" label={t('close')} onClick={() => setSelected(null)} className="text-white! hover:bg-white/10!" /></>
           ) : (
-            <><div className="min-w-0 flex-1 basis-48"><strong>{t('pendingChanges', { count: changes.length })}</strong>{crowded && <p className="flex items-center gap-2"><Icon name="alert" size={16} />{t('crowded', { name: firstName(athletes.find((a) => a.id === crowded.athleteId)?.name ?? ''), total: cells.filter((x) => x.athleteId === crowded.athleteId && x.date === crowded.date).length, day: inDay(crowded.date) })}</p>}</div><Button tone="quiet" onClick={() => setChanges([])}>{t('discard')}</Button><button type="button" disabled={isSaving} onClick={apply} className="min-h-12 rounded-full bg-now px-6 text-[17px] font-bold text-night disabled:cursor-not-allowed disabled:opacity-55">{t('apply')}</button></>
+            <><div className="min-w-0 flex-1 basis-48"><strong>{t('pendingChanges', { count: changes.length })}</strong>{crowded && <p className="flex items-center gap-2"><Icon name="alert" size={16} />{t('crowded', { name: firstName(athletes.find((a) => a.id === crowded.athleteId)?.name ?? ''), total: cells.filter((x) => x.athleteId === crowded.athleteId && x.date === crowded.date).length, day: inDay(crowded.date) })}</p>}</div><Button tone="quiet" onClick={() => setChanges([])}>{t('discard')}</Button><button type="button" disabled={isSaving} onClick={apply} className="min-h-12 rounded-full bg-now px-6 text-[17px] font-bold text-night disabled:cursor-not-allowed disabled:opacity-55">{t('applyCount', { count: changes.length })}</button></>
           )}
         </div>
       )}

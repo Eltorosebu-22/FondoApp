@@ -8,7 +8,7 @@ import { ButtonLink } from '@/packages/ui/Button'
 import { IconTile } from '@/packages/ui/IconTile'
 import { NavIcon } from '@/packages/ui/NavIcon'
 import { Avatar, Badge, Card, PageHeader } from '@/packages/ui/Layout'
-import { longDay } from '@/packages/utils/dates'
+import { longDay, shortDay } from '@/packages/utils/dates'
 import { firstName } from '@/packages/utils/text'
 import { RequestCards } from '../atletas/components/RequestCards'
 import { useAttentionText } from '../atletas/components/useAttentionText'
@@ -20,7 +20,10 @@ export const HomeClient = ({ home, initialRoster }: { home: HomeInterface; initi
   const common = useTranslations('common')
   const attentionText = useAttentionText()
   const { roster } = useRosterStore(initialRoster)
-  const needy = roster.athletes.filter((a) => a.status === 'active' && a.attention.length)
+  const programs = home.programs.filter((p) => roster.athletes.some((a) => a.userId === p.athleteId && a.status === 'active'))
+  // En pausa no tiene rutinas a propósito: ya sale su propio aviso.
+  const isPaused = (id: string) => programs.some((p) => p.athleteId === id && p.kind === 'paused')
+  const needy = roster.athletes.map((a) => ({ ...a, attention: a.attention.filter((r) => r.type !== 'no_workouts' || !isPaused(a.userId)) })).filter((a) => a.status === 'active' && a.attention.length)
   const nameOf = (id: string) => roster.athletes.find((a) => a.userId === id)?.name ?? ''
   const sessions = home.sessions.filter((s) => nameOf(s.athleteId))
   const steps = [
@@ -55,7 +58,14 @@ export const HomeClient = ({ home, initialRoster }: { home: HomeInterface; initi
                 : <ButtonLink small tone="outline" href={`/atletas/${a.userId}`}>{common('view')}</ButtonLink>}
             </div>
           ))}
-          {!needy.length && <p className="text-mute">{t('attention.empty')}</p>}
+          {programs.map((p) => (
+            <div key={`${p.athleteId}-${p.title}-${p.kind}`} className={ROW}>
+              <Avatar name={nameOf(p.athleteId)} />
+              <div className="min-w-0 flex-1 basis-32"><strong>{nameOf(p.athleteId)}</strong><p className="text-mute">{t(`programs.${p.kind}`, { title: p.title, date: shortDay(p.date).toLowerCase() })}</p></div>
+              <ButtonLink small tone="outline" href={`/calendario/atleta?atleta=${p.athleteId}`}>{common('view')}</ButtonLink>
+            </div>
+          ))}
+          {!needy.length && !programs.length && <p className="text-mute">{t('attention.empty')}</p>}
         </Card>
         <Card title={t('today.title')} note={sessions.length ? t('today.text', { done: sessions.filter((s) => s.status === 'completed').length, total: sessions.length }) : undefined}>
           {sessions.map((s) => (

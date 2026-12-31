@@ -10,5 +10,7 @@
   "pickDay": "Elige al menos un día libre", "skipped": "{count, plural, one {# día ya tiene rutina y no se toca.} other {# días ya tienen rutina y no se tocan.}}", "addCount": "{count, plural, =0 {Agregar} other {Agregar #}}", "added": "{count, plural, one {Agregaste # rutina} other {Agregaste # rutinas}}",
   "dayBefore": "Un día antes", "dayAfter": "Un día después", "adjust": "Ajustar",
   "names": { "1": "Lunes", "2": "Martes", "3": "Miércoles", "4": "Jueves", "5": "Viernes", "6": "Sábado", "7": "Domingo" }, "letters": { "1": "L", "2": "M", "3": "X", "4": "J", "5": "V", "6": "S", "7": "D" },
-  "noAthletes": "Aún no tienes atletas activos", "noAthletesText": "Cuando alguien entrene contigo, aquí le pones sus rutinas.", "goAthletes": "Ir a Atletas", "noWorkouts": "Para asignar, primero arma una rutina con al menos un ejercicio.", "goWorkouts": "Armar rutina"
+  "noAthletes": "Aún no tienes atletas activos", "noAthletesText": "Cuando alguien entrene contigo, aquí le pones sus rutinas.", "goAthletes": "Ir a Atletas", "noWorkouts": "Para asignar, primero arma una rutina con al menos un ejercicio.", "goWorkouts": "Armar rutina",
+  "oneText": "Copia, recorre o pausa lo de una persona", "paused": "En pausa", "applyCount": "{count, plural, one {Asignar # cambio} other {Asignar # cambios}}",
+  "repeatProgram": "{count, plural, one {Repetir también # rutina de un programa} other {Repetir también # rutinas de programas}}", "repeatProgramOn": "Se copian como sueltas, además de las que el programa ya trae.", "repeatProgramOff": "El programa ya trae sus propias semanas."
 }

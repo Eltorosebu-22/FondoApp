@@ -84,3 +84,15 @@ export const Chips = <T extends string | number>({ label, options, value, onPick
     ))}
   </div>
 )
+// Una entre pocas, con su explicación debajo.
+export const RadioCards = <T extends string>({ legend, name, options, value, onPick }: { legend: string; name: string; options: { value: T; label: string; text: string }[]; value: T; onPick: (value: T) => void }) => (
+  <fieldset className="flex min-w-0 flex-col gap-2">
+    <legend className="pb-1.5 text-[14px] leading-5 font-semibold">{legend}</legend>
+    {options.map((o) => (
+      <label key={o.value} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-field border-2 px-4 py-3 ${value === o.value ? 'border-link' : 'border-surface'}`}>
+        <input type="radio" name={name} checked={value === o.value} onChange={() => onPick(o.value)} className="mt-1 size-4 shrink-0 accent-[var(--link)]" />
+        <span className="min-w-0"><strong className="block">{o.label}</strong><span className="text-[14px] leading-5 text-mute">{o.text}</span></span>
+      </label>
+    ))}
+  </fieldset>
+)

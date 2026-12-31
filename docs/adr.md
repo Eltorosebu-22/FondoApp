@@ -720,3 +720,19 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   5. Asignar y quitar se pueden **deshacer** durante un día.
   6. Cambiar el programa no toca a quien ya lo sigue. Al tocar Listo se pregunta a quién aplicar los cambios; si no contesta, queda un aviso en el programa. Lo que el coach ajustó a cada atleta se conserva, salvo que marque reemplazarlo. No toca lo pasado ni lo empezado. **No se puede deshacer** y se dice antes.
 - **Consecuencias:** cada rutina asignada sigue siendo una copia (ADR-047 y ADR-048), así que se ajusta por atleta. «Repetir semana» copia también las rutinas de un programa como sueltas; se revisa al construir copiar semanas.
+
+## ADR-079 Recorrer, pausar y copiar semanas
+- **Estado:** Aceptado por luis, 2026-12-30. Reemplaza el punto 4 de ADR-072: no hay estado `paused`.
+- **Contexto:** los atletas se enferman, viajan y cambian de fecha. El coach necesita mover lo que falta sin rehacer el programa, y cada coach lo resuelve distinto.
+- **Decisión:**
+  1. Al recorrer, el coach elige cada vez: que termine después, o conservar la fecha final y quitar lo que ya no cabe. También elige qué programas se recorren.
+  2. La pausa va con fecha de regreso o sin ella. Se puede cambiar el día en que vuelve, antes o después. Sigue donde se quedó.
+  3. Las rutinas sueltas de esos días se avisan y el coach decide si también se mueven. Viene apagado.
+  4. Meta opcional por atleta (competencia y fecha). Si el programa termina después, se avisa; no se impide.
+  5. Copiar una semana a otros atletas o a otra semana: si el día ya tiene rutina, se avisa y el coach elige saltarlo (como viene) o ponerlas también. «Repetir semana» y copiar avisan si hay rutinas de un programa; incluirlas viene apagado.
+  6. El atleta ve que su programa está en pausa y cuándo vuelve.
+  7. En una pausa sin fecha el coach ve las rutinas en gris, para que no se le olvide reanudar, y se le recuerda en Inicio. El atleta no las ve.
+  8. Solo se mueve lo programado. Recorrer no cuenta como ajuste del coach, así que los cambios del programa se siguen aplicando después.
+  9. Se puede deshacer el último movimiento durante un día. Aplicar cambios del programa después lo cierra.
+- **Cómo:** el programa guarda cuántos días se recorrió y desde cuándo (`gaps`); con eso se sabe en qué semana va. En una pausa sin fecha, lo que falta queda en `cancelled` con el id de la pausa y vuelve al reanudar: así no hay que cambiar análisis, avisos ni resultados. El coach las lee con `list_paused_workouts()`. Copiar usa `apply_calendar_changes()`, sin nada nuevo en la base.
+- **Consecuencias:** en pausa sin fecha no se le aplican cambios del programa ni se puede poner otro principal sin cambiarlo. Mover rutinas no le manda correo al atleta, igual que hoy.

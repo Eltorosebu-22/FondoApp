@@ -4,13 +4,13 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { useProgramPreview } from '@/packages/hooks/useStore/useEnrollmentsStore'
 import type { EnrollmentsInterface } from '@/packages/store/slices/enrollments.slice'
-import type { EnrollAs, ProgramPlanInterface } from '@/packages/types/EnrollmentInterface'
+import type { EnrollAs, EnrollmentInterface, ProgramPlanInterface } from '@/packages/types/EnrollmentInterface'
 import { Button, ButtonLink } from '@/packages/ui/Button'
-import { SelectField, TextField } from '@/packages/ui/Field'
+import { RadioCards, SelectField, TextField } from '@/packages/ui/Field'
 import { Note } from '@/packages/ui/Note'
 import { Segmented } from '@/packages/ui/Segmented'
 import { addDays, inDay, isDay, shortDay, weekdayOf } from '@/packages/utils/dates'
-import { MAX_ADDONS, MAX_PER_DAY, planDates, type WhenInterface } from '@/packages/utils/enrollment'
+import { isOpenPause, MAX_ADDONS, MAX_PER_DAY, planDates, type WhenInterface } from '@/packages/utils/enrollment'
 import { firstName } from '@/packages/utils/text'
 import { PhaseBar } from './PhaseBar'
 
@@ -18,7 +18,7 @@ const MAX_ATHLETES = 50
 type Props = {
   data: EnrollmentsInterface; picked?: string | null; isSaving: boolean
   athleteId?: string // desde la ficha de un atleta: ya va elegido
-  onAssign: (plan: ProgramPlanInterface, athletes: { athleteId: string; as: EnrollAs }[], anchor: string, start: string) => Promise<boolean>
+  onAssign: (plan: ProgramPlanInterface, athletes: { athleteId: string; as: EnrollAs }[], anchor: string, start: string, goal: EnrollmentInterface['goal']) => Promise<boolean>
 }
 
 export const AssignProgram = ({ data: { today, athletes, programs, enrollments }, picked, isSaving, athleteId, onAssign }: Props) => {
@@ -28,12 +28,13 @@ export const AssignProgram = ({ data: { today, athletes, programs, enrollments }
   const [when, setWhen] = useState<WhenInterface>({ mode: 'start', day: today, count: 'week' })
   const [kind, setKind] = useState<'main' | 'addon'>('main')
   const [answers, setAnswers] = useState<Record<string, 'replace' | 'addon'>>({})
+  const [goalDate, setGoalDate] = useState('')
   const { state, startPreview } = useProgramPreview()
   const plan = programs.find((p) => p.id === programId)
   const dates = plan ? planDates(plan, when, today) : null
 
   // Con quién choca el principal se sabe sin preguntar a la base.
-  const mainOf = (id: string) => (dates && kind === 'main' ? enrollments.find((e) => e.athleteId === id && e.isMain && e.start <= dates.end && e.end >= dates.start) : undefined)
+  const mainOf = (id: string) => (dates && kind === 'main' ? enrollments.find((e) => e.athleteId === id && e.isMain && e.start <= dates.end && (isOpenPause(e) || e.end >= dates.start)) : undefined)
   const list = chosen.map((id) => ({ athleteId: id, as: kind === 'addon' ? ('addon' as const) : mainOf(id) ? (answers[id] ?? null) : ('main' as const) }))
   const isAnswered = list.every((a) => a.as !== null)
   const key = dates?.isValid && chosen.length ? JSON.stringify([programId, dates.anchor, dates.start, list]) : ''
@@ -51,7 +52,7 @@ export const AssignProgram = ({ data: { today, athletes, programs, enrollments }
   const toggle = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(0, MAX_ATHLETES))
   const submit = async () => {
     if (!plan || !dates || !isAnswered) return
-    if (await onAssign(plan, list as { athleteId: string; as: EnrollAs }[], dates.anchor, dates.start)) { setAnswers({}); if (!athleteId) setChosen([]) }
+    if (await onAssign(plan, list as { athleteId: string; as: EnrollAs }[], dates.anchor, dates.start, goalDate && kind === 'main' ? { name: (plan.goal || t('goal.example')).slice(0, 60), date: goalDate } : null)) { setAnswers({}); setGoalDate(''); if (!athleteId) setChosen([]) }
   }
 
   if (!plan || !dates) return <div className="flex flex-col items-start gap-3"><p className="text-mute">{t('noPrograms')}</p><ButtonLink small href="/rutinas/programas">{t('goPrograms')}</ButtonLink></div>
@@ -77,20 +78,18 @@ export const AssignProgram = ({ data: { today, athletes, programs, enrollments }
         <Segmented label={t('when')} value={when.mode} onPick={(mode) => setWhen({ mode, count: 'week', day: mode === 'start' ? today : planDates(plan, { mode: 'start', day: today, count: 'week' }, today).end })} options={[{ value: 'start', label: t('starts') }, { value: 'end', label: t('ends') }]} />
         <TextField label={t(when.mode === 'start' ? 'startDay' : 'endDay')} type="date" min={today} max={addDays(today, 365)} value={when.day} onChange={(e) => { if (isDay(e.target.value)) setWhen({ ...when, day: e.target.value }) }} />
         {isOdd && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="pb-1.5 text-[14px] leading-5 font-semibold">{t('count')}</legend>
-            {(['week', 'day'] as const).map((count) => (
-              <label key={count} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-field border-2 px-4 py-3 ${when.count === count ? 'border-link' : 'border-surface'}`}>
-                <input type="radio" name="count" checked={when.count === count} onChange={() => setWhen({ ...when, count })} className="mt-1 size-4 accent-[var(--link)]" />
-                <span><strong className="block">{t(count === 'day' && when.mode === 'end' ? 'dayEndCount' : `${count}Count`)}</strong><span className="text-[14px] leading-5 text-mute">{t(when.mode === 'start' ? `${count}Start` : `${count}End`, { day: inDay(when.day) })}</span></span>
-              </label>
-            ))}
-          </fieldset>
+          <RadioCards legend={t('count')} name="count" value={when.count} onPick={(count) => setWhen({ ...when, count })} options={(['week', 'day'] as const).map((count) => ({ value: count, label: t(count === 'day' && when.mode === 'end' ? 'dayEndCount' : `${count}Count`), text: t(when.mode === 'start' ? `${count}Start` : `${count}End`, { day: inDay(when.day) }) }))} />
         )}
       </div>
+      {kind === 'main' && (
+        <div className="flex flex-col gap-2.5">
+          <TextField label={t('goal.optional', { goal: plan.goal || t('goal.example') })} hint={t('goal.text')} type="date" min={today} max={addDays(today, 720)} value={goalDate} onChange={(e) => setGoalDate(e.target.value)} />
+          {goalDate && dates.end > goalDate && <Note tone="warn" live>{t('late', { goal: plan.goal || t('goal.example'), date: shortDay(goalDate).toLowerCase() })}</Note>}
+        </div>
+      )}
       {list.filter((a) => mainOf(a.athleteId)).map(({ athleteId: id }) => (
         <div key={id} role="group" aria-label={t('conflict', { name: nameOf(id), title: mainOf(id)!.title })} className="flex flex-col items-start gap-2.5 rounded-field bg-note p-4">
-          <p><strong>{t('conflict', { name: nameOf(id), title: mainOf(id)!.title })}</strong> {t('conflictText', { date: shortDay(mainOf(id)!.end).toLowerCase() })}</p>
+          <p><strong>{t('conflict', { name: nameOf(id), title: mainOf(id)!.title })}</strong> {isOpenPause(mainOf(id)!) ? t('conflictPaused') : t('conflictText', { date: shortDay(mainOf(id)!.end).toLowerCase() })}</p>
           <div className="flex flex-wrap gap-2">{(['replace', 'addon'] as const).map((as) => <button key={as} type="button" aria-pressed={answers[id] === as} onClick={() => setAnswers({ ...answers, [id]: as })} className={`min-h-11 rounded-full border-2 px-4 font-bold ${answers[id] === as ? 'border-primary bg-primary text-on-primary' : 'border-link bg-bg text-link'}`}>{t(as === 'addon' ? 'asAddon' : as)}</button>)}</div>
           {answers[id] === 'replace' && <p className="text-[14px] leading-5">{t('replaceText', { title: mainOf(id)!.title, date: inDay(dates.start) })}</p>}
         </div>

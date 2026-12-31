@@ -117,6 +117,19 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Delivery, recorrer y pausar programas (migración 24)
+**Confirmada por luis, 2026-12-30.** Pruebas: `program_moves.test.sql`, 135 de 135, y `paused_workouts.test.sql`, 14 de 14, en `supabase/tests/security/`.
+
+| Recurso | Acción | anon | athlete | coach | otro coach | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `move_program()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` programas suyos con atleta activo, de 1 a 50; de 1 a 180 días; no en pausa; el final hasta un año |
+| `pause_program()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` lo mismo; con fecha de regreso o sin ella |
+| `resume_program()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` en pausa y con atleta activo; no antes de que empezó la pausa |
+| `set_program_goal()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` atleta activo suyo; nombre y fecha juntos, o ninguno |
+| `undo_program_change()` | deshacer un movimiento | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` solo el último, hasta 1 día después |
+| `list_paused_workouts()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | `cond:` lo escondido por una pausa sin fecha, de atletas suyos; hasta 400 días |
+| `program_enrollments` | leer pausa y meta | ❌ | cond: | ✅ | ❌ | ❌ | `cond:` el suyo y activo |
+
 ## Delivery, asignar programas (migración 23)
 **Confirmada por luis, 2026-12-30.** Programa de coach_a que sigue un atleta suyo. El usuario desactivado no puede ejecutar nada.
 

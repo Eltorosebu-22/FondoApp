@@ -30,13 +30,13 @@ export const supaReadAthlete = async (db: Db, tenantId: string, userId: string, 
 }
 
 export const supaReadAssignments = async (db: Db, tenantId: string, from: string, to: string, athleteId?: string): Promise<Result<AssignmentInterface[]>> => {
-  let query = db.schema('delivery').from('assignments').select('id, athlete_user_id, workout_id, title, scheduled_date, status, is_custom, est_duration_min')
+  let query = db.schema('delivery').from('assignments').select('id, athlete_user_id, workout_id, title, scheduled_date, status, is_custom, est_duration_min, enrollment_id')
     .eq('tenant_id', tenantId).neq('status', 'cancelled').gte('scheduled_date', from).lte('scheduled_date', to)
   if (athleteId) query = query.eq('athlete_user_id', athleteId)
   const { data, error } = await run(query.order('scheduled_date').order('created_at').limit(3000))
   if (error) return { data: null, error }
   return {
-    data: data.map((a) => ({ id: a.id, athleteId: a.athlete_user_id, workoutId: a.workout_id, title: a.title, date: a.scheduled_date, status: a.status as AssignmentInterface['status'], isCustom: a.is_custom, minutes: a.est_duration_min })),
+    data: data.map((a) => ({ id: a.id, athleteId: a.athlete_user_id, workoutId: a.workout_id, title: a.title, date: a.scheduled_date, status: a.status as AssignmentInterface['status'], isCustom: a.is_custom, minutes: a.est_duration_min, enrollmentId: a.enrollment_id })),
     error: null,
   }
 }
