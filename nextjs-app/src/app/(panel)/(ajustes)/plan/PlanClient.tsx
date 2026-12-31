@@ -8,19 +8,19 @@ import { Button, ButtonLink } from '@/packages/ui/Button'
 import { ConfirmDialog } from '@/packages/ui/Dialog'
 import { Icon } from '@/packages/ui/Icon'
 import { Badge } from '@/packages/ui/Layout'
-import { SettingRow } from '@/packages/ui/SettingRow'
 import { PlanPyramid } from '@/packages/ui/PlanPyramid'
 import { Segmented } from '@/packages/ui/Segmented'
 import { openSubscription } from '@/packages/utils/billing'
 import { dayOf, longDate } from '@/packages/utils/dates'
 import { money, percent } from '@/packages/utils/text'
 import { ChangeDialog } from './components/ChangeDialog'
+import { PaymentsSection } from './components/PaymentsSection'
 import { StatusNote } from './components/StatusNote'
 
 export const PlanClient = ({ initial }: { initial: BillingInterface }) => {
   const t = useTranslations('plan')
   const store = useBillingStore(initial)
-  const { billing, receipts, isBusy, startEnd, startReceipts } = store
+  const { billing, payments, isBusy, startEnd, startPayments } = store
   const { plans, plan, subscription, athletes, canTry, timezone } = billing
   const open = openSubscription(billing)
   const [interval, setInterval] = useState<Interval>(open?.interval ?? 'month')
@@ -66,12 +66,7 @@ export const PlanClient = ({ initial }: { initial: BillingInterface }) => {
       </ul>
       <p className="text-mute">{t('footnote')}</p>
       {subscription && !subscription.rejectedReason && (
-        <section className="rounded-card border border-surface bg-bg px-[26px] py-3">
-          <h3 className="sr-only">{t('manage')}</h3>
-          {open && <SettingRow title={t('cardTitle')} text={t('cardText')}><ButtonLink small tone="outline" href="/plan/tarjeta">{t('card')}</ButtonLink></SettingRow>}
-          <div className={open ? 'border-t border-surface' : ''}><SettingRow title={t('receiptsTitle')} text={t('receiptsText')}>{!receipts && <Button small tone="outline" busy={isBusy('receipts')} onClick={startReceipts}>{t('receipts')}</Button>}</SettingRow></div>
-          {receipts && (receipts.length ? <ul className="pb-3">{receipts.map((r) => <li key={r.date + r.amount_cents} className="flex min-h-[60px] flex-wrap items-center justify-between gap-3 border-t border-surface py-3"><span>{date(r.date)}</span><strong className="tabular-nums">{money(r.amount_cents)}</strong><Badge tone={r.status === 'paid' ? 'ok' : 'warn'}>{t(r.status === 'paid' ? 'paid' : 'unpaid')}</Badge>{r.pdf && <a href={r.pdf} target="_blank" rel="noreferrer" className="flex min-h-11 items-center font-semibold text-link underline underline-offset-4">{t('download')}</a>}</li>)}</ul> : <p className="pb-5 text-mute">{t('noReceipts')}</p>)}
-        </section>
+        <PaymentsSection payments={payments} hasCard={!!open} plans={plans} date={date} onLoad={startPayments} />
       )}
       {open && <div>{open.isEnding ? <Button busy={isBusy('end')} onClick={() => startEnd(false)}>{t('resume')}</Button> : <Button tone="danger" onClick={() => setEnding(true)}>{t('cancel')}</Button>}</div>}
       {target && open && <ChangeDialog key={target.code + interval} plan={target} interval={interval} store={store} date={date} onClose={() => setTarget(null)} />}

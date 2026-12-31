@@ -9,6 +9,12 @@ export interface BillingInterface {
   athletes: number; canTry: boolean; timezone: string
 }
 export interface QuoteInterface { plan_code: string; interval: Interval; trial_days: number; amount_cents: number; discount_cents: number; referral_code: string | null; first_charge_at: string }
-export interface ReceiptInterface { date: string; amount_cents: number; status: string; pdf: string | null }
+export interface CardInterface { brand: string; last4: string }
+export interface PaymentInterface {
+  id: string; date: string; amount_cents: number; refunded_cents: number; status: 'paid' | 'refunded' | 'disputed' | 'failed' | 'pending' | 'void'
+  plan: string | null; interval: Interval | null; is_change: boolean; card: CardInterface | null; url: string | null
+}
+// Se le preguntan a Stripe al abrir la pantalla; no se guardan (ADR-080).
+export interface PaymentsInterface { card: CardInterface | null; payments: PaymentInterface[] }
 // Lo que ve quien no tiene cuenta.
 export interface PublicPriceInterface { code: string; name: string; max_athletes: number; price_month_cents: number; price_year_cents: number }

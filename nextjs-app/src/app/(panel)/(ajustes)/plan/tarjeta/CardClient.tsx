@@ -29,7 +29,7 @@ export const CardClient = ({ initial }: { initial: BillingInterface }) => {
       <h2 className="title">{t('card')}</h2>
       <section className="flex w-full max-w-[560px] flex-col gap-5 rounded-card border border-surface bg-bg p-5 sm:p-7">
         {state === 'done' ? (
-          <><Note tone="ok" live>{t(isDue ? 'newCard.doneDue' : 'newCard.done')}</Note><ButtonLink href="/plan">{t('back')}</ButtonLink></>
+          <><Note tone="ok" live>{t(isDue ? 'newCard.doneDue' : 'newCard.done')}</Note><ButtonLink href="/plan?tarjeta=nueva">{t('back')}</ButtonLink></>
         ) : state === 'failed' ? (
           <><Note tone="err">{t('pay.broken')}</Note><Button onClick={ask}>{t('newCard.retry')}</Button></>
         ) : (

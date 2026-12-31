@@ -1,5 +1,5 @@
 import { TERMS_VERSION } from '@/packages/constants/legal'
-import type { BillingInterface, Interval, QuoteInterface, ReceiptInterface } from '@/packages/types/BillingInterface'
+import type { BillingInterface, Interval, QuoteInterface, PaymentsInterface } from '@/packages/types/BillingInterface'
 import { run, type Result } from '@/packages/utils/result'
 import type { Db } from '../client'
 
@@ -59,4 +59,4 @@ export const supaCheckout = (db: Db, quote: QuoteInterface) => callBilling<{ cli
 export const supaChangeCard = (db: Db) => callBilling<{ client_secret: string }>(db, { action: 'card' })
 export const supaChangePlan = (db: Db, plan: string, interval: Interval) => callBilling<{ when: 'now' | 'period_end' }>(db, { action: 'change', plan, interval, ...accepted })
 export const supaEndPlan = (db: Db, end: boolean) => callBilling<{ ok: true }>(db, { action: end ? 'cancel' : 'resume' })
-export const supaReceipts = (db: Db) => callBilling<{ receipts: ReceiptInterface[] }>(db, { action: 'receipts' })
+export const supaPayments = (db: Db) => callBilling<PaymentsInterface>(db, { action: 'payments' })

@@ -2,6 +2,7 @@
 // aquí solo se habla con Stripe.
 import type Stripe from 'npm:stripe@23.4.0'
 import { env, json, stripeClient, systemRpc, userClient } from '../_shared/clients.ts'
+import { readPayments } from '../_shared/stripe-payments.ts'
 import { ensureCoupon, syncSubscription } from '../_shared/stripe-sync.ts'
 
 type Body = {
@@ -145,17 +146,10 @@ Deno.serve(async (req) => {
         return json(200, { ok: true }, cors)
       }
 
-      case 'receipts': {
+      case 'payments': {
         const { data } = await db.schema('billing').from('subscriptions').select('stripe_subscription_id')
           .eq('tenant_id', await myTenant()).order('created_at', { ascending: false }).limit(1).maybeSingle()
-        if (!data) return json(200, { receipts: [] }, cors)
-        const sub = await stripe.subscriptions.retrieve(data.stripe_subscription_id)
-        const invoices = await stripe.invoices.list({ customer: idOf(sub.customer)!, limit: 24 })
-        return json(200, {
-          receipts: invoices.data.filter((i) => i.total > 0 && i.status !== 'draft').map((i) => ({
-            date: new Date(i.created * 1000).toISOString(), amount_cents: i.total, status: i.status, pdf: i.invoice_pdf,
-          })),
-        }, cors)
+        return json(200, data ? await readPayments(stripe, data.stripe_subscription_id) : { card: null, payments: [] }, cors)
       }
 
       default:

@@ -736,3 +736,13 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   9. Se puede deshacer el último movimiento durante un día. Aplicar cambios del programa después lo cierra.
 - **Cómo:** el programa guarda cuántos días se recorrió y desde cuándo (`gaps`); con eso se sabe en qué semana va. En una pausa sin fecha, lo que falta queda en `cancelled` con el id de la pausa y vuelve al reanudar: así no hay que cambiar análisis, avisos ni resultados. El coach las lee con `list_paused_workouts()`. Copiar usa `apply_calendar_changes()`, sin nada nuevo en la base.
 - **Consecuencias:** en pausa sin fecha no se le aplican cambios del programa ni se puede poner otro principal sin cambiarlo. Mover rutinas no le manda correo al atleta, igual que hoy.
+
+## ADR-080 Tarjeta y pagos del coach: se leen de Stripe, no se guardan
+- **Estado:** Aceptado por luis, 2026-12-31. Precisa el punto 1 de ADR-052.
+- **Contexto:** el coach quiere ver a qué tarjeta se le cobra y con cuál pagó cada vez. Guardarlo pedía tabla, permisos, migración y una carga de los cobros anteriores.
+- **Decisión:**
+  1. Al abrir Suscripción, la Edge Function `billing` (`payments`) pide a Stripe la tarjeta de hoy y los últimos 100 cobros. Solo salen marca, últimos 4, montos, estado y el enlace al recibo. No se guarda nada en la base.
+  2. Un renglón por cobro: mientras falla dice Rechazado con esa tarjeta; al pagarse, Pagado con la que pasó. Cambiar de tarjeta no altera los anteriores.
+  3. Se muestran 6 y «Ver más». Cada coach ve solo lo suyo; el admin no los ve por esta vía.
+  4. El admin tendrá su propio panel, aparte. Los movimientos sin tarjeta ya están en `billing.subscription_ledger` y ya puede leerlos.
+- **Consecuencias:** si Stripe no responde, esa parte lo dice y deja reintentar; el resto de la pantalla funciona. Los enlaces de recibo caducan, por eso se piden cada vez. El recibo de Stripe no es un CFDI.

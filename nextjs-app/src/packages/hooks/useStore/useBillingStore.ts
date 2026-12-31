@@ -2,9 +2,9 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useState } from 'react'
 import { browserDb } from '@/packages/supabase/client'
-import { supaChangeCard, supaChangePlan, supaCheckout, supaEndPlan, supaQuote, supaReadLastSubscription, supaReceipts } from '@/packages/supabase/services/apiBilling'
+import { supaChangeCard, supaChangePlan, supaCheckout, supaEndPlan, supaQuote, supaReadLastSubscription, supaPayments } from '@/packages/supabase/services/apiBilling'
 import { billingSlice } from '@/packages/store/slices/billing.slice'
-import type { BillingInterface, Interval, QuoteInterface, ReceiptInterface } from '@/packages/types/BillingInterface'
+import type { BillingInterface, Interval, QuoteInterface, PaymentsInterface } from '@/packages/types/BillingInterface'
 import { unwrap, type AppError } from '@/packages/utils/result'
 import { useSection } from './useSection'
 import { useSessionStore } from './useSessionStore'
@@ -20,7 +20,7 @@ export const useBillingStore = (initial: BillingInterface, initialQuote: QuoteIn
   const { data: billing, save, isBusy } = useSection(billingSlice, (s) => s.billing.data, initial)
   const [quote, setQuote] = useState(initialQuote)
   const [secret, setSecret] = useState<string | null>(null)
-  const [receipts, setReceipts] = useState<ReceiptInterface[] | null>(null)
+  const [payments, setPayments] = useState<PaymentsInterface | 'failed' | null>(null)
 
   // Los rechazos de cobro llegan como clave: aquí se vuelven texto claro.
   const act = (key: string, action: () => Promise<void>, done?: string) => save(key, async () => {
@@ -30,12 +30,16 @@ export const useBillingStore = (initial: BillingInterface, initialQuote: QuoteIn
     }
   }, done)
 
+  // Si falla, solo esa parte de la pantalla lo dice: el plan se sigue viendo.
+  const startPayments = useCallback(async () => {
+    const { data } = await supaPayments(browserDb())
+    setPayments((before) => data ?? (before && before !== 'failed' ? before : 'failed'))
+  }, [])
   const startQuote = (plan: string, interval: Interval, code: string) => act('quote', async () => { setQuote(unwrap(await supaQuote(browserDb(), plan, interval, code))) })
   const startCheckout = () => act('checkout', async () => { if (quote) setSecret(unwrap(await supaCheckout(browserDb(), quote)).client_secret) })
   const startCard = () => act('card', async () => { setSecret(unwrap(await supaChangeCard(browserDb())).client_secret) })
-  const startChange = (plan: string, interval: Interval) => act('change', async () => { unwrap(await supaChangePlan(browserDb(), plan, interval)) }, t('changed'))
+  const startChange = (plan: string, interval: Interval) => act('change', async () => { unwrap(await supaChangePlan(browserDb(), plan, interval)); void startPayments() }, t('changed'))
   const startEnd = (end: boolean) => act('end', async () => { unwrap(await supaEndPlan(browserDb(), end)) }, t(end ? 'ended' : 'resumed'))
-  const startReceipts = () => act('receipts', async () => { setReceipts(unwrap(await supaReceipts(browserDb())).receipts) })
   // Stripe avisa aparte: se espera hasta un minuto a que la base tenga la suscripción nueva.
   const tenantId = session?.tenantId
   const startWaiting = useCallback(async (before: string | null, signal: AbortSignal): Promise<boolean> => {
@@ -52,5 +56,5 @@ export const useBillingStore = (initial: BillingInterface, initialQuote: QuoteIn
   }, [tenantId, router])
   // El menú conserva el plan de antes de pagar: se vuelve a pedir.
   const startMenuSync = useCallback(() => router.refresh(), [router])
-  return { billing, quote, secret, receipts, isBusy, startQuote, startCheckout, startCard, startChange, startEnd, startReceipts, startWaiting, startMenuSync, clearSecret: () => setSecret(null) }
+  return { billing, quote, secret, payments, isBusy, startQuote, startCheckout, startCard, startChange, startEnd, startPayments, startWaiting, startMenuSync, clearSecret: () => setSecret(null) }
 }
