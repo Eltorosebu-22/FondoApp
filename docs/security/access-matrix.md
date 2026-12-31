@@ -117,6 +117,19 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Roster, mensualidades (migración 26)
+Confirmada por luis, 2026-12-31. Pruebas: `supabase/tests/security/athlete_fees.test.sql`. Actores: `athlete` = atleta de `coach_a` · `coach_a` = el dueño · `coach_b` = otro coach.
+
+| Recurso | Acción | anon | athlete | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `athlete_fees`, `athlete_payments` | leer | ❌ | ❌ | ✅ | 🔸 | ❌ | El atleta no ve ni los suyos. Coach desactivado: nada. Sin plan sí las ve |
+| `set_athlete_fee()`, `record_athlete_payment()` | ejecutar | ❌ | ❌ | cond: | 🔸 | ❌ | Con plan y solo de su atleta activo o congelado. Si cambió en otro equipo, no se aplica |
+| `void_athlete_payment()`, `remove_athlete_fee()` | ejecutar | ❌ | ❌ | cond: | 🔸 | ❌ | Igual. De quien ya se fue, los pagos solo se ven |
+| Las dos tablas | crear, editar o borrar directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+| Funciones internas | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | |
+
+La bitácora y los eventos no guardan montos.
+
 ## Delivery, recorrer y pausar programas (migración 24)
 **Confirmada por luis, 2026-12-30.** Pruebas: `program_moves.test.sql`, 135 de 135, y `paused_workouts.test.sql`, 14 de 14, en `supabase/tests/security/`.
 

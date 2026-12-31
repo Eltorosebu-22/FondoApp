@@ -3216,6 +3216,111 @@ export type Database = {
   }
   roster: {
     Tables: {
+      athlete_fees: {
+        Row: {
+          amount_cents: number
+          athlete_user_id: string
+          credit_cents: number
+          due_day: number | null
+          due_on: string | null
+          every_count: number
+          every_unit: string
+          tenant_id: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          athlete_user_id: string
+          credit_cents?: number
+          due_day?: number | null
+          due_on?: string | null
+          every_count?: number
+          every_unit: string
+          tenant_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          amount_cents?: number
+          athlete_user_id?: string
+          credit_cents?: number
+          due_day?: number | null
+          due_on?: string | null
+          every_count?: number
+          every_unit?: string
+          tenant_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_fees_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
+      athlete_payments: {
+        Row: {
+          amount_cents: number
+          athlete_user_id: string
+          created_at: string
+          credit_after: number
+          credit_before: number
+          day_before: number | null
+          due_after: string | null
+          due_before: string | null
+          id: string
+          method: string
+          paid_on: string
+          tenant_id: string
+          voided_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          athlete_user_id: string
+          created_at?: string
+          credit_after: number
+          credit_before: number
+          day_before?: number | null
+          due_after?: string | null
+          due_before?: string | null
+          id: string
+          method: string
+          paid_on: string
+          tenant_id: string
+          voided_at?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          athlete_user_id?: string
+          created_at?: string
+          credit_after?: number
+          credit_before?: number
+          day_before?: number | null
+          due_after?: string | null
+          due_before?: string | null
+          id?: string
+          method?: string
+          paid_on?: string
+          tenant_id?: string
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
       coaches: {
         Row: {
           coach_user_id: string
@@ -3528,6 +3633,17 @@ export type Database = {
         Returns: undefined
       }
       join_with_invite_code: { Args: { p_code: string }; Returns: string }
+      lock_my_athlete: { Args: { p_athlete_user_id: string }; Returns: string }
+      next_due: {
+        Args: {
+          p_count: number
+          p_day: number
+          p_due: string
+          p_times: number
+          p_unit: string
+        }
+        Returns: string
+      }
       on_coach_listing_changed: {
         Args: {
           p_event_id: string
@@ -3564,6 +3680,23 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_athlete_payment: {
+        Args: {
+          p_amount_cents: number
+          p_athlete_user_id: string
+          p_expected_version: number
+          p_id: string
+          p_is_complete?: boolean
+          p_method: string
+          p_next_due?: string
+          p_paid_on: string
+        }
+        Returns: undefined
+      }
+      remove_athlete_fee: {
+        Args: { p_athlete_user_id: string }
+        Returns: undefined
+      }
       revoke_invite_code: {
         Args: { p_invite_code_id: string }
         Returns: undefined
@@ -3571,6 +3704,17 @@ export type Database = {
       send_coaching_request: {
         Args: { p_message?: string; p_tenant_id: string }
         Returns: string
+      }
+      set_athlete_fee: {
+        Args: {
+          p_amount_cents: number
+          p_athlete_user_id: string
+          p_due_on: string
+          p_every_count: number
+          p_every_unit: string
+          p_expected_version: number
+        }
+        Returns: number
       }
       set_relationship_status: {
         Args: { p_relationship_id: string; p_status: string }
@@ -3580,6 +3724,7 @@ export type Database = {
         Args: { p_athlete_user_id: string }
         Returns: undefined
       }
+      void_athlete_payment: { Args: { p_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

@@ -286,8 +286,8 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `coaching_relationships` — tenant_id, coach_user_id, athlete_user_id, status (active, frozen, ended), started_at, ended_at, ended_by, deleted_at (baja del lado del coach), version (viaja en los eventos).
 - `coaching_requests` — tenant_id, athlete_user_id, message, status (pending, accepted, declined).
 - `entitlements` — tenant_id, plan_code, max_athletes, version, keep_athletes (a quiénes conservar si baja), choice_until (hasta cuándo puede elegir), source_event_id (copia local de Billing).
-- `athlete_fees` (ADR-069, propuesta) — tenant_id, athlete_user_id, amount_cents, currency, period (week, fortnight, month, once), next_due_date, status (active, stopped). Único `(tenant_id, athlete_user_id)`.
-- `athlete_payments` (ADR-069, propuesta) — tenant_id, athlete_user_id, amount_cents, currency, paid_on, covers_until, method (transfer, cash, other), note, request_id (evita duplicados), voided_at. No se edita, solo se anula.
+- `athlete_fees` (ADR-081) — tenant_id, athlete_user_id, amount_cents (MXN), every_unit (day, week, month, year, once, class), every_count, due_on (lo más viejo sin pagar), due_day (día acordado), credit_cents (dado a cuenta), version. Llave `(tenant_id, athlete_user_id)`. Se borra al terminar la relación.
+- `athlete_payments` (ADR-081) — id (lo pone la app, evita duplicados), tenant_id, athlete_user_id, amount_cents, paid_on, method (transfer, cash, other), cómo estaba el vencimiento antes y después, voided_at. No se edita, solo se anula.
 
 ### training
 - `disciplines` — tipos de rutina: 9 de Afondo (tenant_id null) y hasta 30 propios por coach (ADR-068). `hidden_disciplines` — los que el coach decidió no ver al elegir. Índices: `(tenant_id, lower(name))` único y `hidden_disciplines (discipline_code)`.
@@ -419,8 +419,8 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Programas del coach | `training.programs` | `programs_tenant_idx` |
 | Días de un programa | `training.program_days` | `program_days_program_idx` |
 | Borradores del coach | `training.workout_drafts` | `(tenant_id, updated_at desc)` |
-| Quién debe o está por vencer | `roster.athlete_fees` | `(tenant_id, next_due_date) where status = 'active'` |
-| Pagos de un atleta | `roster.athlete_payments` | `(tenant_id, athlete_user_id, paid_on desc)` + único `(tenant_id, request_id)` |
+| Mensualidades del coach | `roster.athlete_fees` | llave `(tenant_id, athlete_user_id)`; el estado lo calcula la app |
+| Pagos de un atleta · recibido en el mes | `roster.athlete_payments` | `(tenant_id, athlete_user_id, created_at desc)` · `(tenant_id, paid_on) where voided_at is null` |
 | Revisiones por leer | `delivery.weekly_checkins` | `(tenant_id, submitted_at desc) where reviewed_at is null` |
 | Apuntes de técnica por ejercicio | `delivery.technique_notes` | `(athlete_user_id, exercise_id, created_at desc) where deleted_at is null` |
 | Directorio | `coaching.coach_profiles` | GIN `tsvector` where `listing_status = 'listed'` + único `(slug)` |
@@ -470,7 +470,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | coaching_relationships | C: las de su tenant (sin `deleted_at`). A: las suyas (incluso terminadas) | Join por código; aceptar solicitud (C); terminar (C o A); baja + soft delete (C); congelar/descongelar (Sistema por downgrade, C elige quiénes siguen activos) |
 | coaching_requests | A: las que envió. C: las recibidas | A: crear (no duplicar pendiente con el mismo coach). C: aceptar/rechazar (solo `pending`) |
 | entitlements | C: la suya | Solo Sistema (evento de Billing) |
-| athlete_fees, athlete_payments (ADR-069) | C: los de su tenant. A y Ad: no | C: solo de *mi atleta*. Un pago se crea o se anula, nunca se edita |
+| athlete_fees, athlete_payments (ADR-081) | C: los de su tenant. A y Ad: no | C: solo de *mi atleta*, activo o congelado, con plan. Un pago se crea o se anula, nunca se edita |
 
 ### training
 | Tabla | Leer | Escribir (RPC) |

@@ -746,3 +746,16 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   3. Se muestran 6 y «Ver más». Cada coach ve solo lo suyo; el admin no los ve por esta vía.
   4. El admin tendrá su propio panel, aparte. Los movimientos sin tarjeta ya están en `billing.subscription_ledger` y ya puede leerlos.
 - **Consecuencias:** si Stripe no responde, esa parte lo dice y deja reintentar; el resto de la pantalla funciona. Los enlaces de recibo caducan, por eso se piden cada vez. El recibo de Stripe no es un CFDI.
+
+## ADR-081 Mensualidades: cada cuánto, pagos parciales y atrasos
+- **Estado:** Aceptado por luis, 2026-12-31. Confirma los puntos 4, 5 y 6 de ADR-069, precisa el 3 y **reemplaza el 2**: no hay recordatorio por WhatsApp.
+- **Contexto:** cada coach cobra distinto y a su manera. Afondo solo lleva la cuenta.
+- **Decisión:**
+  1. El coach elige por atleta cada cuánto le paga: semana, 15 días, mes, año, pago único, por clase o a su manera (cada tantos días, semanas o meses). Es opcional.
+  2. **Por clase** no vence ni aparece como deuda: el coach anota cada pago.
+  3. Al pagar tarde se conserva el día acordado y el coach puede cambiar la fecha que sigue. Quien paga el 31 vuelve al 31 después de un mes corto.
+  4. Si paga menos, el coach elige: le falta el resto, o cuenta como completo. Si paga de más, cubre lo que sigue o queda a cuenta.
+  5. Lo atrasado se suma: "Debe 2 meses, $2,400". Un pago cubre primero lo más viejo.
+  6. Por vencer: desde 3 días antes, igual para todos. Debe: al día siguiente del vencimiento.
+  7. Solo el coach ve montos y pagos; ni el atleta ni el admin. Deber no quita acceso. Un pago no se edita: se anula. Al anular el último, la fecha regresa; con uno más viejo se avisa y el coach la revisa.
+- **Consecuencias:** solo pesos mexicanos. La bitácora no guarda montos. Al terminar la relación se borra la mensualidad y se conservan los pagos. El aviso de privacidad ya lo dice. Se quitan `currency`, `note` y `status` de la propuesta: no se usan.

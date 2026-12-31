@@ -90,7 +90,7 @@ Dime en una tabla, para cada función: qué ya existe en la base y en el panel, 
 ## Función 4 · Control de mensualidades
 **Para qué:** saber quién pagó, quién debe y cuándo vence. **Afondo no cobra ni toca el dinero.**
 - **Base:** `roster.athlete_fees` y `roster.athlete_payments`. Montos en centavos. Nada de esto va en `billing`.
-- **Panel:** `PanelMensualidades`. Al corriente, por vencer y debe; anotar pago, anular pago y botón de WhatsApp con el mensaje ya escrito (`wa.me`, sin API). El coach lo revisa y lo manda.
+- **Panel:** `PanelMensualidades`. Al corriente, por vencer y debe; anotar pago y anular pago. Sin WhatsApp (ADR-081).
 - **Teléfono:** `CoachMensualidades`, desde Atletas. El atleta no ve nada de esto.
 - **Listo cuando:** anoto un pago y el vencimiento avanza; lo anulo y regresa; los fines de mes salen bien (31 de enero más un mes).
 - **Seguridad:** el atleta no lee nunca montos ni pagos, ni siquiera los suyos. Un pago no se edita, solo se anula. `request_id` evita duplicados. Deber no le quita acceso a nada.

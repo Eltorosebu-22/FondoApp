@@ -51,7 +51,7 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - **Lo último que hizo el atleta:** al armar, el coach elige un atleta y ve su último resultado en cada ejercicio.
 - **Programar desde el teléfono:** la app del coach crea, edita y asigna sesiones y programas, sin depender de arrastrar.
 - **Programas por bloques y periodización:** varias semanas con fase opcional (Base, Construcción, Pico, Descarga o la que escriba el coach) y fecha meta opcional. Asignar, copiar una semana a otro atleta, recorrer, pausar y aviso de bloque por terminar.
-- **Control de mensualidades** (ADR-069): el coach anota pagos y ve quién está al corriente, por vencer o debe. Recordatorio por WhatsApp. Afondo no cobra ni toca el dinero.
+- **Control de mensualidades** (ADR-069): el coach anota pagos y ve quién está al corriente, por vencer o debe. Sin recordatorios (ADR-081). Afondo no cobra ni toca el dinero.
 - **Revisión semanal:** el atleta contesta 3 preguntas cortas; el coach las revisa y ajusta.
 - **Apuntes de técnica** (ADR-071): el video va por WhatsApp y el apunte queda en el ejercicio.
 - **Reporte mensual** del atleta, que el coach revisa y comparte.

@@ -12,7 +12,7 @@ type Item = { href: string; key: NavIconName }
 // Primero lo de todos los días (ADR-074). Una función nueva entra en una sección que ya existe.
 const GROUPS: { key?: 'business'; items: Item[] }[] = [
   { items: [{ href: '/inicio', key: 'home' }, { href: '/rutinas', key: 'workouts' }, { href: '/ejercicios', key: 'exercises' }, { href: '/calendario', key: 'calendar' }, { href: '/atletas', key: 'athletes' }] },
-  { key: 'business', items: [{ href: '/citas', key: 'appointments' }, { href: '/analisis', key: 'analysis' }] },
+  { key: 'business', items: [{ href: '/citas', key: 'appointments' }, { href: '/mensualidades', key: 'fees' }, { href: '/analisis', key: 'analysis' }] },
 ]
 const BOTTOM: Item[] = [{ href: '/avisos', key: 'notices' }, { href: '/configuracion', key: 'settings' }]
 // Pantallas que se abren desde Configuración.

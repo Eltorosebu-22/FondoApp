@@ -9,6 +9,7 @@ import calendar from './es/calendar.json'
 import common from './es/common.json'
 import content from './es/content.json'
 import exercises from './es/exercises.json'
+import fees from './es/fees.json'
 import home from './es/home.json'
 import importing from './es/importing.json'
 import landing from './es/landing.json'
@@ -34,6 +35,7 @@ export const messages = {
   common,
   content,
   exercises,
+  fees,
   home,
   importing,
   landing,

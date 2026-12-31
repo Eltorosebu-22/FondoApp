@@ -1,7 +1,7 @@
 {
   "app": "Afondo",
   "coach": "Coach",
-  "menu": { "label": "Panel", "open": "Abrir menú", "close": "Cerrar menú", "business": "Tu negocio", "home": "Inicio", "analysis": "Análisis", "athletes": "Atletas", "calendar": "Calendario", "appointments": "Citas", "workouts": "Rutinas", "exercises": "Ejercicios", "content": "Contenido", "profile": "Mi perfil público", "notices": "Avisos", "settings": "Configuración", "admin": "Administración", "unread": "Tienes avisos sin leer" },
+  "menu": { "label": "Panel", "open": "Abrir menú", "close": "Cerrar menú", "business": "Tu negocio", "home": "Inicio", "analysis": "Análisis", "athletes": "Atletas", "calendar": "Calendario", "appointments": "Citas", "fees": "Mensualidades", "workouts": "Rutinas", "exercises": "Ejercicios", "content": "Contenido", "profile": "Mi perfil público", "notices": "Avisos", "settings": "Configuración", "admin": "Administración", "unread": "Tienes avisos sin leer" },
   "plan": { "none": "Sin plan", "start": "Elige tu plan", "seats": "{used} de {max} atletas", "needed": "Necesitas un plan para hacer cambios. Tus datos siguen aquí.", "see": "Ver planes" },
   "stepper": { "less": "Menos: {label}", "more": "Más: {label}" },
   "notFound": { "title": "No encontramos esta página", "text": "Puede que el enlace esté mal o que ya no exista.", "go": "Ir a Afondo" },
