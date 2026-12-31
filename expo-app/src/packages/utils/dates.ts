@@ -18,4 +18,5 @@ export const dayNumber = (day: string) => String(Number(day.slice(8)))
 export const dayLetter = (day: string) => 'LMMJVSD'[weekdayOf(day) - 1]
 export const longDay = (day: string) => capital(format(day, { weekday: 'long', day: 'numeric', month: 'long' }))
 export const shortDay = (day: string) => capital(format(day, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\.| de(?= )/g, ''))
+export const monthName = (day: string) => capital(format(day, { month: 'long' }))
 export const timeOf = (instant: string) => { const at = new Date(instant); return `${two(at.getHours())}:${two(at.getMinutes())}` }

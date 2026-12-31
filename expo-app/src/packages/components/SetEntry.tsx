@@ -18,7 +18,7 @@ interface Props { item: ItemInterface; title: string; units: UnitsInterface; max
 export const SetEntry = ({ item, title, units, maxes, sets, isLast }: Props) => {
   const { t } = useTranslation()
   const { colors } = useTheme()
-  const { startSets, startRest } = useTrainingStore()
+  const { training, startSets, startDropSet, startRest } = useTrainingStore()
   const total = setCount(item)
   const [editing, setEditing] = useState<number | null>(null)
   const index = editing ?? sets.length
@@ -47,7 +47,7 @@ export const SetEntry = ({ item, title, units, maxes, sets, isLast }: Props) => 
     startSets(item.key, index, [values])
     setEditing(null)
     // Al corregir no se descansa, ni después de la última serie de la rutina.
-    if (editing === null && !(isLast && index + 1 >= total)) startRest(item.rest_ms ?? item.rest_after_ms ?? 0)
+    if (editing === null && !training?.edit && !(isLast && index + 1 >= total)) startRest(item.rest_ms ?? item.rest_after_ms ?? 0)
   }
   const pick = (i: number) => { setEditing(i); setValues(sets[i]) }
 
@@ -66,6 +66,7 @@ export const SetEntry = ({ item, title, units, maxes, sets, isLast }: Props) => 
       {!isFull && <>
         {(load || amount) && <View style={{ borderRadius: 28, padding: 15, gap: 18, backgroundColor: colors.soft }}>{load && step(load)}{amount && step(amount)}</View>}
         <Button tone="now" label={editing !== null ? t('train.fix', { n: index + 1 }) : t(total === 1 ? 'train.save' : 'train.saveSet', { n: index + 1 })} onPress={save} />
+        {editing !== null && <Button tone="text" label={t('train.removeSet', { n: index + 1 })} onPress={() => { startDropSet(item.key, index); setEditing(null) }} />}
         {editing !== null ? <Button tone="text" label={t('train.cancelFix')} onPress={() => { setEditing(null); setValues(target) }} />
           : <Button tone="text" label={t('train.all')} onPress={() => startSets(item.key, sets.length, Array.from({ length: total - sets.length }, (_, i) => targetOf(item, sets.length + i, maxes, units)))} />}
       </>}

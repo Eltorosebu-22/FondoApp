@@ -19,7 +19,7 @@ export const usePlanStore = () => {
   const { t } = useTranslation()
   const saved = useAppSelector((s) => s.plan.data)
   const queue = useAppSelector((s) => s.queue.list)
-  const activeId = useAppSelector((s) => s.training.active?.workout.id)
+  const activeId = useAppSelector((s) => (s.training.active?.edit ? undefined : s.training.active?.workout.id))
   const userId = useAppSelector((s) => s.session.user?.id)
   // Lo hecho en el teléfono cuenta de inmediato, aunque todavía no llegue a la base.
   const plan = useMemo(() => saved && {

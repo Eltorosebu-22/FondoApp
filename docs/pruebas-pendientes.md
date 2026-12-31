@@ -93,6 +93,7 @@ Los textos ya lo dicen, pero **todavía no existe o no se ha comprobado**. No se
 - [ ] Importar y descargar con una cuenta grande (500 ejercicios, 100 atletas). Se probó con archivos chicos.
 - [ ] Abrir la plantilla y la copia en Excel real. Se comprobaron con una librería que lee Excel.
 - [ ] App en un iPhone real: letra, zonas seguras, modo oscuro, letra grande, VoiceOver, abrir un video y entrar en modo avión. Hasta ahora solo se probó en navegador.
+- [ ] App en iPhone real: «Mandar mi video» abre WhatsApp con el mensaje escrito y el coach correcto.
 - [ ] App en iPhone real: el descanso vibra al terminar y la pantalla no se apaga mientras corre; tocar el músculo correcto en el cuerpo.
 - [ ] App en iPhone real: cerrar la app a media rutina y seguir; teclado numérico con coma; que se envíe al volver del modo avión.
 - [ ] App: registrar un entrenamiento sin señal y sincronizar al volver, también si la relación terminó mientras tanto.

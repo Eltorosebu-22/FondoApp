@@ -12,7 +12,7 @@ export interface AssignmentInterface {
   notes: string; content: ContentInterface; exercises: ExerciseInterface[]
 }
 export interface CoachInterface { tenantId: string; name: string; isActive: boolean }
-export interface MaxInterface { exerciseId: string | null; baseId: string | null; grams: number }
+export interface MaxInterface { exerciseId: string | null; baseId: string | null; grams: number; name?: string; at?: string; byAthlete?: boolean; tenantId?: string | null }
 export interface TechniqueNoteInterface { id: string; tenantId: string; exerciseId: string; text: string }
 export interface AppointmentInterface { id: string; tenantId: string; startsAt: string; minutes: number; place: string | null }
 export interface PlanInterface {

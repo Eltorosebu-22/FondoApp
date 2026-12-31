@@ -22,7 +22,7 @@ export const useQueueStore = () => {
   // En un teléfono compartido, cada quien ve y manda solo lo suyo.
   const pending = useMemo(() => all.filter((p) => p.userId === userId), [all, userId])
 
-  const startQueue = (log: LogInterface, maxes: NewMax[]) => { if (userId) dispatch(queueSlice.actions.add({ userId, log, maxes, isSent: false, error: null })) }
+  const startQueue = (log: LogInterface, maxes: NewMax[], version = 0) => { if (userId) dispatch(queueSlice.actions.add({ userId, log, maxes, version, isSent: false, error: null })) }
   const startRetry = (id: string) => dispatch(queueSlice.actions.fail({ id, error: null }))
   const startDrop = (id: string) => dispatch(queueSlice.actions.remove(id))
   return { pending, startQueue, startRetry, startDrop }
@@ -43,10 +43,10 @@ export const useQueueSender = () => {
       const min = Platform.OS === 'web' ? null : unwrap(await supaMinVersion(Platform.OS))
       if (min && isOlder(Constants.expoConfig?.version ?? '0', min)) return setMustUpdate(true)
       const user = store.getState().session.user?.id
-      for (const { log, maxes = [], isSent, userId, error } of store.getState().queue.list) {
+      for (const { log, maxes = [], version = 0, isSent, userId, error } of store.getState().queue.list) {
         if (error !== null || userId !== user) continue
         try {
-          if (!isSent) unwrap(await supaSaveLog(log))
+          if (!isSent) unwrap(await supaSaveLog(log, version))
           dispatch(queueSlice.actions.sent(log.id))
           for (const max of maxes) unwrap(await supaRecordMax(max))
           const plan = store.getState().plan.data

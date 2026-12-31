@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking, View } from 'react-native'
 import { usePlanStore } from '../hooks/useStore/usePlanStore'
+import { useCoachChat } from '../hooks/useStore/useCoachChat'
 import { useTrainingStore } from '../hooks/useStore/useTrainingStore'
 import { Muscles } from '../ui/BodyMap'
 import { Button, RoundButton } from '../ui/Button'
@@ -20,6 +21,7 @@ export const ExerciseView = ({ id, itemKey }: { id: string; itemKey: string }) =
   const { plan, coachName } = usePlanStore()
   const [tab, setTab] = useState<'technique' | 'muscles'>('technique')
   const { training } = useTrainingStore()
+  const { isOpening, error, startChat } = useCoachChat()
   const workout = training?.workout.id === id ? training.workout : plan?.workouts.find((w) => w.id === id)
   const found = workout && allItems(workout.content).find((i) => i.key === itemKey)
   const item = found && (training?.workout.id === id ? chosen(found, training.swapped) : found)
@@ -37,6 +39,8 @@ export const ExerciseView = ({ id, itemKey }: { id: string; itemKey: string }) =
   ].filter((s) => s.value)
   const video = [item.video_url, exercise?.video_url].find((url) => url && isVideoUrl(url))
   const note = plan.notes.find((n) => n.exerciseId === item.exercise_id && n.tenantId === workout.tenantId)
+  const coach = coachName(workout.tenantId).split(' ')[0]
+  const canSend = exercise !== undefined && plan.coaches.some((c) => c.tenantId === workout.tenantId && c.isActive)
   const tempo = item.tempo ? tempoText(item.tempo) : ''
   const how = [tempo, ...howLines(item), item.notes, nameOf(item.alternative_exercise_id) && t('exercise.alternative', { name: nameOf(item.alternative_exercise_id) })].filter(Boolean).join('\n')
   const steps = (exercise?.technique_notes ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
@@ -54,7 +58,7 @@ export const ExerciseView = ({ id, itemKey }: { id: string; itemKey: string }) =
             {stats.map((s) => <View key={s.label} style={{ flexGrow: 1, flexBasis: '30%', padding: 14, borderRadius: 24, backgroundColor: colors.soft }}><Text kind="small" tone="mute">{s.label}</Text><Text kind="wide" style={{ fontSize: 19, lineHeight: 24 }}>{s.value}</Text></View>)}
           </View>
         )}
-        {note && <Note title={t('exercise.coachNote', { name: coachName(workout.tenantId).split(' ')[0] })} text={note.text} />}
+        {note && <Note title={t('exercise.coachNote', { name: coach })} text={note.text} />}
         {how !== '' && <View style={{ borderRadius: 24, padding: 18, backgroundColor: colors.surface }}><Text kind="strong">{item.tempo && tempo ? t('exercise.tempo', { tempo: item.tempo.join('-') }) : t('exercise.how')}</Text><Text>{how}</Text></View>}
         {lines.length > 0 && (
           <View><Text kind="subtitle" role="heading">{t('exercise.each')}</Text>
@@ -62,6 +66,8 @@ export const ExerciseView = ({ id, itemKey }: { id: string; itemKey: string }) =
           </View>
         )}
         {video && <Button label={t('exercise.video')} icon="play" tone="now" onPress={() => Linking.openURL(video)} />}
+        {canSend && <Button tone="soft" label={t('chat.send', { name: coach })} busy={isOpening} onPress={() => startChat(workout.tenantId, coach, t('chat.video', { name: coach, exercise: exercise?.name, workout: workout.title }))} />}
+        {error !== '' && <Note text={error} />}
         <Segmented label={t('exercise.tabs')} value={tab} onChange={setTab} options={(['technique', 'muscles'] as const).map((value) => ({ value, label: t(`exercise.${value}`) }))} />
         {tab === 'muscles' ? <Muscles list={muscles} />
           : steps.length ? steps.map((step, i) => <View key={i} style={{ flexDirection: 'row', gap: 14 }}><View style={{ minWidth: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.now }}><Text kind="strong" maxFontSizeMultiplier={1.2} tone="night">{i + 1}</Text></View><Text style={{ flex: 1, paddingTop: 4 }}>{step.replace(/^\d+[.)]\s*/, '')}</Text></View>)

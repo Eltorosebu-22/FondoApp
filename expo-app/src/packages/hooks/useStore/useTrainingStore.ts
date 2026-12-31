@@ -7,7 +7,7 @@ import type { MaxOffer, ScoreValues, SetValues, TrainingMode } from '@/packages/
 import { newId, toLog } from '@/packages/utils/training'
 import { useQueueStore } from './useQueueStore'
 
-const { begin, discard, feel, goTo, markSeen, pickMode, rest, toggleSwap, writeScore, writeSets } = trainingSlice.actions
+const { begin, discard, dropSet, feel, goTo, markSeen, pickMode, rest, toggleSwap, writeScore, writeSets } = trainingSlice.actions
 
 export const useTrainingStore = () => {
   const dispatch = useAppDispatch()
@@ -27,7 +27,7 @@ export const useTrainingStore = () => {
   const startFinish = (rpe: number | null, notes: string, maxes: MaxOffer[]) => {
     if (!training) return
     // Primero queda en la cola y luego se cierra: si la app se cae en medio, no se pierde.
-    startQueue(toLog(training, Date.now(), rpe, notes, t('workout.noName')), maxes.map(({ exerciseId, grams }) => ({ id: newId(), exerciseId, grams })))
+    startQueue(toLog(training, Date.now(), rpe, notes, t('workout.noName')), maxes.map(({ exerciseId, grams, name }) => ({ id: newId(), exerciseId, grams, name })), training.edit?.version)
     dispatch(discard())
   }
   return {
@@ -36,6 +36,7 @@ export const useTrainingStore = () => {
     startMode: (next: TrainingMode) => dispatch(pickMode(next)),
     startStep: (step: number) => dispatch(goTo(step)),
     startSets: (key: string, index: number, sets: SetValues[]) => dispatch(writeSets({ key, index, sets, at: Date.now() })),
+    startDropSet: (key: string, index: number) => dispatch(dropSet({ key, index })),
     startScore: (key: string, score: ScoreValues) => dispatch(writeScore({ key, score, at: Date.now() })),
     startSeen: (key: string) => dispatch(markSeen({ key, at: Date.now() })),
     startRest: (ms: number) => dispatch(rest(ms && Date.now() + ms)),

@@ -794,7 +794,7 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
 - **Consecuencias:** la hora pedida no se aparta; si el coach pone otra cita ahí, no puede confirmar el cambio. Todos empiezan sin permiso, también los atletas que ya había. Quitar el permiso no cancela lo reservado. Terminar la relación lo quita. Los tipos «También gente nueva» pasan a solo atletas. En el panel, los horarios y las reglas salen cuando hay alguien con permiso.
 
 ## ADR-086 App del atleta: qué se guarda en el teléfono
-- **Estado:** Aceptado por luis, 2026-12-31: puntos 1, 2 y 4. Lo demás es **[propuesta]**. **Reemplaza** a MMKV en ADR-012; lo demás de ADR-012 sigue igual.
+- **Estado:** Aceptado por luis, 2026-12-31: puntos 1, 2, 4 y 6. Lo demás es **[propuesta]**. **Reemplaza** a MMKV en ADR-012; lo demás de ADR-012 sigue igual.
 - **Contexto:** el atleta entrena en lugares sin señal. MMKV no funciona en Expo Go y para tan pocos datos su velocidad no se nota.
 - **Decisión:**
   1. Lo que se guarda en el teléfono usa `expo-sqlite`, con redux-persist igual que antes.
@@ -802,6 +802,7 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   3. **[propuesta]** Sin señal la persona sigue dentro aunque su sesión haya vencido, y ve lo último guardado con un aviso. La base sigue decidiendo qué puede leer o guardar.
   4. Al salir de la cuenta se borra todo eso del teléfono; si hay un entrenamiento sin enviar, se avisa antes. Si la sesión venció sola, lo sin enviar se conserva y se manda cuando esa misma persona vuelve a entrar.
   5. **[propuesta]** Solo hay un entrenamiento abierto a la vez y lleva su propia copia de la rutina. Si la base rechaza un registro, no se borra: la persona ve el motivo y decide.
+  6. También se guardan las rutinas hechas que ya vio en Historial, para consultarlas sin señal. Borrar una y cambiar un máximo a mano sí piden señal.
 - **Consecuencias:** si dejan de entrenar juntos, un teléfono sin señal muestra las rutinas anteriores hasta que se vuelve a conectar.
 
 ## ADR-087 Máximo nuevo con una sola repetición

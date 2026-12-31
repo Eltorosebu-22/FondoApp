@@ -25,6 +25,12 @@ export const trainingSlice = createSlice({
       list.splice(payload.index, payload.sets.length, ...payload.sets)
       state.active.lastAt = payload.at
     },
+    dropSet: (state, { payload }: PayloadAction<{ key: string; index: number }>) => {
+      const list = state.active?.sets[payload.key]
+      if (!state.active || !list) return
+      list.splice(payload.index, 1)
+      if (!list.length) delete state.active.sets[payload.key]
+    },
     writeScore: (state, { payload }: PayloadAction<At<{ key: string; score: ScoreValues }>>) => {
       if (!state.active) return
       state.active.scores[payload.key] = payload.score

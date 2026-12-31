@@ -110,12 +110,12 @@ export const toLog = (t: TrainingInterface, now: number, rpe: number | null, not
   const nameOf = (id?: string) => workout.exercises.find((e) => e.id === id)?.name ?? noName
   const isSwapped = (item: ItemInterface) => t.swapped.includes(item.key) && item.alternative_exercise_id !== undefined
   const sets = items.flatMap((item) => (t.sets[item.key] ?? []).map((set, i) => ({ ...set, item_key: item.key, set_no: i + 1, ...(isSwapped(item) && { exercise_id: item.alternative_exercise_id }) })))
-  const scores = workout.content.blocks.flatMap((b) => (t.scores[b.key] ? [{ ...t.scores[b.key], block_key: b.key }] : []))
+  const scores = Object.entries(t.scores).map(([block_key, score]) => ({ ...score, block_key }))
   const guided = steps.some((s) => t.seen.includes(s.key) && !(s.item ? t.sets[s.key]?.length : t.scores[s.block.key]))
   return {
-    id: t.logId, assignment_id: workout.id, snapshot_id: workout.snapshotId, title: workout.title,
+    id: t.logId, ...(workout.id && { assignment_id: workout.id, snapshot_id: workout.snapshotId }), title: workout.title,
     ...(/^[a-z_]{1,40}$/.test(workout.discipline) && { discipline_code: workout.discipline }),
-    started_at: new Date(start).toISOString(), completed_at: new Date(end).toISOString(), duration_s: Math.round((end - start) / 1000),
+    started_at: t.edit?.startedAt ?? new Date(start).toISOString(), completed_at: t.edit?.completedAt ?? new Date(end).toISOString(), duration_s: t.edit?.seconds ?? Math.round((end - start) / 1000),
     tracking: sets.length + scores.length === 0 ? 'guided' : guided ? 'mixed' : 'sets',
     ...(rpe !== null && { rpe }), ...(notes.trim() && { notes: notes.trim() }), ...(t.felt && Object.keys(t.felt).length > 0 && { felt: t.felt }),
     completed_items: steps.filter((s) => isStepDone(t, s)).flatMap((s) => (s.item ? [s.item.key] : s.block.items.map((i) => i.key))),
@@ -123,6 +123,6 @@ export const toLog = (t: TrainingInterface, now: number, rpe: number | null, not
     sets, scores,
   }
 }
-export const asMax = ({ exerciseId, grams }: NewMax): MaxInterface => ({ exerciseId, baseId: null, grams })
+export const asMax = ({ exerciseId, grams, name }: NewMax): MaxInterface => ({ exerciseId, baseId: null, grams, name, byAthlete: true })
 // Solo identifica el registro, no protege nada: la base revisa de quién es. Hermes no trae crypto.randomUUID.
 export const newId = (): string => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.floor(Math.random() * 16); return (c === 'x' ? r : (r & 3) | 8).toString(16) })

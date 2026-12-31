@@ -33,6 +33,7 @@ export default function TabsLayout() {
         }}>
           <TabTrigger name="hoy" href="/" asChild><TabButton icon="home" label={t('tabs.today')} /></TabTrigger>
           <TabTrigger name="rutinas" href="/rutinas" asChild><TabButton icon="workouts" label={t('tabs.workouts')} /></TabTrigger>
+          <TabTrigger name="historial" href="/historial" asChild><TabButton icon="calendar" label={t('tabs.history')} /></TabTrigger>
         </View>
       </TabList>
     </Tabs>

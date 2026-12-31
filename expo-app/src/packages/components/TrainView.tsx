@@ -45,7 +45,10 @@ const Training = ({ training }: { training: TrainingInterface }) => {
   const next = steps[index + 1]
   const nameOf = (id?: string) => workout.exercises.find((e) => e.id === id)?.name
   const titleOf = (s: Step) => (s.item ? nameOf(chosen(s.item, training.swapped).exercise_id) ?? t(s.item.type === 'transition' ? 'workout.transition' : 'workout.noName') : s.block.name)
-  const go = () => (next ? startStep(index + 1) : router.push('/terminar'))
+  const { edit } = training
+  // Al corregir se viene de esa pantalla: se regresa a ella, sin abrir otra.
+  const finish = () => (edit ? router.dismissTo('/terminar') : router.push('/terminar'))
+  const go = () => (next ? startStep(index + 1) : finish())
   const { block } = step
   const item = step.item && chosen(step.item, training.swapped)
   const what = (i: NonNullable<Step['item']>) => [amountText(i, units), !i.set_list && loadText(i.load, units, maxOf(maxes, i.exercise_id))].filter(Boolean)
@@ -61,8 +64,8 @@ const Training = ({ training }: { training: TrainingInterface }) => {
           <Pad gap={12}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -8 }}>
               <RoundButton icon="left" label={t('train.leave')} onPress={goBack} />
-              <Clock since={training.startedAt} />
-              <Pressable role="button" onPress={() => router.push('/terminar')} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 }}><Text kind="button" tone="link">{t('train.finish')}</Text></Pressable>
+              {edit ? <Text kind="button">{t('train.editing')}</Text> : <Clock since={training.startedAt} />}
+              <Pressable role="button" onPress={finish} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 }}><Text kind="button" tone="link">{t(edit ? 'felt.done' : 'train.finish')}</Text></Pressable>
             </View>
             <Segmented label={t('train.mode')} value={mode} onChange={startMode} options={(['sets', 'guided'] as const).map((value) => ({ value, label: t(`train.modes.${value}`) }))} />
           </Pad>
@@ -94,7 +97,7 @@ const Training = ({ training }: { training: TrainingInterface }) => {
         {restUntil > 0 && <RestBar key={restUntil} until={restUntil} />}
         {hasNext && <View style={{ flexDirection: 'row', gap: 10 }}>
           {index > 0 && mode === 'guided' && <Pressable role="button" aria-label={t('train.previous')} onPress={() => startStep(index - 1)} style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.surfaceDown : colors.surface })}><Icon name="left" size={18} /></Pressable>}
-          <View style={{ flex: 1 }}><Button tone="now" label={t(next ? 'train.nextStep' : 'train.finishAll')} onPress={() => { if (mode === 'guided') startSeen(step.key); go() }} /></View>
+          <View style={{ flex: 1 }}><Button tone="now" label={t(next ? 'train.nextStep' : edit ? 'felt.done' : 'train.finishAll')} onPress={() => { if (mode === 'guided') startSeen(step.key); go() }} /></View>
         </View>}
       </View>}
     </View>

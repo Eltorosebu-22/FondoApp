@@ -49,11 +49,11 @@ export const Note = ({ title, text, tone = 'note' }: { title?: string; text: str
     </View>
   )
 }
-interface RowProps { icon: NavIconName; title: string; text: string; badge?: string; right?: ReactNode; onPress?: () => void }
-export const Row = ({ icon, title, text, badge, right, onPress }: RowProps) => {
+interface RowProps { icon: NavIconName; title: string; text: string; badge?: string; tag?: { label: string; bg?: keyof Colors }; onPress?: () => void }
+export const Row = ({ icon, title, text, badge, tag, onPress }: RowProps) => {
   const { colors } = useTheme()
   return (
-    <Pressable role={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} aria-label={onPress && [title, text, badge].filter(Boolean).join(', ')}
+    <Pressable role={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} aria-label={onPress && [title, text, badge, tag?.label].filter(Boolean).join(', ')}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
       <View aria-hidden style={{ width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}><NavIcon name={icon} size={28} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -61,7 +61,7 @@ export const Row = ({ icon, title, text, badge, right, onPress }: RowProps) => {
         <Text kind="small" tone="mute">{text}</Text>
         {badge && <Pill label={badge} bg="ok" ink="okInk" />}
       </View>
-      {right}
+      {tag && <View><Pill label={tag.label} bg={tag.bg} /></View>}
       {onPress && <Icon name="right" size={18} color={colors.mute} />}
     </Pressable>
   )

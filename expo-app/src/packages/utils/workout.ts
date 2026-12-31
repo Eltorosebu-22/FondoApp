@@ -3,7 +3,7 @@ import type { ExerciseInterface, MaxInterface } from '../types/PlanInterface'
 import type { UnitsInterface } from '../types/SessionInterface'
 
 // Lo que pide el coach, escrito para quien entrena. Mismas reglas que el panel (nextjs-app, utils/workout.ts).
-const GRAMS = { kg: 1000, lb: 453.59237 }
+export const GRAMS = { kg: 1000, lb: 453.59237 }
 const trim = (n: number, digits = 1) => String(Number(n.toFixed(digits)))
 const rangeText = (range: Range, show: (n: number) => string = String): string =>
   typeof range === 'number' ? show(range) : `${show(range.min)} a ${show(range.max)}`
