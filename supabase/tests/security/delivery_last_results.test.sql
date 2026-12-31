@@ -29,6 +29,7 @@ insert into tap (line) select plan(23);
 
 select tests.act_as_postgres();
 insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-4000-8000-0000000000f1', 'tf1@example.test', '{"full_name":"F1"}'), ('00000000-0000-4000-8000-0000000000f2', 'tf2@example.test', '{"full_name":"F2"}'), ('00000000-0000-4000-8000-0000000000f3', 'tf3@example.test', '{"full_name":"F3"}'), ('00000000-0000-4000-8000-0000000000f4', 'tf4@example.test', '{"full_name":"F4"}'), ('00000000-0000-4000-8000-0000000000f5', 'tf5@example.test', '{"full_name":"F5"}'), ('00000000-0000-4000-8000-0000000000f6', 'tf6@example.test', '{"full_name":"F6"}'), ('00000000-0000-4000-8000-0000000000f9', 'tf9@example.test', '{"full_name":"F9"}');
+insert into delivery.sensitive_consents (id, athlete_user_id, granted, text_version) select gen_random_uuid(), id, true, 'v1' from auth.users where email like '%@example.test';
 insert into identity.user_roles (user_id, role) values ('00000000-0000-4000-8000-0000000000f9', 'admin');
 create temp table kv (k text primary key, v text);
 grant all on kv to public;

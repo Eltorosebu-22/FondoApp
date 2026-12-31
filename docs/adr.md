@@ -810,3 +810,17 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
 - **Contexto:** la fórmula de Epley también suma con 1 repetición: a quien levanta 100 kg una vez le proponía 102.5, un peso que no ha levantado.
 - **Decisión:** con 1 repetición se propone exactamente lo que levantó. De 2 a 10 se calcula con Epley, redondeado hacia abajo a 2.5 kg (5 lb si usa libras).
 - **Consecuencias:** ninguna en la base; el cálculo es de la app.
+
+## ADR-088 Permiso para datos sensibles y cerrar la cuenta
+- **Estado:** Aceptado por luis, 2026-12-31. Completa ADR-017 y ADR-060.
+- **Contexto:** esfuerzo, músculos que sintió y notas pueden revelar algo de la salud, y la ley pide consentimiento expreso. Además, quien crea su cuenta en la app debe poder borrarla ahí.
+- **Decisión:**
+  1. El permiso se pide al terminar la primera rutina, aparte de los términos, y se cambia en Tu cuenta.
+  2. Sin permiso se guardan series, pesos y tiempos. Esfuerzo, repeticiones en reserva, músculos y notas no: la base los quita antes de guardar, no solo la app.
+  3. Cada respuesta es una fila que no se edita ni se borra. Vale la más nueva.
+  4. Al retirar el permiso se deja de guardar lo nuevo; lo anterior se queda.
+  5. El atleta cierra su cuenta en la app. Se desconecta de sus coaches y se cancelan sus citas al momento. Si entra antes de 30 días puede recuperarla; con su coach se conecta otra vez.
+  6. A los 30 días una tarea diaria borra cuenta, resultados, máximos, apuntes, citas y avisos, en cada módulo por el evento `AccountErased`. Se conservan, solo con un id, las aceptaciones de términos y del permiso (ADR-060).
+  7. Los pagos que anotó el coach se quedan con monto y fecha, y en lugar del nombre dice «Atleta que cerró su cuenta». Sus totales no cambian.
+  8. Las cuentas de coach y de admin no se cierran por este camino.
+- **Consecuencias:** `UserDeactivated` ya desconectaba; aquí solo se reutiliza. Las copias de respaldo se reemplazan solas en unos días.

@@ -39,6 +39,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000d7', 'vg@example.test', '{"full_name":"UG"}'),
   ('00000000-0000-4000-8000-0000000000d8', 'vh@example.test', '{"full_name":"UH"}'),
   ('00000000-0000-4000-8000-0000000000d9', 'vm@example.test', '{"full_name":"UM"}');
+insert into delivery.sensitive_consents (id, athlete_user_id, granted, text_version) select gen_random_uuid(), id, true, 'v1' from auth.users where email like '%@example.test';
 insert into identity.user_roles (user_id, role) values ('00000000-0000-4000-8000-0000000000d9', 'admin');
 create temp table kv (k text primary key, v text);
 grant all on kv to public;

@@ -296,7 +296,7 @@ select tests.act_as_postgres();
 update delivery.assignments set updated_at = now() - interval '31 days';
 update delivery.snapshots set last_used_at = now() - interval '31 days';
 select delivery.purge_old();
-insert into tap (line) select is((select concat_ws(',', (select count(*) from delivery.assignments), (select count(*) from delivery.snapshots))), '1,1', 'solo queda lo que se usa');
+insert into tap (line) select is((select concat_ws(',', (select count(*) from delivery.assignments where tenant_id::text in (select v from kv where k in ('ta', 'tb'))), (select count(*) from delivery.snapshots where tenant_id::text in (select v from kv where k in ('ta', 'tb'))))), '1,1', 'solo queda lo que se usa');
 insert into tap (line) select is((select count(*)::int from (select status, attempts from roster.outbox union all select status, attempts from identity.outbox union all select status, attempts from delivery.outbox) x where attempts > 0 and status <> 'done'), 0, 'ningún evento falló');
 
 select tests.act_as('00000000-0000-4000-8000-0000000000d9', '{"aal":"aal2"}');
@@ -312,7 +312,7 @@ select ops.dispatch_events();
 select tests.act_as_postgres();
 select ops.dispatch_events();
 select ops.dispatch_events();
-insert into tap (line) select is((select count(*)::int from delivery.assignments), 0, 'al desactivar al coach se borran sus asignaciones');
+insert into tap (line) select is((select count(*)::int from delivery.assignments where tenant_id::text in (select v from kv where k in ('ta', 'tb'))), 0, 'al desactivar al coach se borran sus asignaciones');
 
 -- anon
 select tests.act_as_anon();

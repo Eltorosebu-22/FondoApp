@@ -377,6 +377,20 @@ Confirmada por luis, 2026-12-28. Pruebas: `supabase/tests/security/prices_and_te
 | `identity.terms_acceptances` | leer | ❌ | 🔸 | 🔸 | 🔸 | ✅ | |
 | `identity.terms_acceptances` | escribir, editar o borrar | ❌ | ❌ | ❌ | ❌ | ❌ | Solo la escribe la base al crear la cuenta |
 
+## Permiso para datos sensibles y cerrar la cuenta (ADR-088)
+**Confirmada por luis, 2026-12-31.** Pruebas: `supabase/tests/security/consent_and_close.test.sql`. `mine` = la atleta dueña · `other` = cualquier otra persona, también otro tenant.
+
+| Recurso | Acción | anon | mine | su coach | other | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `delivery.sensitive_consents` | leer | ❌ | ✅ | ❌ | ❌ | ❌ | Cada quien solo lo suyo |
+| `delivery.sensitive_consents` | editar o borrar | ❌ | ❌ | ❌ | ❌ | ❌ | Ni la base: es la prueba |
+| `set_sensitive_consent()` | ejecutar | ❌ | ✅ | 🔸 | 🔸 | 🔸 | Solo anota lo propio |
+| `workout_logs`: rpe, notes, felt · `set_results`: rir | guardar | ❌ | 🔸 | ❌ | ❌ | ❌ | Sin permiso la base los deja vacíos y guarda lo demás |
+| `close_my_account()` | ejecutar | ❌ | ✅ | ❌ | 🔸 | ❌ | Solo la propia, y no si es coach o admin |
+| `reopen_my_account()` | ejecutar | ❌ | ✅ | ❌ | 🔸 | ❌ | Solo la propia y antes de 30 días; no sirve si la desactivó un admin |
+| Resultados con la cuenta cerrada | leer | ❌ | ✅ | ❌ | ❌ | ❌ | Conserva la lectura de lo suyo; no ejecuta nada más que reabrir |
+| `erase_closed()`, `on_account_erased()` | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | Solo Sistema, una vez al día |
+
 ## Endpoints
 Rutas del panel web. Deciden qué se muestra; los datos los protege la base. Probado el 2026-12-28 en navegador.
 

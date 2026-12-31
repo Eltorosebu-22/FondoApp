@@ -1372,6 +1372,15 @@ export type Database = {
         Returns: string[]
       }
       my_tenant_with_plan: { Args: Record<PropertyKey, never>; Returns: string }
+      on_account_erased: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_payload: Json
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       on_coach_role_granted: {
         Args: {
           p_event_id: string
@@ -1932,6 +1941,31 @@ export type Database = {
         }
         Relationships: []
       }
+      sensitive_consents: {
+        Row: {
+          athlete_user_id: string
+          created_at: string
+          granted: boolean
+          id: string
+          text_version: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_user_id: string
+          created_at?: string
+          granted: boolean
+          id: string
+          text_version: string
+        }
+        Update: {
+          athlete_user_id?: string
+          created_at?: string
+          granted?: boolean
+          id?: string
+          text_version?: string
+        }
+        Relationships: []
+      }
       set_results: {
         Row: {
           athlete_user_id: string
@@ -2219,6 +2253,7 @@ export type Database = {
         Args: { p_athlete_user_id: string; p_exercise_ids: string[] }
         Returns: Json
       }
+      has_sensitive_consent: { Args: { p_user: string }; Returns: boolean }
       list_athlete_maxes: {
         Args: { p_athlete_user_id?: string }
         Returns: {
@@ -2293,6 +2328,15 @@ export type Database = {
           p_from: string
           p_loose?: boolean
           p_request_id: string
+        }
+        Returns: undefined
+      }
+      on_account_erased: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_payload: Json
+          p_tenant_id: string
         }
         Returns: undefined
       }
@@ -2410,6 +2454,10 @@ export type Database = {
       }
       set_program_goal: {
         Args: { p_date: string; p_enrollment_ids: string[]; p_name: string }
+        Returns: undefined
+      }
+      set_sensitive_consent: {
+        Args: { p_granted: boolean; p_id: string; p_text_version: string }
         Returns: undefined
       }
       start_assignment: {
@@ -2570,6 +2618,7 @@ export type Database = {
           archived_at: string | null
           avatar_path: string | null
           city: string | null
+          closes_at: string | null
           contact_whatsapp: string | null
           country: string
           created_at: string
@@ -2589,6 +2638,7 @@ export type Database = {
           archived_at?: string | null
           avatar_path?: string | null
           city?: string | null
+          closes_at?: string | null
           contact_whatsapp?: string | null
           country?: string
           created_at?: string
@@ -2607,6 +2657,7 @@ export type Database = {
           archived_at?: string | null
           avatar_path?: string | null
           city?: string | null
+          closes_at?: string | null
           contact_whatsapp?: string | null
           country?: string
           created_at?: string
@@ -2692,6 +2743,7 @@ export type Database = {
     }
     Functions: {
       become_coach: { Args: Record<PropertyKey, never>; Returns: string }
+      close_my_account: { Args: Record<PropertyKey, never>; Returns: string }
       contact: { Args: { p_user: string }; Returns: Record<string, unknown> }
       contact_email: {
         Args: { p_only_confirmed: boolean; p_user: string }
@@ -2699,6 +2751,7 @@ export type Database = {
       }
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       deactivate_user: { Args: { p_user_id: string }; Returns: undefined }
+      erase_closed: { Args: Record<PropertyKey, never>; Returns: undefined }
       is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_user_active: { Args: { p_user_id: string }; Returns: boolean }
@@ -2760,6 +2813,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      reopen_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       update_my_profile: {
         Args: {
           p_city?: string
@@ -2776,6 +2833,7 @@ export type Database = {
           archived_at: string | null
           avatar_path: string | null
           city: string | null
+          closes_at: string | null
           contact_whatsapp: string | null
           country: string
           created_at: string
@@ -3129,6 +3187,15 @@ export type Database = {
           p_push: boolean
           p_title: string
           p_user: string
+        }
+        Returns: undefined
+      }
+      on_account_erased: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_payload: Json
+          p_tenant_id: string
         }
         Returns: undefined
       }
@@ -3711,6 +3778,15 @@ export type Database = {
           p_unit: string
         }
         Returns: string
+      }
+      on_account_erased: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_payload: Json
+          p_tenant_id: string
+        }
+        Returns: undefined
       }
       on_coach_listing_changed: {
         Args: {
@@ -4425,6 +4501,15 @@ export type Database = {
           p_kind: string
           p_location_id?: string
           p_starts_at: string
+        }
+        Returns: undefined
+      }
+      on_account_erased: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_payload: Json
+          p_tenant_id: string
         }
         Returns: undefined
       }
@@ -5597,6 +5682,15 @@ export type Database = {
       }
       moderate_workout: {
         Args: { p_reason: string; p_workout_id: string }
+        Returns: undefined
+      }
+      on_account_erased: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_payload: Json
+          p_tenant_id: string
+        }
         Returns: undefined
       }
       on_coach_listing_changed: {
