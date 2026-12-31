@@ -802,7 +802,7 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   3. **[propuesta]** Sin señal la persona sigue dentro aunque su sesión haya vencido, y ve lo último guardado con un aviso. La base sigue decidiendo qué puede leer o guardar.
   4. Al salir de la cuenta se borra todo eso del teléfono; si hay un entrenamiento sin enviar, se avisa antes. Si la sesión venció sola, lo sin enviar se conserva y se manda cuando esa misma persona vuelve a entrar.
   5. **[propuesta]** Solo hay un entrenamiento abierto a la vez y lleva su propia copia de la rutina. Si la base rechaza un registro, no se borra: la persona ve el motivo y decide.
-  6. También se guardan las rutinas hechas que ya vio en Historial, para consultarlas sin señal. Borrar una y cambiar un máximo a mano sí piden señal.
+  6. También se guardan las rutinas hechas que ya vio en Historial, para consultarlas sin señal. Borrar una y cambiar un máximo a mano sí piden señal. Lo borrado se manda a la base 8 segundos después, para poder deshacerlo.
 - **Consecuencias:** si dejan de entrenar juntos, un teléfono sin señal muestra las rutinas anteriores hasta que se vuelve a conectar.
 
 ## ADR-087 Máximo nuevo con una sola repetición

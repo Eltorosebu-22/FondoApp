@@ -1,3 +1,4 @@
+import type { AppointmentInterface } from './AppointmentInterface'
 import type { UnitsInterface } from './SessionInterface'
 import type { ContentInterface } from './WorkoutInterface'
 
@@ -14,9 +15,8 @@ export interface AssignmentInterface {
 export interface CoachInterface { tenantId: string; name: string; isActive: boolean }
 export interface MaxInterface { exerciseId: string | null; baseId: string | null; grams: number; name?: string; at?: string; byAthlete?: boolean; tenantId?: string | null }
 export interface TechniqueNoteInterface { id: string; tenantId: string; exerciseId: string; text: string }
-export interface AppointmentInterface { id: string; tenantId: string; startsAt: string; minutes: number; place: string | null }
 export interface PlanInterface {
   name: string; units: UnitsInterface; coaches: CoachInterface[]; workouts: AssignmentInterface[]
-  maxes: MaxInterface[]; notes: TechniqueNoteInterface[]; next: AppointmentInterface | null
+  maxes: MaxInterface[]; notes: TechniqueNoteInterface[]; appointments: AppointmentInterface[]
   readAt: number
 }

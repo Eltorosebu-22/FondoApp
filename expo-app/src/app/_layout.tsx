@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { Provider } from 'react-redux'
 import { PersistGate } from 'redux-persist/integration/react'
 import { useQueueSender } from '@/packages/hooks/useStore/useQueueStore'
+import { useRemovalSender } from '@/packages/hooks/useStore/useRemovalStore'
 import { useSessionWatch } from '@/packages/hooks/useStore/useSessionStore'
 import { UpdateView } from '@/packages/components/UpdateView'
 import { persistor, store, useAppSelector } from '@/packages/store/store'
@@ -18,6 +19,7 @@ const Routes = () => {
   const { colors } = useTheme()
   const isIn = useAppSelector((s) => s.session.user !== null)
   useSessionWatch()
+  useRemovalSender()
   const { mustUpdate } = useQueueSender()
   useEffect(() => { SplashScreen.hideAsync() }, [])
   if (mustUpdate) return <UpdateView />
@@ -33,6 +35,9 @@ const Routes = () => {
         <Stack.Screen name="sentir" />
         <Stack.Screen name="maximos" />
         <Stack.Screen name="hecha/[id]" />
+        <Stack.Screen name="citas" />
+        <Stack.Screen name="cita/[id]" />
+        <Stack.Screen name="reservar" />
       </Stack.Protected>
       <Stack.Protected guard={!isIn}><Stack.Screen name="entrar" /></Stack.Protected>
     </Stack>

@@ -5,6 +5,7 @@ import { View } from 'react-native'
 import { useHistoryStore } from '../hooks/useStore/useHistoryStore'
 import { usePlanStore } from '../hooks/useStore/usePlanStore'
 import { useQueueStore } from '../hooks/useStore/useQueueStore'
+import { useRemovalStore } from '../hooks/useStore/useRemovalStore'
 import { useTrainingStore } from '../hooks/useStore/useTrainingStore'
 import { Button, RoundButton } from '../ui/Button'
 import { Note, Pad, Screen } from '../ui/Layout'
@@ -22,10 +23,11 @@ const KG = { weight: 'kg', distance: 'km', weekStart: 'monday' } as const
 export const LogView = ({ id }: { id: string }) => {
   const { t } = useTranslation()
   const { colors } = useTheme()
-  const { history, isSaving, error, startDelete, startEdit } = useHistoryStore()
+  const { history, isSaving, error, startEdit } = useHistoryStore()
   const { plan, coachName } = usePlanStore()
   const { pending } = useQueueStore()
   const { training } = useTrainingStore()
+  const { startRemove } = useRemovalStore()
   const [isAsking, setIsAsking] = useState(false)
   const [now] = useState(() => Date.now())
   const waiting = pending.find((p) => p.log.id === id)
@@ -58,7 +60,7 @@ export const LogView = ({ id }: { id: string }) => {
         {error !== '' && <Note tone="err" text={error} />}
         {waiting ? <Text tone="mute">{t('history.waitEdit')}</Text> : !canEdit ? <Text tone="mute">{t('history.closed')}</Text> : isAsking ? <>
           <Text kind="subtitle" role="heading">{t('history.deleteTitle')}</Text><Text>{t(log.assignmentId ? 'history.deleteText' : 'history.deleteForever')}</Text>
-          <Button label={t('history.deleteYes')} tone="soft" busy={isSaving} onPress={async () => { if (await startDelete(log)) goBack() }} /><Button label={t('finish.keep')} tone="text" onPress={() => setIsAsking(false)} />
+          <Button label={t('history.deleteYes')} tone="soft" onPress={() => { startRemove(log); goBack() }} /><Button label={t('finish.keep')} tone="text" onPress={() => setIsAsking(false)} />
         </> : <>
           {training ? <Note title={t('train.otherTitle', { title: training.workout.title })} text={t('history.otherText')} /> : <Button label={t('history.edit')} busy={isSaving} onPress={async () => { if (await startEdit(log)) router.push('/terminar') }} />}
           <Button label={t('history.delete')} tone="text" onPress={() => setIsAsking(true)} />

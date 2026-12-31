@@ -9,11 +9,13 @@ import { usePlanFresh } from '../hooks/useStore/usePlanFresh'
 import { useWorkoutText } from '../hooks/useWorkoutText'
 import type { AssignmentInterface } from '../types/PlanInterface'
 import { Button } from '../ui/Button'
+import { Icon } from '../ui/Icon'
 import { TrainButton } from './TrainButton'
 import { Avatar, Note, Pad, Pill, Row, Screen } from '../ui/Layout'
 import { Logo, NavIcon } from '../ui/NavIcon'
 import { Text } from '../ui/Text'
 import { GUTTER, useTheme } from '../ui/theme'
+import { isSet } from '../utils/appointments'
 import { addDays, dayLetter, dayNumber, longDay, shortDay, timeOf, today, weekOf } from '../utils/dates'
 import { JoinCoach } from './JoinCoach'
 import { QueueNote } from './QueueNote'
@@ -27,7 +29,8 @@ export const TodayView = () => {
   if (!plan) return <Screen><Pad gap={16}><Logo />{error ? <><Note tone="err" text={error} /><Button label={t('retry')} tone="soft" onPress={() => startRead()} /></> : <ActivityIndicator accessibilityLabel={t('loading')} color={colors.link} />}</Pad></Screen>
 
   const day = today()
-  const { workouts, coaches, next } = plan
+  const { workouts, coaches } = plan
+  const next = plan.appointments?.find(isSet)
   const todays = workouts.filter((w) => w.date === day)
   const main = todays.find((w) => w.status !== 'completed') ?? todays[0]
   const others = todays.filter((w) => w !== main)
@@ -70,17 +73,19 @@ export const TodayView = () => {
         </Pad>
       )}
 
-      {next && (
-        <Pad>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 24, backgroundColor: colors.note }}>
+      {next ? (
+        <Pad gap={4}>
+          <Pressable role="button" onPress={() => router.push({ pathname: '/cita/[id]', params: { id: next.id } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 24, backgroundColor: colors.note, opacity: pressed ? 0.7 : 1 })}>
             <NavIcon name="appointments" size={28} />
             <View style={{ flex: 1 }}>
               <Text kind="strong">{t('today.appointment', { name: coachName(next.tenantId).split(' ')[0], day: shortDay(today(new Date(next.startsAt))).toLowerCase(), time: timeOf(next.startsAt) })}</Text>
               <Text kind="small" tone="mute">{next.place ?? t('today.video')}, {t('today.minutes', { count: next.minutes })}</Text>
             </View>
-          </View>
+            <Icon name="right" size={18} />
+          </Pressable>
+          <Button tone="text" label={t('today.appointments')} onPress={() => router.push('/citas')} />
         </Pad>
-      )}
+      ) : coaches.length > 0 && <Pad><Row icon="appointments" title={t('appointments.title')} text={t('appointments.noneSet')} onPress={() => router.push('/citas')} /></Pad>}
       {others.length > 0 && <Pad>{others.map((w) => <Row key={w.id} icon={disciplineIcon(w.discipline)} title={t('today.also', { title: w.title })} text={describe(w, coachName(w.tenantId))} badge={statusOf(w)} onPress={() => open(w)} />)}</Pad>}
 
       {coming.length > 0 && (
