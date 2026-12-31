@@ -6,6 +6,7 @@ import { useAppointmentsStore } from '../hooks/useStore/useAppointmentsStore'
 import { useCoachChat } from '../hooks/useStore/useCoachChat'
 import { usePlanFresh } from '../hooks/useStore/usePlanFresh'
 import { usePlanStore } from '../hooks/useStore/usePlanStore'
+import { useAddToCalendar } from '../hooks/useAddToCalendar'
 import { usePlace } from '../hooks/usePlace'
 import { Button, RoundButton } from '../ui/Button'
 import { Avatar, Note, Pad, Pill, Screen } from '../ui/Layout'
@@ -23,6 +24,7 @@ export const AppointmentView = ({ id }: { id: string }) => {
   const { plan, coachName } = usePlanStore()
   const { appointments, booking, isLoading, isSaving, error, saveError, startRead, startConfirm, startCancel, startMove } = useAppointmentsStore()
   const chat = useCoachChat()
+  const { canAdd, state, startAdd } = useAddToCalendar()
   const [isAsking, setIsAsking] = useState(false)
   const [cancelled, setCancelled] = useState('')
   usePlanFresh(startRead)
@@ -77,6 +79,8 @@ export const AppointmentView = ({ id }: { id: string }) => {
         {place?.address && <Button tone="soft" label={t('appointment.map')} onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address!)}`)} />}
         {canOpen && item.kind === 'video' && (place?.videoUrl ? <Button tone="soft" label={t('appointment.join')} onPress={() => Linking.openURL(place.videoUrl!)} /> : place && <Text tone="mute">{t('appointment.noLink', { name })}</Text>)}
 
+        {canAdd && canOpen && canChange && <Button tone="soft" label={t('appointment.calendar')} onPress={() => startAdd(item, t('appointments.with', { title: item.title, name }), [item.place, place?.address].filter(Boolean).join(', ') || t('today.video'))} />}
+        {state !== 'idle' && <View role="status"><Note text={t(state === 'added' ? 'appointment.calendarNote' : 'appointment.calendarFailed', { name })} /></View>}
         {saveError !== '' && <Note tone="err" text={saveError} />}
         {canChange && (isAsking ? <>
           <Text kind="subtitle" role="heading">{t('appointment.askTitle')}</Text>

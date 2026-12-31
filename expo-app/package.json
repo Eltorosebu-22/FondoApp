@@ -6,6 +6,7 @@
     "@reduxjs/toolkit": "^2.17.0",
     "@supabase/supabase-js": "^2.121.0",
     "expo": "~58.1.5",
+    "expo-calendar": "~58.0.8",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",
     "expo-font": "~58.0.12",

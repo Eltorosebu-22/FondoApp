@@ -20,7 +20,8 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "package": "com.afondo.app",
-      "permissions": ["android.permission.VIBRATE"]
+      "permissions": ["android.permission.VIBRATE"],
+      "blockedPermissions": ["android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR"]
     },
     "web": {
       "output": "single",
@@ -36,7 +37,16 @@
           "imageWidth": 140
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Para agregar tu cita al calendario cuando tú lo pidas.",
+          "writeOnlyCalendarPermission": "Para agregar tu cita al calendario cuando tú lo pidas.",
+          "writeOnlyAccess": true,
+          "remindersPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
