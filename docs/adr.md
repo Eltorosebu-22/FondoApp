@@ -792,3 +792,13 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   5. Cualquier atleta puede tocar «No puedo ir»: se cancela la cita, se libera la hora y se avisa al coach.
   6. La gente nueva ya no pide una primera cita: manda solicitud para entrenar y el coach le pone la cita al aceptarla.
 - **Consecuencias:** la hora pedida no se aparta; si el coach pone otra cita ahí, no puede confirmar el cambio. Todos empiezan sin permiso, también los atletas que ya había. Quitar el permiso no cancela lo reservado. Terminar la relación lo quita. Los tipos «También gente nueva» pasan a solo atletas. En el panel, los horarios y las reglas salen cuando hay alguien con permiso.
+
+## ADR-086 App del atleta: qué se guarda en el teléfono
+- **Estado:** Aceptado por luis, 2026-12-31: puntos 1 y 2. Lo demás es **[propuesta]**. **Reemplaza** a MMKV en ADR-012; lo demás de ADR-012 sigue igual.
+- **Contexto:** el atleta entrena en lugares sin señal. MMKV no funciona en Expo Go y para tan pocos datos su velocidad no se nota.
+- **Decisión:**
+  1. Lo que se guarda en el teléfono usa `expo-sqlite`, con redux-persist igual que antes.
+  2. Se guardan completas las rutinas de esta semana y la próxima, no solo la de hoy, con los nombres de sus coaches, sus máximos, los apuntes vigentes y la próxima cita.
+  3. **[propuesta]** Sin señal la persona sigue dentro aunque su sesión haya vencido, y ve lo último guardado con un aviso. La base sigue decidiendo qué puede leer o guardar.
+  4. **[propuesta]** Al salir de la cuenta se borra todo eso del teléfono.
+- **Consecuencias:** si dejan de entrenar juntos, un teléfono sin señal muestra las rutinas anteriores hasta que se vuelve a conectar.

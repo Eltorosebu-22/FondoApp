@@ -1,0 +1,29 @@
+{
+  "error": { "network": "Sin señal. Ves lo último que se guardó en tu teléfono.", "generic": "No se pudo completar. Intenta de nuevo.", "forbidden": "No tienes permiso para hacer esto.", "conflict": "Esto cambió. Vuelve a cargar." },
+  "exercises_one": "1 ejercicio", "exercises_other": "{count} ejercicios", "back": "Volver", "retry": "Intentar de nuevo", "loading": "Cargando",
+  "tabs": { "label": "Principal", "today": "Hoy", "workouts": "Rutinas" },
+  "login": {
+    "title": "Entra a tu cuenta", "text": "Aquí ves tus rutinas y anotas lo que haces.", "email": "Correo", "password": "Contraseña", "submit": "Entrar",
+    "show": "Ver la contraseña", "hide": "Ocultar la contraseña", "showShort": "Ver", "hideShort": "Ocultar",
+    "codeTitle": "Escribe tu código", "codeText": "Abre tu app de verificación y copia los 6 números de Afondo.", "code": "Código",
+    "errors": { "credentials": "El correo o la contraseña no coinciden.", "unconfirmed": "Falta confirmar tu correo. Abre el enlace que te mandamos.", "rate": "Demasiados intentos. Espera unos minutos.", "code": "Ese código no es. Usa el que sale ahora.", "network": "No hay conexión. Revisa tu internet e intenta de nuevo.", "generic": "No se pudo entrar. Intenta de nuevo." }
+  },
+  "today": {
+    "hello": "Hola, {name}", "helloNoName": "Hola", "week": "Tu semana", "badge": "Toca hoy", "done": "Hecha", "started": "Empezada", "open": "Ver rutina", "also": "También hoy: {title}", "next": "Lo que sigue",
+    "with": "con {name}", "minutes": "{count} min", "appointment": "Cita con {name}, {day} {time}", "video": "Videollamada", "account": "Tu cuenta",
+    "restTitle": "Hoy no te toca entrenar", "restText": "Descansar también es parte del plan.",
+    "emptyTitle": "Todavía no tienes rutinas", "emptyText": "Aquí van a salir en cuanto tu coach te ponga una.",
+    "pausedTitle": "Tus rutinas están en pausa", "pausedText": "Lo que ya anotaste sigue guardado. Escríbele a tu coach para retomarlas."
+  },
+  "join": { "title": "Entrena con tu coach", "another": "Entrena también con otro coach", "text": "Escribe el código que te mandó. Al entrar, tu coach ve lo que anotes en sus rutinas.", "code": "Código de tu coach", "submit": "Entrar con el código", "invalid_code": "Ese código no sirve o ya se usó. Pídele otro a tu coach.", "coach_full": "Tu coach ya no tiene lugares. Avísale para que te haga espacio.", "other": "No pudimos usar ese código. Avísale a tu coach." },
+  "workouts": { "title": "Tus rutinas", "all": "Todos", "filter": "Rutinas de", "week": "Esta semana", "later": "Más adelante", "past": "Ya pasaron", "none": "Nada por aquí todavía." },
+  "workout": {
+    "today": "Hoy, con {name}", "blocks_one": "1 bloque", "blocks_other": "{count} bloques", "tabs": "Partes de la rutina", "exercises": "Ejercicios", "muscles": "Músculos", "note": "Nota",
+    "noNote": "Tu coach no dejó nota en esta rutina.", "noMuscles": "Sus ejercicios no tienen músculos marcados.", "sets_one": "1 serie", "sets_other": "{count} series", "transition": "Cambio de estación", "noName": "Ejercicio",
+    "main": "El que más trabaja", "helps": "Ayuda", "hasNote": "Con apunte de tu coach", "missingTitle": "Esta rutina ya no está", "missingText": "Puede que tu coach la haya movido o quitado."
+  },
+  "exercise": { "sets": "Series", "amount": "Cuánto", "load": "Carga", "pace": "Ritmo", "rest": "Descanso", "tempo": "Tempo {tempo}", "how": "Cómo hacerlo", "coachNote": "Apunte de {name}", "video": "Ver video", "tabs": "Más del ejercicio", "technique": "Técnica", "muscles": "Músculos", "noTechnique": "Tu coach no dejó instrucciones de técnica para este ejercicio.", "each": "Serie por serie", "set": "Serie {n}", "alternative": "Si no puedes, haz {name}.", "back": "Volver a la rutina" },
+  "account": { "title": "Tu cuenta", "coaches": "Tus coaches", "none": "Todavía no entrenas con nadie.", "active": "Entrenando", "paused": "En pausa", "logout": "Salir de la cuenta", "logoutTitle": "¿Salir de tu cuenta?", "logoutText": "Todo lo que guardaste sigue en tu cuenta. Para volver a entrar vas a necesitar tu correo y tu contraseña.", "confirm": "Salir", "stay": "Quedarme" },
+  "disciplines": { "strength": "Fuerza", "functional": "Funcional", "running": "Carrera", "mobility": "Movilidad", "hybrid": "Híbrido", "hypertrophy": "Hipertrofia", "power": "Potencia", "calisthenics": "Calistenia", "endurance": "Resistencia" },
+  "zones": { "chest": "Pecho", "shoulders": "Hombros", "trapezius": "Trapecio", "back": "Espalda", "biceps": "Bíceps", "triceps": "Tríceps", "abs": "Abdomen", "glutes": "Glúteos", "quadriceps": "Cuádriceps", "hamstrings": "Isquios", "calves": "Pantorrillas", "neck": "Cuello", "forearms": "Antebrazos", "hips": "Cadera", "shins": "Espinillas" }
+}

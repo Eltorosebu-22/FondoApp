@@ -1,18 +1,49 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import '@/packages/i18n/i18n'
+import { useFonts } from 'expo-font'
+import { Stack } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
+import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
+import { Provider } from 'react-redux'
+import { PersistGate } from 'redux-persist/integration/react'
+import { useSessionWatch } from '@/packages/hooks/useStore/useSessionStore'
+import { persistor, store, useAppSelector } from '@/packages/store/store'
+import { useTheme } from '@/packages/ui/theme'
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+SplashScreen.preventAutoHideAsync()
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+const Routes = () => {
+  const { colors } = useTheme()
+  const isIn = useAppSelector((s) => s.session.user !== null)
+  useSessionWatch()
+  useEffect(() => { SplashScreen.hideAsync() }, [])
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
-  );
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Protected guard={isIn}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="rutina/[id]/index" />
+        <Stack.Screen name="rutina/[id]/[item]" />
+        <Stack.Screen name="cuenta" />
+      </Stack.Protected>
+      <Stack.Protected guard={!isIn}><Stack.Screen name="entrar" /></Stack.Protected>
+    </Stack>
+  )
+}
+
+export default function RootLayout() {
+  const [isReady, failed] = useFonts({
+    'Archivo-Regular': require('../../assets/fonts/Archivo-Regular.ttf'),
+    'Archivo-SemiBold': require('../../assets/fonts/Archivo-SemiBold.ttf'),
+    'Archivo-Bold': require('../../assets/fonts/Archivo-Bold.ttf'),
+    'Archivo-Wide': require('../../assets/fonts/Archivo-Wide.ttf'),
+  })
+  if (!isReady && !failed) return null
+  return (
+    <Provider store={store}>
+      <PersistGate persistor={persistor}>
+        <StatusBar style="auto" />
+        <Routes />
+      </PersistGate>
+    </Provider>
+  )
 }

@@ -92,6 +92,7 @@ Los textos ya lo dicen, pero **todavía no existe o no se ha comprobado**. No se
 - [ ] Muchos enlaces de correo abiertos a la vez en Vercel: esa sesión sí la crea el servidor y comparte conexión.
 - [ ] Importar y descargar con una cuenta grande (500 ejercicios, 100 atletas). Se probó con archivos chicos.
 - [ ] Abrir la plantilla y la copia en Excel real. Se comprobaron con una librería que lee Excel.
+- [ ] App en un iPhone real: letra, zonas seguras, modo oscuro, letra grande, VoiceOver, abrir un video y entrar en modo avión. Hasta ahora solo se probó en navegador.
 - [ ] App: registrar un entrenamiento sin señal y sincronizar al volver, también si la relación terminó mientras tanto.
 - [ ] Por la API, que un atleta que vuelve con un coach puede anotar de nuevo. Probado en la base; la prueba por la API era débil.
 - [ ] Carga: muchos coaches y atletas a la vez. Solo se midió el análisis de un coach.

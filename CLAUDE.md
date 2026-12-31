@@ -34,7 +34,7 @@ coaches-app/
 Un solo repositorio, sin Turborepo. **Nunca** un `.git` dentro de las apps.
 
 ## Stack
-TypeScript · Next.js App Router en Vercel · React Native + Expo + EAS · Supabase (Postgres, Auth, Storage, Vault, Edge Functions, pg_cron, pg_net) · Redux Toolkit (+ redux-persist + MMKV en Expo) · Zod · Stripe Billing (sin Connect, solo web) · Resend + React Email · Expo Notifications (P2) · Sentry · next-intl / i18next (solo es en MVP) · pgTAP + Vitest + Playwright (Maestro en P2) · SVG de mapa corporal.
+TypeScript · Next.js App Router en Vercel · React Native + Expo + EAS · Supabase (Postgres, Auth, Storage, Vault, Edge Functions, pg_cron, pg_net) · Redux Toolkit (+ redux-persist + expo-sqlite en Expo, ADR-086) · Zod · Stripe Billing (sin Connect, solo web) · Resend + React Email · Expo Notifications (P2) · Sentry · next-intl / i18next (solo es en MVP) · pgTAP + Vitest + Playwright (Maestro en P2) · SVG de mapa corporal.
 
 ## Bounded contexts (1 contexto = 1 módulo = 1 schema)
 | Contexto | Schema | Responsabilidad |

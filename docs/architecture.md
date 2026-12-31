@@ -197,7 +197,7 @@ flowchart TB
 3. Notifications avisa al atleta (correo; push en P2).
 
 ### 3. Atleta registra resultados sin señal
-1. Expo guarda en cola local (MMKV) el log, sus series y el mapa corporal, con un UUID generado en el cliente.
+1. Expo guarda en cola local (expo-sqlite) el log, sus series y el mapa corporal, con un UUID generado en el cliente.
 2. Al recuperar señal: `delivery.save_workout_log(registro, versión)` por cada log, en orden. El RPC es idempotente (upsert por id del cliente), valida que la asignación sea suya; al editar, que `editable_until` no haya pasado. Si la asignación ya no existe, lo guarda solo para el atleta (ADR-049).
 3. Si la app está por debajo de `ops.app_versions.min_version`, se fuerza actualización antes de sincronizar.
 4. `WorkoutCompleted` → aviso al coach. El análisis no usa eventos: se cuenta al momento (ADR-050).
@@ -241,7 +241,7 @@ Repetir la llamada con el mismo `request_id` devuelve el mismo borrador y no gas
 | Panel coach, admin y landing | Next.js (App Router) en Vercel | Framework JL y `auth-jwt-y-renderizado.md` (PPR, proxy, JWT). |
 | Atleta y coach en móvil | React Native + Expo + EAS | iOS compilado en la nube desde Windows. |
 | Estado (capa 3) | Redux Toolkit | Framework JL. |
-| Offline (sesión del día + cola de logs) | redux-persist + MMKV + cola propia con UUID | Capa 3 del framework; solo se cachea "hoy". |
+| Offline (sesión del día + cola de logs) | redux-persist + expo-sqlite (ADR-086) + cola propia con UUID | Capa 3 del framework; se guardan esta semana y la próxima. |
 | Base, auth, storage, funciones | Supabase (Postgres, Auth, Storage, Vault, Edge Functions, pg_cron, pg_net) | Todo en un proveedor, US$25/mes. |
 | Validación | Zod | Contratos compartidos cliente/Edge. |
 | Suscripción del coach | Stripe Billing (sin Connect) | No hay cobros a terceros. Tarifa MX: 3.6% + MX$3 por cobro + 0.7% Billing (stripe.com/en-mx/pricing). |
