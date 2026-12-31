@@ -167,7 +167,7 @@ Lo de todos los días va arriba y lo demás no estorba (ADR-074):
 2. **Tu negocio:** Citas, Mensualidades, Análisis.
 3. **Abajo:** Avisos y Configuración. Contenido y Mi perfil público se abren desde Configuración, en "Lo que otros ven de ti". En el celular, desde Tu cuenta.
 
-Revisiones es una pestaña de Atletas; Programas, una pestaña de Rutinas (propuesta, igual que las pestañas del teléfono). Una función nueva entra en la sección que ya existe; solo crea una entrada en el menú si se usa todos los días.
+Programas es una pestaña de Rutinas (propuesta, igual que las pestañas del teléfono). Una función nueva entra en la sección que ya existe; solo crea una entrada en el menú si se usa todos los días.
 
 ### Cada sección hace solo lo suyo
 | Para | Se hace solo en | En las demás |
@@ -220,7 +220,6 @@ Igual en panel y celular; en el celular cada ejercicio se abre en una hoja desde
 - **Programa:** una fila por semana y una columna por día. Cada semana lleva su fase. "Termina en" es opcional. El atleta ve la semana en que va, no toda la tabla.
 - **Tempo para el atleta:** tres cajas (Baja, Pausa, Sube) y "Seguir el tempo", que las enciende con el conteo.
 - **Apunte de técnica:** nota amarilla; la escribe el coach en Resultados y el atleta la ve en ese ejercicio. El video va por WhatsApp (ADR-071).
-- **Revisión semanal:** 3 preguntas, una pantalla, sin configurar nada. Si un día que no puede ya tiene rutina, se avisa al coach con enlace a Calendario.
 - **Reporte del mes:** se arma solo; el coach agrega un mensaje y elige qué incluye. Se usa el dato real, sin calificar a la persona.
 - **Mensualidades:** solo registro. Dice "Afondo no cobra". Deber no bloquea las rutinas. Solo las ve el coach. Se dice "mensualidad", nunca "plan" ni "suscripción".
 

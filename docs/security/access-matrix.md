@@ -117,6 +117,19 @@ Actores: `mine` = atleta activo o congelado de coach_a · `ex` = atleta cuya rel
 
 "Ejecutar ❌" en funciones de coach significa sobre lo de coach_a: coach_b las usa solo con lo suyo. Una rutina solo acepta ejercicios y formatos de Afondo o del mismo coach.
 
+## Delivery, apuntes de técnica (migración 27)
+**Confirmada por luis, 2026-12-31.** Pruebas: `supabase/tests/security/technique_notes.test.sql`. Actores: `athlete` = atleta de `coach_a` · `coach_a` = quien escribió el apunte · `coach_b` = otro coach, también de ese atleta.
+
+| Recurso | Acción | anon | athlete | coach_a | coach_b | admin | Condiciones |
+|---|---|---|---|---|---|---|---|
+| `technique_notes` | leer | ❌ | cond: | cond: | ❌ | ❌ | Atleta: los vigentes suyos, siempre. Coach: los que escribió, con el atleta activo o congelado. Desactivado: nada |
+| `save_technique_note()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | Atleta activo suyo; ejercicio suyo o de Afondo; hasta 500 letras |
+| `remove_technique_note()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | Uno suyo, con el atleta activo |
+| `technique_notes` | crear, editar o borrar directo | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC |
+| Funciones internas | ejecutar | ❌ | ❌ | ❌ | ❌ | ❌ | |
+
+La bitácora y los eventos no guardan el texto.
+
 ## Roster, mensualidades (migración 26)
 Confirmada por luis, 2026-12-31. Pruebas: `supabase/tests/security/athlete_fees.test.sql`. Actores: `athlete` = atleta de `coach_a` · `coach_a` = el dueño · `coach_b` = otro coach.
 

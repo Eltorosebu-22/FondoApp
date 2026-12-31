@@ -20,6 +20,7 @@ import { programsSlice } from './slices/programs.slice'
 import { rosterReducer } from './slices/roster.slice'
 import { sessionReducer } from './slices/session.slice'
 import { settingsSlice } from './slices/settings.slice'
+import { techniqueSlice } from './slices/technique.slice'
 import { uiReducer } from './slices/ui.slice'
 import { weekReducer } from './slices/week.slice'
 import { workoutsSlice } from './slices/workouts.slice'
@@ -47,6 +48,7 @@ const reducer = combineReducers({
   roster: rosterReducer,
   session: sessionReducer,
   settings: settingsSlice.reducer,
+  technique: techniqueSlice.reducer,
   ui: uiReducer,
   week: weekReducer,
   workouts: workoutsSlice.reducer,

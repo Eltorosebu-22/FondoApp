@@ -15,11 +15,11 @@ const setText = (set: SetResultInterface, units: UnitsInterface): string => [
 // Más o menos carga que la pedida. Solo cuando pidió kilos fijos.
 const trendOf = (item: ItemInterface | undefined, sets: SetResultInterface[]): 'up' | 'down' | null => {
   if (item?.load?.unit !== 'kg' || typeof item.load.value !== 'number') return null
-  const best = Math.max(...sets.map((s) => s.load_g ?? 0))
+  const best = Math.max(0, ...sets.map((s) => s.load_g ?? 0))
   return !best || best === item.load.value ? null : best > item.load.value ? 'up' : 'down'
 }
 
-export interface ResultRow { key: string; name: string; asked: string; done: string[] | null; trend: 'up' | 'down' | null }
+export interface ResultRow { key: string; exerciseId: string | null; name: string; asked: string; done: string[] | null; trend: 'up' | 'down' | null }
 
 // Todo lo pedido, también lo que no hizo. done: null = no lo hizo; [] = lo marcó sin anotar series.
 export const resultRows = (log: LogInterface, units: UnitsInterface): ResultRow[] => {
@@ -31,7 +31,7 @@ export const resultRows = (log: LogInterface, units: UnitsInterface): ResultRow[
     const sets = log.sets.filter((s) => s.item_key === key)
     const lines = sets.map((s) => setText(s, units)).filter(Boolean)
     return {
-      key, name: done?.name ?? log.asked?.names[item?.exercise_id ?? ''] ?? '', asked: item ? itemText(item, units.weight) : '',
+      key, exerciseId: done?.exercise_id ?? item?.exercise_id ?? null, name: done?.name ?? log.asked?.names[item?.exercise_id ?? ''] ?? '', asked: item ? itemText(item, units.weight) : '',
       done: done ? lines : null, trend: trendOf(item, sets),
     }
   })

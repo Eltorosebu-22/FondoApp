@@ -318,11 +318,10 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `attention_settings` — tenant_id, missed_in_row, idle_days, warn_no_workouts, high_effort, high_effort_times. Límites de "Necesita atención" de cada coach; null = apagado. El análisis se cuenta al momento con `get_analysis()` (ADR-050).
 - `assignments` suma con los programas (ADR-078): enrollment_id, program_day_id y program_week (null si no viene de un programa), planned_date (el día que decía el programa), cancel_request_id (para deshacer) e `is_adjusted` (el coach la cambió, movió o quitó). Tope: 6 por atleta y día. `move_request_id` dice qué movimiento la recorrió (ADR-079); en pausa sin fecha queda en `cancelled` y vuelve al reanudar.
 - `metrics_*` (P2) — proyecciones de progreso.
-- `technique_notes` (ADR-071, propuesta) — tenant_id, athlete_user_id, exercise_id, body, created_at, deleted_at. Aparte del snapshot.
+- `technique_notes` (ADR-084) — id (lo pone la app), tenant_id, athlete_user_id, exercise_id, exercise_name, body (hasta 500), shared (false al terminar la relación), created_at, ended_at (null = el que ve el atleta; uno por ejercicio y coach). Aparte del snapshot. No se edita: `save_technique_note()` reemplaza y `remove_technique_note()` lo quita.
 - `program_enrollments` (ADR-078) — id (lo genera la app), tenant_id, athlete_user_id, program_id, title y phases (copia), is_main, anchor_date (día 1 de la semana 1), start_date, end_date, status (active, ended), synced_at, created_request_id, ended_request_id, previous_end_date. «Terminado» se deduce de end_date; «con cambios sin aplicar», de `programs.updated_at > synced_at`.
 - Programas (ADR-078): `preview_program()` (*invoker*, solo lee), `assign_program()`, `end_program()`, `undo_program_change()` (hasta un día después) y `update_followers()` (no se deshace).
 - Mover programas (ADR-079): `move_program()`, `pause_program()`, `resume_program()` y `set_program_goal()`. Se deshacen con `undo_program_change()`, salvo la meta. `list_paused_workouts()` lee lo que esconde una pausa sin fecha; usa `program_enrollments` del tenant y `assignments_tenant_athlete_idx`, sin índice nuevo.
-- `weekly_checkins` (ADR-072, propuesta) — tenant_id, athlete_user_id, week_start, rating (1–5), hardest, available_days[], submitted_at, reviewed_at. Único `(tenant_id, athlete_user_id, week_start)`.
 - `monthly_reports` (ADR-072, propuesta) — tenant_id, athlete_user_id, month, summary (jsonb, congelado al compartir), coach_comment, shared_at. Único `(tenant_id, athlete_user_id, month)`.
 
 ### scheduling (ADR-037)
@@ -421,8 +420,7 @@ Tipos de ítem: exercise, cardio, interval, station, transition. Todo opcional s
 | Borradores del coach | `training.workout_drafts` | `(tenant_id, updated_at desc)` |
 | Mensualidades del coach | `roster.athlete_fees` | llave `(tenant_id, athlete_user_id)`; el estado lo calcula la app |
 | Pagos de un atleta · recibido en el mes | `roster.athlete_payments` | `(tenant_id, athlete_user_id, created_at desc)` · `(tenant_id, paid_on) where voided_at is null` |
-| Revisiones por leer | `delivery.weekly_checkins` | `(tenant_id, submitted_at desc) where reviewed_at is null` |
-| Apuntes de técnica por ejercicio | `delivery.technique_notes` | `(athlete_user_id, exercise_id, created_at desc) where deleted_at is null` |
+| Apuntes de un atleta, para su coach · los vigentes, para el atleta | `delivery.technique_notes` | `technique_notes_coach_idx`: `(tenant_id, athlete_user_id, created_at desc) where shared` · `technique_notes_current_idx`: `(athlete_user_id, tenant_id, exercise_id) where ended_at is null`, único |
 | Directorio | `coaching.coach_profiles` | GIN `tsvector` where `listing_status = 'listed'` + único `(slug)` |
 | Citas de la semana del coach | `scheduling.appointments` | `(tenant_id, starts_at)` |
 | Solicitudes por vencer | `scheduling.appointments` | `(expires_at) where status = 'requested'` |
@@ -490,9 +488,8 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 | workout_logs, set_results | A: los suyos siempre. C: los de *mis atletas* hechos con él en la relación actual (`shared`) | A: guardar los suyos (reenviar no duplica), editarlos y borrarlos hasta `editable_until` (7 días). C: nunca |
 | athlete_maxes | A: los suyos. C: todos los de *mis atletas*, sin decir qué otro coach los puso | A: los suyos, si tiene coach. C: de *mi atleta* activo. Nadie edita ni borra |
 | attention_settings | C: los suyos | C: los suyos |
-| technique_notes (ADR-071) | A: los suyos. C: los que escribió, de *mis atletas* | C: solo de *mi atleta* no congelado |
+| technique_notes (ADR-084) | A: los vigentes suyos, también al terminar. C: los que escribió, de *mis atletas* activos o congelados | C: escribir y quitar, solo de *mi atleta* activo |
 | program_enrollments (ADR-078) | A: los suyos en curso. C: los de *mis atletas* | C: asignar, quitar, deshacer y aplicar cambios, recorrer, pausar, reanudar y poner meta, solo con *mi atleta* activo |
-| weekly_checkins (ADR-072) | A: las suyas. C: las de *mis atletas* en su tenant | A: enviar la suya, solo a un coach activo. C: solo marcar como revisada |
 | monthly_reports (ADR-072) | A: los suyos con `shared_at`. C: los de *mis atletas* | C: comentario y compartir. Compartido ya no cambia |
 | athlete_access | C y A: la fila que les corresponde | Solo Sistema |
 
@@ -539,7 +536,7 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
   - Recorrer y pausar no tocan asignaciones `in_progress` ni `completed`.
   - La misma solicitud enviada dos veces no crea dos programas asignados ni dos pagos.
   - El atleta nunca lee mensualidades ni pagos, y no ve un reporte sin compartir.
-  - Un coach no lee revisiones, apuntes ni resultados que el atleta hizo con otro coach.
+  - Un coach no lee apuntes ni resultados que el atleta hizo con otro coach.
 - Rutinas con IA (ADR-042):
   - Sin usos, sin rol de coach, usuario desactivado o función apagada → rechazado **sin** llamar a la IA.
   - Dos solicitudes a la vez con un solo uso disponible → solo una pasa.

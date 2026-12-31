@@ -764,3 +764,19 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
 - **Estado:** Aceptado por luis, 2026-12-31. Amplía el punto 4 de ADR-062.
 - **Decisión:** el Excel lleva una hoja «Mensualidades» con cada pago anotado: atleta, fecha, monto, cómo pagó y si se anuló. La hoja «Pagos», que es de la suscripción a Afondo, pasa a llamarse «Tu suscripción».
 - **Consecuencias:** incluye pagos de atletas congelados y de quien ya no entrena con el coach (sin nombre), porque el coach los conserva (ADR-081). El archivo tiene montos y queda bajo su cuidado.
+
+## ADR-083 No hay revisión semanal
+- **Estado:** Aceptado por luis, 2026-12-31. **Reemplaza** el punto 6 de ADR-072 y la revisión semanal de ADR-070.
+- **Contexto:** la función le preguntaba al atleta, cada semana, cómo le fue, qué le costó y qué días podía. Quien entrena con un coach ya tiene días acordados; preguntarlos cada semana invita a moverlos y el coach pierde el control de sus tiempos.
+- **Decisión:** no se construye. Los días los elige el coach al asignar y solo él los cambia; cualquier cambio lo hablan por su cuenta. Cómo le fue ya se ve en el esfuerzo y los comentarios de cada rutina y en el resumen semanal. Para no faltar están los recordatorios.
+- **Consecuencias:** no se crea `delivery.weekly_checkins` ni la pestaña Revisiones. Las pantallas del diseño quedan sin usar.
+
+## ADR-084 Apuntes de técnica: cuánto duran y quién los ve
+- **Estado:** Aceptado por luis, 2026-12-31. Confirma los puntos 3, 4 y 5 de ADR-071 y los precisa.
+- **Decisión:**
+  1. El apunte sale cada vez que al atleta le toque ese ejercicio, en cualquier rutina, hasta que el coach lo quite o escriba otro. El atleta ve uno por ejercicio y coach; los anteriores los ve solo el coach.
+  2. Lo ven solo el atleta y quien lo escribió; ni sus otros coaches ni el admin.
+  3. Solo se escribe a atletas activos. Un congelado los sigue viendo.
+  4. Al terminar la relación el atleta conserva los vigentes, los anteriores se borran y el coach ya no ve ninguno, ni si el atleta vuelve. Igual que con sus resultados.
+  5. En la app, un botón en el ejercicio abre WhatsApp con el mensaje escrito; el atleta adjunta su video.
+- **Consecuencias:** la bitácora y los eventos no guardan el texto. Si el coach tiene una copia propia de un ejercicio, el apunte de una no sale en la otra.

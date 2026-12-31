@@ -2023,6 +2023,51 @@ export type Database = {
         }
         Relationships: []
       }
+      technique_notes: {
+        Row: {
+          athlete_user_id: string
+          body: string
+          created_at: string
+          ended_at: string | null
+          exercise_id: string
+          exercise_name: string
+          id: string
+          shared: boolean
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_user_id: string
+          body: string
+          created_at?: string
+          ended_at?: string | null
+          exercise_id: string
+          exercise_name: string
+          id: string
+          shared?: boolean
+          tenant_id: string
+        }
+        Update: {
+          athlete_user_id?: string
+          body?: string
+          created_at?: string
+          ended_at?: string | null
+          exercise_id?: string
+          exercise_name?: string
+          id?: string
+          shared?: boolean
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "technique_notes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "coaches"
+            referencedColumns: ["tenant_id"]
+          },
+        ]
+      }
       workout_logs: {
         Row: {
           assignment_id: string | null
@@ -2207,6 +2252,10 @@ export type Database = {
         Args: { p_ids: string[]; p_tenant: string }
         Returns: undefined
       }
+      lock_my_active_athlete: {
+        Args: { p_athlete_user_id: string }
+        Returns: string
+      }
       log_title: { Args: { p_log_id: string }; Returns: string }
       move_enrollment: {
         Args: {
@@ -2336,12 +2385,22 @@ export type Database = {
         }
         Returns: undefined
       }
+      remove_technique_note: { Args: { p_id: string }; Returns: undefined }
       resume_program: {
         Args: {
           p_end?: string
           p_enrollment_ids: string[]
           p_on: string
           p_request_id: string
+        }
+        Returns: undefined
+      }
+      save_technique_note: {
+        Args: {
+          p_athlete_user_id: string
+          p_body: string
+          p_exercise_id: string
+          p_id: string
         }
         Returns: undefined
       }

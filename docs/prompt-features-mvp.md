@@ -57,7 +57,7 @@ Dime en una tabla, para cada función: qué ya existe en la base y en el panel, 
 **Para qué:** que lo de todos los días se vea primero. Solo es navegación: sin migraciones.
 - **Panel:** principal, en este orden: Inicio, Rutinas, Ejercicios, Calendario, Atletas. Después "Tu negocio": Citas, Mensualidades, Análisis. Abajo: Avisos, Configuración.
 - **Dentro de Configuración:** grupo "Lo que otros ven de ti" con Contenido (`PanelContenido`) y Mi perfil público (`PanelPerfil`), y regreso a Configuración.
-- **Pestañas:** Rutinas (Rutinas, Programas); Calendario (Semana, Un atleta, Programas); Atletas (Lista, Revisiones). No muestres entradas de funciones que aún no existen; aparecen al terminar cada una.
+- **Pestañas:** Rutinas (Rutinas, Programas); Calendario (Semana, Un atleta, Programas); Atletas, sin pestañas. No muestres entradas de funciones que aún no existen; aparecen al terminar cada una.
 - **Teléfono del coach:** Hoy, Rutinas, Ejercicios, Calendario, Atletas. Contenido va en Tu cuenta.
 - **Listo cuando:** ninguna ruta vieja se rompe y la sección activa se marca bien, también dentro de Configuración.
 
@@ -96,13 +96,7 @@ Dime en una tabla, para cada función: qué ya existe en la base y en el panel, 
 - **Seguridad:** el atleta no lee nunca montos ni pagos, ni siquiera los suyos. Un pago no se edita, solo se anula. `request_id` evita duplicados. Deber no le quita acceso a nada.
 
 ## Función 5 · Revisión semanal
-**Para qué:** ajustar la semana con lo que dice el atleta.
-- **Base:** `delivery.weekly_checkins`. Sin configuración para el coach.
-- **Panel:** `PanelRevisiones`, pestaña de Atletas, con aviso en `PanelInicio`. Pendientes primero; leer, marcar como revisada y enlace a Calendario con ese atleta y semana. Si un día que no puede ya tiene rutina, avisa y enlaza a Calendario.
-- **Teléfono:** atleta en `Revision` (3 preguntas) y aviso en `Main` (Hoy); coach en `CoachRevisiones`, desde Hoy.
-- **Para probar el panel antes del teléfono:** datos de prueba creados con el RPC del atleta, con un usuario atleta de desarrollo.
-- **Listo cuando:** el atleta contesta en menos de un minuto; con dos coaches, contesta a cada uno por separado; la semana se calcula en la zona horaria del coach.
-- **Seguridad:** una por semana; solo a coaches activos; el coach no cambia respuestas. No se pregunta por lesiones ni salud.
+**No se hace** (ADR-083). El calendario lo lleva el coach.
 
 ## Función 6 · Apuntes de técnica
 **Para qué:** que la corrección quede guardada donde sirve. El video va por WhatsApp; **no se sube a Afondo** (ADR-020, ADR-071).
