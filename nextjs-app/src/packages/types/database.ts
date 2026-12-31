@@ -3132,6 +3132,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      on_appointment_move: {
+        Args: {
+          p_event_id: string
+          p_event_type: string
+          p_payload: Json
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       on_coach_role_granted: {
         Args: {
           p_event_id: string
@@ -3863,6 +3872,11 @@ export type Database = {
           late_cancel: boolean
           location_id: string | null
           location_name: string | null
+          move_ends_at: string | null
+          move_expires_at: string | null
+          move_location_id: string | null
+          move_location_name: string | null
+          move_starts_at: string | null
           series_id: string | null
           starts_at: string
           status: string
@@ -3885,6 +3899,11 @@ export type Database = {
           late_cancel?: boolean
           location_id?: string | null
           location_name?: string | null
+          move_ends_at?: string | null
+          move_expires_at?: string | null
+          move_location_id?: string | null
+          move_location_name?: string | null
+          move_starts_at?: string | null
           series_id?: string | null
           starts_at: string
           status: string
@@ -3906,6 +3925,11 @@ export type Database = {
           late_cancel?: boolean
           location_id?: string | null
           location_name?: string | null
+          move_ends_at?: string | null
+          move_expires_at?: string | null
+          move_location_id?: string | null
+          move_location_name?: string | null
+          move_starts_at?: string | null
           series_id?: string | null
           starts_at?: string
           status?: string
@@ -3918,6 +3942,13 @@ export type Database = {
           {
             foreignKeyName: "appointments_location_id_fkey"
             columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_move_location_id_fkey"
+            columns: ["move_location_id"]
             isOneToOne: false
             referencedRelation: "locations"
             referencedColumns: ["id"]
@@ -3941,6 +3972,8 @@ export type Database = {
       athlete_access: {
         Row: {
           athlete_user_id: string
+          can_book: boolean
+          can_move: boolean
           status: string
           tenant_id: string
           updated_at: string
@@ -3949,6 +3982,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           athlete_user_id: string
+          can_book?: boolean
+          can_move?: boolean
           status: string
           tenant_id: string
           updated_at?: string
@@ -3956,6 +3991,8 @@ export type Database = {
         }
         Update: {
           athlete_user_id?: string
+          can_book?: boolean
+          can_move?: boolean
           status?: string
           tenant_id?: string
           updated_at?: string
@@ -4257,6 +4294,11 @@ export type Database = {
           late_cancel: boolean
           location_id: string | null
           location_name: string | null
+          move_ends_at: string | null
+          move_expires_at: string | null
+          move_location_id: string | null
+          move_location_name: string | null
+          move_starts_at: string | null
           series_id: string | null
           starts_at: string
           status: string
@@ -4438,6 +4480,10 @@ export type Database = {
         Args: { p_accept: boolean; p_id: string }
         Returns: undefined
       }
+      respond_move: {
+        Args: { p_accept: boolean; p_id: string; p_starts_at: string }
+        Returns: undefined
+      }
       save_appointment_type: {
         Args: {
           p_audience?: string
@@ -4468,6 +4514,14 @@ export type Database = {
           p_directions?: string
           p_id: string
           p_name: string
+        }
+        Returns: undefined
+      }
+      set_athlete_booking: {
+        Args: {
+          p_athlete_ids: string[]
+          p_can_book: boolean
+          p_can_move?: boolean
         }
         Returns: undefined
       }
@@ -4512,6 +4566,11 @@ export type Database = {
           late_cancel: boolean
           location_id: string | null
           location_name: string | null
+          move_ends_at: string | null
+          move_expires_at: string | null
+          move_location_id: string | null
+          move_location_name: string | null
+          move_starts_at: string | null
           series_id: string | null
           starts_at: string
           status: string

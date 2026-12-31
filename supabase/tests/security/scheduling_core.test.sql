@@ -25,7 +25,7 @@ end $$;
 
 create temp table tap (n bigint generated always as identity, line text);
 grant all on tap to public;
-insert into tap (line) select plan(144);
+insert into tap (line) select plan(190);
 
 reset role;
 select tests.act_as_postgres();
@@ -121,7 +121,7 @@ insert into tap (line) select throws_ok($q$select scheduling.save_availability('
 insert into tap (line) select is((select count(*)::int from scheduling.availability_rules), 14, 'uno malo no borra los buenos');
 select scheduling.save_appointment_type('60000000-0000-4000-8000-000000000011', 'Entrenamiento', 60::smallint, 'in_person');
 select scheduling.save_appointment_type('60000000-0000-4000-8000-000000000012', 'Seguimiento', 30::smallint, 'video', 'athletes', false, 1::smallint, 1::smallint, 'month');
-select scheduling.save_appointment_type('60000000-0000-4000-8000-000000000013', 'Cita inicial', 30::smallint, 'video', 'anyone', false, 1::smallint, 1::smallint, 'once');
+select scheduling.save_appointment_type('60000000-0000-4000-8000-000000000013', 'Cita inicial', 30::smallint, 'video', 'athletes', false, 1::smallint, 1::smallint, 'once');
 select scheduling.save_booking_settings(0::smallint, 0::smallint, null, 4::smallint);
 select coaching.update_my_contact(p_video_room_url => 'https://meet.google.com/abc');
 
@@ -136,6 +136,53 @@ insert into tap (line) select throws_ok($q$select scheduling.book_appointment('6
 reset role;
 select tests.act_as('00000000-0000-4000-8000-0000000000d2', '{"aal":"aal1"}');
 insert into tap (line) select throws_ok($q$select count(*)::int from scheduling.free_slots('60000000-0000-4000-8000-000000000013', (select v from kv where k = 'd0')::date, (select v from kv where k = 'd0')::date)$q$, '42501', 'No autorizado', 'otro coach no ve horas');
+
+-- cerrado de inicio: solo la coach agenda (migración 28)
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.save_appointment_type('60000000-0000-4000-8000-000000000014', 'Nueva', 30::smallint, 'video', 'anyone')$q$, '22023', null, 'ya no hay tipos para gente nueva');
+insert into tap (line) select is((select count(*)::int from scheduling.athlete_access where can_book), 0, 'nadie puede reservar de inicio');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d3', '{"aal":"aal1"}');
+insert into tap (line) select is((select count(*)::int from scheduling.appointment_types), 0, 'sin permiso no ve tipos');
+insert into tap (line) select throws_ok($q$select count(*)::int from scheduling.free_slots('60000000-0000-4000-8000-000000000011', (select v from kv where k = 'd0')::date, (select v from kv where k = 'd0')::date)$q$, '42501', null, 'sin permiso no ve horas');
+insert into tap (line) select throws_ok($q$select scheduling.book_appointment('60000000-0000-4000-8000-000000000100', '60000000-0000-4000-8000-000000000011', (select v from kv where k = 't0_600')::timestamptz)$q$, '42501', null, 'sin permiso no reserva');
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true)$q$, '42501', null, 'la atleta no se da permiso');
+insert into tap (line) select is((select count(*)::int from scheduling.athlete_access), 1, 'la atleta solo ve su permiso');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d2', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true)$q$, '42501', null, 'B no abre a la atleta de A');
+insert into tap (line) select is((select count(*)::int from scheduling.athlete_access), 0, 'B no ve los permisos de A');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d9', '{"aal":"aal2"}');
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true)$q$, '42501', null, 'admin no abre');
+insert into tap (line) select is((select count(*)::int from scheduling.athlete_access), 0, 'admin no ve permisos');
+
+reset role;
+select tests.act_as_anon();
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true)$q$, '42501', null, 'sin sesión no abre');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3', '00000000-0000-4000-8000-0000000000d5']::uuid[], true)$q$, '42501', null, 'uno ajeno en la lista: no abre ninguno');
+insert into tap (line) select is((select count(*)::int from scheduling.athlete_access where can_book), 0, 'y no quedó ninguno');
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking('{}', true)$q$, '22023', null, 'lista vacía');
+select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true);
+select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true);
+insert into tap (line) select is((select count(*)::int from scheduling.athlete_access where can_book), 1, 'abre a una');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d4', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select count(*)::int from scheduling.free_slots('60000000-0000-4000-8000-000000000011', (select v from kv where k = 'd0')::date, (select v from kv where k = 'd0')::date)$q$, '42501', null, 'a la otra atleta sigue cerrado');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
+select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3', '00000000-0000-4000-8000-0000000000d4']::uuid[], true);
+insert into tap (line) select is((select count(*)::int from scheduling.athlete_access where can_book), 2, 'abre a varias');
 
 -- reservar
 
@@ -171,7 +218,95 @@ select tests.act_as('00000000-0000-4000-8000-0000000000d3', '{"aal":"aal1"}');
 insert into tap (line) select is((select address from scheduling.get_appointment_place('60000000-0000-4000-8000-000000000101')), 'Calle 1', 've la dirección de su cita');
 select scheduling.confirm_appointment('60000000-0000-4000-8000-000000000101');
 insert into tap (line) select is((select status from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), 'confirmed', 'confirma');
-insert into tap (line) select is((select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz)), 'scheduled', 'cambia de hora');
+insert into tap (line) select throws_ok($q$select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz)$q$, '22023', null, 'puede reservar pero no mover');
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true, true)$q$, '42501', null, 'ni se da permiso de mover');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d2', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true, true)$q$, '42501', null, 'B no le permite mover');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], false, true)$q$, '22023', null, 'mover sin reservar no existe');
+select scheduling.set_athlete_booking(array['00000000-0000-4000-8000-0000000000d3']::uuid[], true, true);
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d3', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_1380')::timestamptz)$q$, 'PT409', null, 'no pide una hora en que la coach no atiende');
+insert into tap (line) select is((select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz)), 'move_requested', 'pide el cambio');
+insert into tap (line) select is((select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz)), 'move_requested', 'reintento');
+insert into tap (line) select is((select starts_at from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), (select v from kv where k = 't0_600')::timestamptz, 'la cita sigue a su hora');
+insert into tap (line) select is((select status from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), 'confirmed', 'y sigue confirmada');
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true)$q$, '42501', null, 'la atleta no se confirma sola');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d4', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true)$q$, '42501', null, 'otro atleta no confirma');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d2', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true)$q$, '42501', null, 'B no confirma lo de A');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d9', '{"aal":"aal2"}');
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true)$q$, '42501', null, 'admin no confirma');
+
+reset role;
+select tests.act_as_anon();
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true)$q$, '42501', null, 'sin sesión no confirma');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_720')::timestamptz, true)$q$, '22023', null, 'no acepta una hora distinta de la que vio');
+select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, false);
+insert into tap (line) select is((select starts_at from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), (select v from kv where k = 't0_600')::timestamptz, 'rechazado: sigue a su hora');
+insert into tap (line) select is((select move_starts_at from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), null::timestamptz, 'rechazado: ya no está pendiente');
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true)$q$, '22023', null, 'rechazado: no se acepta después');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d3', '{"aal":"aal1"}');
+select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz);
+insert into tap (line) select is((select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_600')::timestamptz)), 'confirmed', 'la misma hora retira el cambio');
+insert into tap (line) select is((select move_starts_at from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), null::timestamptz, 'retirado');
+select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz);
+
+reset role;
+select tests.act_as_postgres();
+update scheduling.appointments set move_expires_at = now() where id = '60000000-0000-4000-8000-000000000101';
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true)$q$, '22023', null, 'vencido no se acepta');
+
+reset role;
+select tests.act_as_postgres();
+select scheduling.expire_requests();
+insert into tap (line) select is((select starts_at from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), (select v from kv where k = 't0_600')::timestamptz, 'vencido: sigue a su hora');
+insert into tap (line) select is((select move_starts_at from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), null::timestamptz, 'vencido: se limpia');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d3', '{"aal":"aal1"}');
+select scheduling.change_appointment('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz);
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
+select scheduling.create_appointment('60000000-0000-4000-8000-000000000116', '00000000-0000-4000-8000-0000000000d4', (select v from kv where k = 't0_660')::timestamptz, 60, 'in_person', '60000000-0000-4000-8000-000000000001', null, 1);
+insert into tap (line) select throws_ok($q$select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true)$q$, '23505', null, 'si ya puso otra cita ahí, no se mueve');
+select scheduling.cancel_appointment('60000000-0000-4000-8000-000000000116', false);
+select scheduling.respond_move('60000000-0000-4000-8000-000000000101', (select v from kv where k = 't0_660')::timestamptz, true);
+insert into tap (line) select is((select starts_at from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), (select v from kv where k = 't0_660')::timestamptz, 'confirmado: cambia de hora');
+insert into tap (line) select is((select move_starts_at from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), null::timestamptz, 'confirmado: ya no está pendiente');
+insert into tap (line) select is((select location_id from scheduling.appointments where id = '60000000-0000-4000-8000-000000000101'), '60000000-0000-4000-8000-000000000001'::uuid, 'en el lugar de ese horario');
+
+reset role;
+select tests.act_as_postgres();
+select ops.dispatch_events();
+select ops.dispatch_events();
+insert into tap (line) select is((select string_agg(split_part(title, ' ', 2) || ' ' || split_part(title, ' ', 3), ',' order by created_at, title) from notifications.notices where title like '%mover su cita' and user_id = '00000000-0000-4000-8000-0000000000d1' having count(*) > 0), 'quiere mover,quiere mover,quiere mover,quiere mover', 'la coach se entera de cada cambio pedido');
+insert into tap (line) select is((select string_agg(t, ',' order by t) from (select distinct regexp_replace(title, '^\S+ ', '') as t from notifications.notices where user_id = '00000000-0000-4000-8000-0000000000d3' and title ~ 'tu cambio|esa hora') x), 'confirmó tu cambio,no contestó tu cambio,no puede a esa hora', 'la atleta se entera de cada respuesta');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d3', '{"aal":"aal1"}');
 insert into tap (line) select is((select scheduling.book_appointment('60000000-0000-4000-8000-000000000104', '60000000-0000-4000-8000-000000000012', (select v from kv where k = 't0_960')::timestamptz)), 'requested', 'pide una que se acepta');
 insert into tap (line) select is((select count(*)::int from scheduling.get_appointment_place('60000000-0000-4000-8000-000000000104')), 0, 'sin aceptar no ve el enlace');
 
@@ -225,6 +360,15 @@ insert into tap (line) select throws_ok($q$select scheduling.create_appointment(
 reset role;
 select tests.act_as('00000000-0000-4000-8000-0000000000d4', '{"aal":"aal1"}');
 insert into tap (line) select throws_ok($q$select scheduling.change_appointment('60000000-0000-4000-8000-000000000110', (select v from kv where k = 't2_600')::timestamptz)$q$, '22023', null, 'no mueve la que puso la coach');
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d1', '{"aal":"aal1"}');
+select scheduling.create_appointment('60000000-0000-4000-8000-000000000115', '00000000-0000-4000-8000-0000000000d4', (select v from kv where k = 't2_360')::timestamptz, 60, 'in_person', '60000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000011', 1);
+
+reset role;
+select tests.act_as('00000000-0000-4000-8000-0000000000d4', '{"aal":"aal1"}');
+insert into tap (line) select throws_ok($q$select scheduling.change_appointment('60000000-0000-4000-8000-000000000115', (select v from kv where k = 't2_600')::timestamptz)$q$, '22023', null, 'ni con tipo y agenda abierta');
+insert into tap (line) select lives_ok($q$select scheduling.cancel_appointment('60000000-0000-4000-8000-000000000115', false)$q$, 'pero avisa que no puede ir');
 select scheduling.confirm_appointment('60000000-0000-4000-8000-000000000110');
 
 reset role;
@@ -276,10 +420,15 @@ select ops.dispatch_events();
 
 reset role;
 select tests.act_as('00000000-0000-4000-8000-0000000000d5', '{"aal":"aal1"}');
-insert into tap (line) select is((select string_agg(name, ',') from scheduling.appointment_types), 'Cita inicial', 'gente nueva ve solo el abierto');
-insert into tap (line) select throws_ok($q$select scheduling.book_appointment('60000000-0000-4000-8000-000000000140', '60000000-0000-4000-8000-000000000011', (select v from kv where k = 't0_660')::timestamptz)$q$, '42501', 'No autorizado', 'no reserva el de atletas');
-insert into tap (line) select is((select scheduling.book_appointment('60000000-0000-4000-8000-000000000140', '60000000-0000-4000-8000-000000000013', (select v from kv where k = 't0_1020')::timestamptz)), 'requested', 'pide su cita');
-insert into tap (line) select throws_ok($q$select scheduling.book_appointment('60000000-0000-4000-8000-000000000141', '60000000-0000-4000-8000-000000000013', (select v from kv where k = 't7_960')::timestamptz)$q$, '54000', null, 'una sola con esa coach');
+insert into tap (line) select is((select count(*)::int from scheduling.appointment_types), 0, 'gente nueva no ve tipos, aunque la coach sea pública');
+insert into tap (line) select throws_ok($q$select scheduling.book_appointment('60000000-0000-4000-8000-000000000140', '60000000-0000-4000-8000-000000000013', (select v from kv where k = 't0_1020')::timestamptz)$q$, '42501', null, 'gente nueva no reserva');
+
+reset role;
+select tests.act_as_postgres();
+-- una pedida antes de este cambio sigue su curso
+insert into scheduling.appointments (id, tenant_id, athlete_user_id, type_id, title, kind, starts_at, ends_at, booked_by, as_guest, status, expires_at)
+  select '60000000-0000-4000-8000-000000000140', (select v from kv where k = 'ta')::uuid, '00000000-0000-4000-8000-0000000000d5', '60000000-0000-4000-8000-000000000013', 'Cita inicial', 'video', (select v from kv where k = 't0_1020')::timestamptz, (select v from kv where k = 't0_1020')::timestamptz + interval '30 minutes', 'athlete', true, 'requested', now() + interval '10 minutes';
+select scheduling.emit('AppointmentRequested', a, 'athlete') from scheduling.appointments a where id = '60000000-0000-4000-8000-000000000140';
 
 reset role;
 select tests.act_as_postgres();
@@ -309,7 +458,10 @@ insert into tap (line) select is((select count(*)::int from identity.list_my_req
 
 reset role;
 select tests.act_as('00000000-0000-4000-8000-0000000000d5', '{"aal":"aal1"}');
-insert into tap (line) select is((select scheduling.book_appointment('60000000-0000-4000-8000-000000000141', '60000000-0000-4000-8000-000000000013', (select v from kv where k = 't0_1020')::timestamptz)), 'requested', 'rechazada: puede pedir otra');
+reset role;
+select tests.act_as_postgres();
+insert into scheduling.appointments (id, tenant_id, athlete_user_id, type_id, title, kind, starts_at, ends_at, booked_by, as_guest, status, expires_at)
+  select '60000000-0000-4000-8000-000000000141', (select v from kv where k = 'ta')::uuid, '00000000-0000-4000-8000-0000000000d5', '60000000-0000-4000-8000-000000000013', 'Cita inicial', 'video', (select v from kv where k = 't0_1020')::timestamptz, (select v from kv where k = 't0_1020')::timestamptz + interval '30 minutes', 'athlete', true, 'requested', now() + interval '10 minutes';
 
 -- reglas
 
@@ -397,6 +549,10 @@ select ops.dispatch_events();
 reset role;
 select tests.act_as('00000000-0000-4000-8000-0000000000d3', '{"aal":"aal1"}');
 insert into tap (line) select is((select status || cancelled_by from scheduling.appointments where id = '60000000-0000-4000-8000-000000000153'), 'cancelledsystem', 'terminar cancela sus citas');
+
+reset role;
+select tests.act_as_postgres();
+insert into tap (line) select is((select count(*)::int from scheduling.athlete_access where athlete_user_id = '00000000-0000-4000-8000-0000000000d3' and (can_book or can_move)), 0, 'terminar cierra el permiso');
 
 reset role;
 select tests.act_as('00000000-0000-4000-8000-0000000000d9', '{"aal":"aal2"}');

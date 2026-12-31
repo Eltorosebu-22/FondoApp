@@ -18,8 +18,8 @@ export const AgendaClient = ({ initial }: { initial: AgendaInterface }) => {
   const t = useTranslations('appointments')
   const { hasPlan } = useSessionStore()
   const store = useAgendaStore(initial)
-  const { agenda, isBusy, notify, startRespond } = store
-  const { from, today, now, timezone, requests, athletes } = agenda
+  const { agenda, isBusy, notify, startRespond, startRespondMove } = store
+  const { from, today, now, timezone, requests, moves, athletes } = agenda
   const [selected, setSelected] = useState<AppointmentInterface | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const canAdd = hasPlan && athletes.length > 0
@@ -29,7 +29,8 @@ export const AgendaClient = ({ initial }: { initial: AgendaInterface }) => {
     setSelected(null)
     setDraft({ id: crypto.randomUUID(), day, minutes, appointment: null })
   }
-  const when = (a: AppointmentInterface) => `${longDay(dayOf(a.startsAt, timezone))}, ${timeOf(a.startsAt, timezone)}`
+  const at = (instant: string) => `${longDay(dayOf(instant, timezone))}, ${timeOf(instant, timezone)}`
+  const when = (a: AppointmentInterface) => at(a.startsAt)
   const link = 'inline-flex size-12 items-center justify-center rounded-full bg-surface text-link hover:bg-surface-over active:bg-surface-down'
   return (
     <>
@@ -45,6 +46,13 @@ export const AgendaClient = ({ initial }: { initial: AgendaInterface }) => {
           <Avatar name={r.name || t('someone')} />
           <div className="min-w-0 flex-1 basis-60"><strong>{t('asks', { name: r.name || t('someone'), title: r.title })}</strong><p>{when(r)}, {r.place ?? t('kinds.video')}</p></div>
           {hasPlan && <><Button tone="text" className="text-ink!" busy={isBusy(r.id)} onClick={() => startRespond(r.id, false)}>{t('decline')}</Button><Button tone="night" busy={isBusy(r.id)} onClick={() => startRespond(r.id, true)}>{t('accept')}</Button></>}
+        </section>
+      ))}
+      {moves.map((m) => m.move && (
+        <section key={`${m.id}-${m.move.startsAt}`} className="flex flex-wrap items-center gap-3 rounded-card bg-note px-5 py-3.5">
+          <Avatar name={m.name || t('someone')} />
+          <div className="min-w-0 flex-1 basis-60"><strong>{t('asksMove', { name: m.name || t('someone') })}</strong><p>{t('moveFrom', { from: when(m) })}</p><p>{t('moveTo', { to: at(m.move.startsAt), place: m.move.place ?? t('kinds.video') })}</p></div>
+          {hasPlan && <><Button tone="text" className="text-ink!" busy={isBusy(m.id)} onClick={() => startRespondMove(m.id, m.move!.startsAt, false)}>{t('keepTime')}</Button><Button tone="night" busy={isBusy(m.id)} onClick={() => startRespondMove(m.id, m.move!.startsAt, true)}>{t('acceptMove')}</Button></>}
         </section>
       ))}
       <WeekGrid agenda={agenda} onOpen={open} onSelect={setSelected} />

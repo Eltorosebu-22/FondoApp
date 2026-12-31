@@ -1,10 +1,10 @@
 import { useTranslations } from 'next-intl'
 import { browserDb } from '@/packages/supabase/client'
 import {
-  supaDeleteLocation, supaDeleteType, supaSaveAvailability, supaSaveBookingRules, supaSaveLocation, supaSaveType, supaSetAthleteLimit, supaSetDayOff,
+  supaDeleteLocation, supaDeleteType, supaSaveAvailability, supaSaveBookingRules, supaSaveLocation, supaSaveType, supaSetAccess, supaSetAthleteLimit, supaSetDayOff,
 } from '@/packages/supabase/services/apiAppointments'
 import { bookingSlice } from '@/packages/store/slices/booking.slice'
-import type { AppointmentTypeInterface, BookingInterface, BookingRulesInterface, LocationInterface, RuleInterface } from '@/packages/types/AppointmentInterface'
+import type { AppointmentTypeInterface, BookingAccess, BookingInterface, BookingRulesInterface, LocationInterface, RuleInterface } from '@/packages/types/AppointmentInterface'
 import { unwrap } from '@/packages/utils/result'
 import { useSection } from './useSection'
 
@@ -19,6 +19,7 @@ export const useBookingStore = (initial: BookingInterface) => {
   const startDeleteLocation = (location: LocationInterface) => save('location', async () => { unwrap(await supaDeleteLocation(browserDb(), location.id)) }, t('deleted', { name: location.name }))
   const startSaveType = (type: AppointmentTypeInterface) => save('type', async () => { unwrap(await supaSaveType(browserDb(), type)) }, t('saved', { name: type.name }))
   const startDeleteType = (type: AppointmentTypeInterface) => save('type', async () => { unwrap(await supaDeleteType(browserDb(), type.id)) }, t('deleted', { name: type.name }))
+  const startAccess = (athleteIds: string[], access: BookingAccess, name: string) => save('access', async () => { unwrap(await supaSetAccess(browserDb(), athleteIds, access)) }, t(`access.done.${access}`, { name }))
   const startLimit = (typeId: string, athleteId: string, max: number | null) => save('limit', async () => { unwrap(await supaSetAthleteLimit(browserDb(), typeId, athleteId, max)) }, t('types.exceptionSaved'))
-  return { booking, isBusy, notify, startSaveRules, startSaveSettings, startDayOff, startSaveLocation, startDeleteLocation, startSaveType, startDeleteType, startLimit }
+  return { booking, isBusy, notify, startSaveRules, startSaveSettings, startDayOff, startSaveLocation, startDeleteLocation, startSaveType, startDeleteType, startLimit, startAccess }
 }

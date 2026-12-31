@@ -38,8 +38,8 @@ Plataforma donde coaches de cualquier disciplina (fuerza, funcional, running, HY
 - Contacto por WhatsApp entre coach y atleta, con control de quién ve el número (ADR-036).
 - Configuración de la cuenta: datos, contacto, avisos, preferencias, seguridad y conexiones. Centro de avisos en el panel.
 - Citas presenciales y videollamadas, con confirmación del atleta y aviso si el coach ya está ocupado (ADR-037).
-- Disponibilidad del coach: horarios por semana, ubicaciones, tipos de cita, reglas y días libres (ADR-038).
-- Reservas: el atleta reserva, cambia o cancela con cada uno de sus coaches en horas libres; la gente nueva puede pedir una cita inicial si el coach lo permite.
+- Para quien tiene permiso de reservar: horarios por semana, ubicaciones, tipos de cita, reglas y días libres (ADR-038).
+- Citas: las pone y las mueve el coach; el atleta confirma o avisa que no puede ir. El coach puede dejar que los atletas que elija reserven y, aparte, que pidan mover lo que reservaron; él confirma cada cambio (ADR-085).
 - Límite de citas por atleta en cada tipo (por día, semana, mes o una sola vez), con excepciones por atleta (ADR-039).
 - Avisos en el teléfono y en la app, configurables por el coach; cada quien silencia los suyos (ADR-055).
 - Conexiones: entrar con Google y con Apple, Google Calendar, enlace de Calendly o Cal.com, enlace de Zoom y calendario ICS.

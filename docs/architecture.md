@@ -328,16 +328,18 @@ Convenciones: `tenant_id` = organización del coach en toda tabla de negocio; id
 - `athlete_access` — tenant_id, athlete_user_id, status. Copia local de Roster.
 - `locations` — tenant_id, name, address, directions, deleted_at.
 - `coaches` — tenant_id, coach_user_id, has_plan. Su fila se bloquea en toda escritura de la agenda.
+- `athlete_access` — copia de la relación, más can_book (puede reservar) y can_move (puede pedir cambios), ADR-085. Se cambian con `set_athlete_booking()`.
 - `availability_rules` — tenant_id, weekday (1 = lunes), start_min, end_min (minutos, hora local del coach), location_id (null = videollamada). Sin encimarse; se guarda la semana completa.
 - `days_off` — tenant_id, day. Único `(tenant_id, day)`.
 - `booking_settings` — tenant_id, min_notice_hours, buffer_min, max_per_day, window_weeks.
-- `appointment_types` — tenant_id, name, duration_min, kind (in_person, video), audience (athletes, anyone), auto_confirm, change_limit_hours, max_per_athlete (null = sin límite), limit_period (day, week, month, once), deleted_at.
+- `appointment_types` — tenant_id, name, duration_min, kind (in_person, video), audience (solo athletes, ADR-085), auto_confirm, change_limit_hours, max_per_athlete (null = sin límite), limit_period (day, week, month, once), deleted_at.
 - `athlete_limits` — tenant_id, athlete_user_id, type_id, max_per_athlete. Único `(athlete_user_id, type_id)`.
 - `appointments` — tenant_id, athlete_user_id, type_id, series_id, title, kind (in_person, video), starts_at, ends_at, location_id, location_name, booked_by (coach, athlete), as_guest, status (requested, scheduled, confirmed, declined, expired, cancelled), expires_at, cancelled_by, late_cancel (ADR-054).
 - `busy_blocks` — tenant_id, starts_at, ends_at. Ocupado en Google, solo horas.
 - `calendar_connections` — tenant_id, provider (google), google_calendar_id, secret_id (→ Vault), status, last_synced_at.
 - `ics_feeds` — tenant_id, token_hash, revoked_at.
 - Recordatorios: los calcula `notifications` a partir de las citas próximas (ADR-054).
+- Cambio pedido por el atleta: columnas `move_*` de `appointments`. Lo confirma `respond_move()`; un trigger lo limpia si la cita cambia de hora o deja de estar en pie; `expire_requests()` lo vence (índice `appointments_moving_idx`). Eventos: AppointmentMoveRequested, AppointmentMoveAccepted, AppointmentMoveDeclined.
 - RPC `free_slots(type, from, to)`, `book_appointment(...)`, `change_appointment(...)`, `create_appointment(...)`. Restricción de exclusión por `tenant_id` y rango de tiempo en citas activas.
 
 ### billing
@@ -496,8 +498,8 @@ Base para `docs/security/access-matrix.md` y para los tests pgTAP. Sin SQL: desc
 ### scheduling
 | Tabla | Leer | Escribir |
 |---|---|---|
-| appointments | C: las de su tenant. A: las suyas | C: crear, cambiar y cancelar con *mi atleta*. A: reservar en hora libre, confirmar, cambiar o cancelar la suya dentro del límite, siempre por RPC. Persona nueva: solo pedir tipos con audience = anyone de un coach público |
-| appointment_types | C: los suyos. A: los de sus coaches. Persona nueva: solo audience = anyone de coaches públicos | C |
+| appointments | C: las de su tenant. A: las suyas | C: crear, cambiar y cancelar con *mi atleta*. A: confirmar o cancelar la suya; reservar, y pedir cambiar la que él reservó, solo si el coach le dio cada permiso; el cambio lo confirma C. Siempre por RPC (ADR-085) |
+| appointment_types | C: los suyos. A: los del coach que le dio permiso de reservar | C |
 | locations | C: las suyas. A: nombre siempre; dirección e indicaciones solo con cita activa ahí (por RPC) | C |
 | athlete_limits | C: los suyos. A: el suyo, por RPC (cuántas le quedan) | C, solo *mi atleta* |
 | availability_rules, days_off, booking_settings | Solo C: los suyos. A: nunca directo, solo `free_slots` | C |

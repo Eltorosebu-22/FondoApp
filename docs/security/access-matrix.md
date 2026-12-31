@@ -324,16 +324,21 @@ Confirmada por luis, 2026-12-28. Actores: `other` = cualquiera con sesión, sin 
 | Archivo de certificación | leer | ❌ | ❌ | ❌ | ✅ | 🔸 | ✅ | |
 | Todas las tablas nuevas y funciones internas | escribir o ejecutar directo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Solo por RPC o Sistema |
 
-## Citas (migración 13)
+## Citas (migraciones 13 y 28)
+**Lo que cambia con la migración 28 (ADR-085), confirmado por luis, 2026-12-31:** `athlete_access`, `appointment_types`, reservar, pedir cambios y confirmarlos. Pruebas: `scheduling_core.test.sql`, 190 de 190.
+
 Confirmada por luis, 2026-12-28. Actores: `new` = sin relación con `coach_a` · `athlete` = atleta activo de `coach_a` · `frozen` = congelado, o su coach sin plan · `coach_a` = el dueño · `coach_b` = otro coach. El admin no ve citas de otros. `coach_b` y `admin`, si reservan con `coach_a`, valen como `new` en su propia cita.
 
 | Recurso | Acción | anon | new | athlete | frozen | coach_a | coach_b | admin | Condiciones |
 |---|---|---|---|---|---|---|---|---|---|
 | `appointments` | leer | ❌ | 🔸 | 🔸 | 🔸 | ✅ | 🔸 | ❌ | Cada quien las suyas |
-| `appointment_types` | leer | ❌ | cond: | ✅ | ❌ | ✅ | cond: | cond: | `cond:` abiertos a gente nueva, de un coach que aparece en Explorar |
+| `appointment_types` | leer | ❌ | ❌ | cond: | ❌ | ✅ | 🔸 | ❌ | `cond:` con permiso de reservar |
+| `athlete_access` (permisos de reservar y mover) | leer | ❌ | ❌ | 🔸 | 🔸 | ✅ | 🔸 | ❌ | El atleta, solo el suyo |
+| `set_athlete_booking()` | ejecutar | ❌ | ❌ | ❌ | ❌ | cond: | 🔸 | ❌ | Con plan y solo atletas activos suyos |
 | `locations`, `availability_rules`, `days_off`, `booking_settings`, `athlete_limits`, `busy_blocks` | leer | ❌ | ❌ | ❌ | ❌ | ✅ | 🔸 | ❌ | |
-| `free_slots()`, `bookings_left()`, `book_appointment()` | ejecutar | ❌ | cond: | ✅ | ❌ | ❌ | cond: | cond: | Solo horas libres y dentro del límite. Persona nueva: una cita por coach, en tipos abiertos |
-| `change_appointment()` | ejecutar | ❌ | cond: | cond: | ❌ | ❌ | ❌ | ❌ | La suya, dentro del plazo del coach |
+| `free_slots()`, `bookings_left()`, `book_appointment()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | ❌ | ❌ | `cond:` con permiso de reservar; horas libres y dentro del límite |
+| `change_appointment()` | ejecutar | ❌ | ❌ | cond: | ❌ | ❌ | ❌ | ❌ | Con permiso de mover, la que él reservó, dentro del plazo. Solo lo pide: la hora no cambia |
+| `respond_move()` (confirmar o rechazar el cambio) | ejecutar | ❌ | ❌ | ❌ | ❌ | cond: | 🔸 | ❌ | Con plan, vigente y de la hora que vio |
 | `confirm_appointment()` | ejecutar | ❌ | 🔸 | 🔸 | 🔸 | ❌ | ❌ | ❌ | La suya, antes de que empiece |
 | `cancel_appointment()` | ejecutar | ❌ | 🔸 | 🔸 | 🔸 | ✅ | ❌ | ❌ | Antes de que empiece. También sin plan |
 | `get_appointment_place()` (dirección o enlace) | ejecutar | ❌ | cond: | cond: | cond: | ✅ | ❌ | ❌ | Con su cita aceptada, hasta que termina |

@@ -119,6 +119,7 @@ Dime en una tabla, para cada función: qué ya existe en la base y en el panel, 
 - **Base:** ninguna nueva. Usa los mismos RPC que el panel; si falta algo, repórtalo.
 - **Teléfono:** `CoachConstructor`, `CoachProgramas`, `CoachPrograma` y `CoachCalendario`. Crear, editar, duplicar y asignar. Todo se hace con botones, sin depender de arrastrar.
 - **Aquí también** entran las partes de teléfono de las funciones 1 a 7.
+- **Citas (ADR-085):** «No puedo ir» para cualquier atleta; reservar y pedir otra hora solo si el coach lo permite; el coach confirma cada cambio.
 - **Listo cuando:** armo y asigno una rutina de 5 ejercicios con una mano, y lo que empecé en el celular lo sigo en el panel.
 - **Seguridad:** paridad entre lo que muestra la app y lo que permite la base. Sin precios de Afondo ni botones de compra (ADR-014).
 

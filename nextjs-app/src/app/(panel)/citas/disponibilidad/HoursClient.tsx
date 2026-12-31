@@ -8,6 +8,7 @@ import type { BookingInterface, BookingRulesInterface, RuleInterface } from '@/p
 import { Button } from '@/packages/ui/Button'
 import { Card, HeaderActions, HeaderNote } from '@/packages/ui/Layout'
 import { clashes, wrongRule } from '@/packages/utils/hours'
+import { BookingAccess } from './components/BookingAccess'
 import { DaysOff } from './components/DaysOff'
 import { HoursGrid } from './components/HoursGrid'
 import { HoursList } from './components/HoursList'
@@ -48,12 +49,16 @@ export const HoursClient = ({ initial }: { initial: BookingInterface }) => {
     if (draftRules) { if (!await startSaveRules(draftRules)) return; setDraftRules(null); setPicked(null) }
     if (draftSettings && await startSaveSettings(draftSettings)) setDraftSettings(null)
   }
+  // Los horarios y las reglas solo sirven si alguien puede reservar.
+  const isOpen = booking.athletes.some((a) => a.access !== 'none')
   const isDirty = Boolean(draftRules || draftSettings)
   return (
     <>
       <HeaderNote>{t('hours.text')}</HeaderNote>
-      {hasPlan && <HeaderActions><Button tone="quiet" disabled={!isDirty} onClick={discard}>{t('discard')}</Button><Button disabled={!isDirty || isWrong} busy={isBusy('rules') || isBusy('settings')} onClick={save}>{t('hours.save')}</Button></HeaderActions>}
-      <ul className="flex gap-4 text-[14px] max-lg:hidden xl:absolute xl:top-[102px] xl:right-0">
+      {hasPlan && isOpen && <HeaderActions><Button tone="quiet" disabled={!isDirty} onClick={discard}>{t('discard')}</Button><Button disabled={!isDirty || isWrong} busy={isBusy('rules') || isBusy('settings')} onClick={save}>{t('hours.save')}</Button></HeaderActions>}
+      {!isOpen && <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]"><BookingAccess store={store} canEdit={hasPlan} /><DaysOff store={store} canEdit={hasPlan} /></div>}
+      {isOpen && <><BookingAccess store={store} canEdit={hasPlan} />
+      <ul className="flex gap-4 text-[14px] max-lg:hidden">
         <li className="flex items-center gap-2"><span aria-hidden="true" className="size-3.5 rounded bg-free" />{t('inPerson')}</li>
         <li className="flex items-center gap-2"><span aria-hidden="true" className="size-3.5 rounded bg-video" />{t('video')}</li>
       </ul>
@@ -68,7 +73,7 @@ export const HoursClient = ({ initial }: { initial: BookingInterface }) => {
           <Card title={t('rules.title')}><RuleSteppers settings={settings} disabled={!hasPlan} onChange={(part) => setDraftSettings({ ...settings, ...part })} /></Card>
           <DaysOff store={store} canEdit={hasPlan} />
         </div>
-      </div>
+      </div></>}
     </>
   )
 }

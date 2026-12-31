@@ -780,3 +780,15 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   4. Al terminar la relación el atleta conserva los vigentes, los anteriores se borran y el coach ya no ve ninguno, ni si el atleta vuelve. Igual que con sus resultados.
   5. En la app, un botón en el ejercicio abre WhatsApp con el mensaje escrito; el atleta adjunta su video.
 - **Consecuencias:** la bitácora y los eventos no guardan el texto. Si el coach tiene una copia propia de un ejercicio, el apunte de una no sale en la otra.
+
+## ADR-085 Las citas las pone el coach
+- **Estado:** Aceptado por luis, 2026-12-31. **Reemplaza** el punto 3 de ADR-054 y precisa ADR-038 y ADR-039.
+- **Contexto:** el atleta podía reservar y mover sus citas solo. El coach no está siempre viendo el teléfono: un cambio de las 6 a las 5 se le puede pasar.
+- **Decisión:**
+  1. Por defecto solo el coach agenda y mueve. Si el atleta quiere otra hora, le escribe.
+  2. El coach puede abrir las reservas a los atletas que elija. Con ellos valen sus horarios, reglas, tipos y límites (ADR-038, ADR-039).
+  3. **Mover es un permiso aparte**, también apagado. Con él, el atleta pide otra hora para una cita que él reservó, solo entre las horas en que el coach atiende y con el lugar que puso para ese horario. Las que puso el coach, solo el coach las mueve.
+  4. **Ningún cambio vale hasta que el coach lo confirma,** aunque el tipo de cita se confirme solo. Mientras, la cita sigue a su hora. Sin respuesta en 24 h, o al llegar la cita, el cambio se vence. A los dos se les avisa.
+  5. Cualquier atleta puede tocar «No puedo ir»: se cancela la cita, se libera la hora y se avisa al coach.
+  6. La gente nueva ya no pide una primera cita: manda solicitud para entrenar y el coach le pone la cita al aceptarla.
+- **Consecuencias:** la hora pedida no se aparta; si el coach pone otra cita ahí, no puede confirmar el cambio. Todos empiezan sin permiso, también los atletas que ya había. Quitar el permiso no cancela lo reservado. Terminar la relación lo quita. Los tipos «También gente nueva» pasan a solo atletas. En el panel, los horarios y las reglas salen cuando hay alguien con permiso.

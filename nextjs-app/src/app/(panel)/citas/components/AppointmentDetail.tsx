@@ -22,7 +22,7 @@ export const AppointmentDetail = ({ appointment: a, when, isPast, canEdit, store
         <><p>{t('cancelText')}</p>
           <div className="flex flex-col gap-2.5"><Button tone="danger" busy={isBusy('cancel')} onClick={() => cancel(false)}>{t(a.seriesId ? 'cancelOne' : 'cancel')}</Button>{a.seriesId && <Button tone="danger" busy={isBusy('cancel')} onClick={() => cancel(true)}>{t('cancelSeries')}</Button>}<Button tone="quiet" onClick={() => setCancelling(false)}>{t('keep')}</Button></div></>
       ) : (
-        <><p className="flex flex-wrap items-center gap-2"><strong>{a.title}</strong><Badge tone={a.status === 'confirmed' ? 'ok' : 'plain'}>{t(`status.${a.status}`)}</Badge>{a.isGuest && <Badge>{t('guest')}</Badge>}</p>
+        <><p className="flex flex-wrap items-center gap-2"><strong>{a.title}</strong><Badge tone={a.status === 'confirmed' ? 'ok' : 'plain'}>{t(`status.${a.status}`)}</Badge>{a.move && <Badge tone="now">{t('moving')}</Badge>}{a.isGuest && <Badge>{t('guest')}</Badge>}</p>
           <p className="text-mute">{a.place ?? t('kinds.video')}</p>
           <div className="flex flex-wrap gap-2.5">
             {!isPast && canEdit && a.status === 'requested' && <><Button tone="outline" busy={isBusy(a.id)} onClick={() => respond(false)}>{t('decline')}</Button><Button busy={isBusy(a.id)} onClick={() => respond(true)}>{t('accept')}</Button></>}
