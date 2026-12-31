@@ -1,8 +1,8 @@
 import type { AssignmentInterface, MaxInterface } from '../types/PlanInterface'
 import type { UnitsInterface } from '../types/SessionInterface'
-import type { LogInterface, ScoreValues, SetValues, TrainingInterface } from '../types/TrainingInterface'
+import type { LogInterface, MaxOffer, NewMax, ScoreValues, SetValues, TrainingInterface } from '../types/TrainingInterface'
 import type { BlockInterface, ItemInterface, Range } from '../types/WorkoutInterface'
-import { allItems, distanceText, durationText, maxOf, weightText } from './workout'
+import { allItems, distanceText, durationText, loadOfPercent, maxOf, PLATE_STEP, weightText } from './workout'
 
 // Un paso es un ejercicio, o un bloque completo cuando se hace de corrido (AMRAP, EMOM, por tiempo, intervalos).
 export type Step = { key: string; block: BlockInterface; item: ItemInterface | null }
@@ -18,7 +18,6 @@ const high = (range: Range) => (typeof range === 'number' ? range : range.max)
 export const setCount = (item: ItemInterface): number =>
   item.set_list?.length ?? (item.sets !== undefined ? high(item.sets) : item.rounds !== undefined ? high(item.rounds) : typeof item.reps === 'string' ? item.reps.split('-').length : 1)
 
-const HALF_PLATE = { kg: 2500, lb: 5 * 453.59237 }
 // Lo que pidió el coach para esa serie. De un rango se toma lo menor; una carga que no se sabe queda vacía, nunca se inventa.
 export const targetOf = (item: ItemInterface, index: number, maxes: MaxInterface[], units: UnitsInterface): SetValues => {
   const set = item.set_list?.[index]
@@ -34,7 +33,7 @@ export const targetOf = (item: ItemInterface, index: number, maxes: MaxInterface
     const value = low(load.value)
     const max = maxOf(maxes, item.exercise_id)
     if (load.unit === 'kg') target.load_g = value
-    else if (load.unit === 'pct_1rm' && max) target.load_g = Math.round(Math.round((max * value) / 100 / HALF_PLATE[units.weight]) * HALF_PLATE[units.weight])
+    else if (load.unit === 'pct_1rm' && max) target.load_g = loadOfPercent(max, value, units)
     else if (load.unit === 'band' || load.unit === 'machine') target.load_level = value
     if (target.load_g !== undefined) target.weight_mode = load.mode ?? 'total'
   }
@@ -81,6 +80,27 @@ const LEFT_OPEN_MS = 2 * 3_600_000
 // Si dejó la rutina abierta y volvió horas después, terminó con lo último que anotó.
 export const endOf = (t: TrainingInterface, now: number): number => (now - t.lastAt > LEFT_OPEN_MS ? t.lastAt : now)
 
+// Con una repetición, el máximo es lo que levantó (ADR-087). De 2 a 10 se estima con Epley, hacia abajo; solo peso total (ADR-049).
+export const maxOffers = (t: TrainingInterface, maxes: MaxInterface[], units: UnitsInterface): MaxOffer[] => {
+  const best = new Map<string, number>()
+  const step = PLATE_STEP[units.weight]
+  for (const raw of allItems(t.workout.content)) {
+    const { exercise_id: id } = chosen(raw, t.swapped)
+    if (!id) continue
+    for (const { reps, load_g, weight_mode } of t.sets[raw.key] ?? []) {
+      if (!reps || reps > 10 || !load_g || weight_mode !== 'total') continue
+      const grams = reps === 1 ? load_g : Math.round(Math.floor((load_g * (1 + reps / 30) + 1) / step) * step)
+      best.set(id, Math.max(best.get(id) ?? 0, grams))
+    }
+  }
+  return [...best].flatMap(([exerciseId, grams]) => {
+    const before = maxOf(maxes, exerciseId)
+    const name = t.workout.exercises.find((e) => e.id === exerciseId)?.name
+    // Medio kilo de margen: al pasar de libras a gramos el mismo máximo puede variar un gramo.
+    return name && grams >= 1000 && grams <= 1_000_000 && grams > (before ?? 0) + 500 ? [{ exerciseId, name, grams, before }] : []
+  })
+}
+
 export const toLog = (t: TrainingInterface, now: number, rpe: number | null, notes: string, noName: string): LogInterface => {
   const { workout } = t
   const steps = stepsOf(workout)
@@ -97,11 +117,12 @@ export const toLog = (t: TrainingInterface, now: number, rpe: number | null, not
     ...(/^[a-z_]{1,40}$/.test(workout.discipline) && { discipline_code: workout.discipline }),
     started_at: new Date(start).toISOString(), completed_at: new Date(end).toISOString(), duration_s: Math.round((end - start) / 1000),
     tracking: sets.length + scores.length === 0 ? 'guided' : guided ? 'mixed' : 'sets',
-    ...(rpe !== null && { rpe }), ...(notes.trim() && { notes: notes.trim() }),
+    ...(rpe !== null && { rpe }), ...(notes.trim() && { notes: notes.trim() }), ...(t.felt && Object.keys(t.felt).length > 0 && { felt: t.felt }),
     completed_items: steps.filter((s) => isStepDone(t, s)).flatMap((s) => (s.item ? [s.item.key] : s.block.items.map((i) => i.key))),
     items: items.map((i) => ({ key: i.key, name: nameOf(i.exercise_id), ...(i.exercise_id && { exercise_id: i.exercise_id }) })),
     sets, scores,
   }
 }
+export const asMax = ({ exerciseId, grams }: NewMax): MaxInterface => ({ exerciseId, baseId: null, grams })
 // Solo identifica el registro, no protege nada: la base revisa de quién es. Hermes no trae crypto.randomUUID.
 export const newId = (): string => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.floor(Math.random() * 16); return (c === 'x' ? r : (r & 3) | 8).toString(16) })

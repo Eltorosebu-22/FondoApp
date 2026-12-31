@@ -4,6 +4,7 @@ import { planSlice } from '@/packages/store/slices/plan.slice'
 import { store, useAppDispatch, useAppSelector } from '@/packages/store/store'
 import { supaJoinCoach, supaReadPlan } from '@/packages/supabase/services/apiPlan'
 import type { AssignmentInterface } from '@/packages/types/PlanInterface'
+import { asMax } from '@/packages/utils/training'
 import { addDays, today, weekOf } from '@/packages/utils/dates'
 import { describeError } from '@/packages/utils/errors'
 import { unwrap } from '@/packages/utils/result'
@@ -19,12 +20,14 @@ export const usePlanStore = () => {
   const saved = useAppSelector((s) => s.plan.data)
   const queue = useAppSelector((s) => s.queue.list)
   const activeId = useAppSelector((s) => s.training.active?.workout.id)
+  const userId = useAppSelector((s) => s.session.user?.id)
   // Lo hecho en el teléfono cuenta de inmediato, aunque todavía no llegue a la base.
   const plan = useMemo(() => saved && {
     ...saved,
+    // El más nuevo primero: es el que vale.
+    maxes: [...queue.filter((p) => p.userId === userId).flatMap((p) => p.maxes ?? []).map(asMax).reverse(), ...saved.maxes],
     workouts: saved.workouts.map((w): AssignmentInterface => (queue.some((p) => p.log.assignment_id === w.id) ? { ...w, status: 'completed' } : w.id === activeId ? { ...w, status: 'in_progress' } : w)),
-  }, [saved, queue, activeId])
-  const userId = useAppSelector((s) => s.session.user?.id)
+  }, [saved, queue, activeId, userId])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [isJoining, setIsJoining] = useState(false)

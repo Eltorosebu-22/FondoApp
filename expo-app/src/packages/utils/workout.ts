@@ -18,6 +18,9 @@ export const distanceText = (meters: number, unit: 'km' | 'mi'): string =>
   unit === 'mi' ? (meters >= 400 ? `${trim(meters / 1609.344, 2)} mi` : `${meters} m`) : meters >= 1000 ? `${trim(meters / 1000, 2)} km` : `${meters} m`
 
 export const weightText = (grams: number, units: UnitsInterface) => `${trim(grams / GRAMS[units.weight])} ${units.weight}`
+// El menor cambio con discos: 2.5 kg o 5 lb.
+export const PLATE_STEP = { kg: 2500, lb: 5 * GRAMS.lb }
+export const loadOfPercent = (max: number, pct: number, units: UnitsInterface) => Math.round(Math.round((max * pct) / 100 / PLATE_STEP[units.weight]) * PLATE_STEP[units.weight])
 const BANDS = ['muy ligera', 'ligera', 'media', 'fuerte', 'muy fuerte']
 const MODES = { total: '', per_hand: ' por mano', added: ' de lastre', assisted: ' de ayuda' }
 // Con su máximo a la mano, el porcentaje se lee en kilos.
@@ -28,7 +31,7 @@ export const loadText = (load: LoadInterface | undefined, units: UnitsInterface,
   const mode = MODES[load.mode ?? 'total']
   switch (load.unit) {
     case 'kg': return `${rangeText(value, weight)} ${units.weight}${mode}`
-    case 'pct_1rm': return max ? `${rangeText(value, (pct) => weight((max * pct) / 100))} ${units.weight}${mode} (${rangeText(value)}%)` : `${rangeText(value)}% de tu 1RM`
+    case 'pct_1rm': return max ? `${rangeText(value, (pct) => weight(loadOfPercent(max, pct, units)))} ${units.weight}${mode} (${rangeText(value)}%)` : `${rangeText(value)}% de tu 1RM`
     case 'pct_bw': return `${rangeText(value)}% de tu peso`
     case 'band': return `banda ${BANDS[(value as number) - 1]}`
     case 'machine': return `nivel ${rangeText(value)}`

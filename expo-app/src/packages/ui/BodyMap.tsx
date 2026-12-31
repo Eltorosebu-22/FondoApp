@@ -4,7 +4,7 @@ import { Path, Svg } from 'react-native-svg'
 import { BODY } from './bodyMap.data'
 import { Text } from './Text'
 
-const COLORS = ['#5F6CA8', '#F6B0A8', '#FF8A7C', '#FF4A38']
+export const FELT_COLORS = ['#5F6CA8', '#F6B0A8', '#FF8A7C', '#FF4A38']
 // El dibujo siempre va con una lista en palabras (brand.md §4).
 export const Muscles = ({ list }: { list: { zone: string; level: number; sets?: number }[] }) => {
   const { t } = useTranslation()
@@ -17,7 +17,7 @@ export const Muscles = ({ list }: { list: { zone: string; level: number; sets?: 
           <Svg key={i} width={130} height={258} viewBox="-4 0 288 570" fill="none" strokeLinecap="round">
             {Object.entries(view).map(([zone, d]) => {
               const level = levels[zone] ?? 0
-              return <Path key={zone} d={d} stroke={zone === 'outline' ? '#C3CCF2' : COLORS[level]} strokeWidth={zone === 'outline' ? 2.2 : level ? 3.6 : 2} />
+              return <Path key={zone} d={d} stroke={zone === 'outline' ? '#C3CCF2' : FELT_COLORS[level]} strokeWidth={zone === 'outline' ? 2.2 : level ? 3.6 : 2} />
             })}
           </Svg>
         ))}

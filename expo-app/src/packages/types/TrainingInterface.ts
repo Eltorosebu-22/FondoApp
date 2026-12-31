@@ -10,14 +10,18 @@ export interface TrainingInterface {
   logId: string; userId: string; workout: AssignmentInterface; startedAt: number; lastAt: number; step: number
   sets: Record<string, SetValues[]>; scores: Record<string, ScoreValues>
   seen: string[] // pasos que pasó en "Solo seguir"
+  felt?: Record<string, number> // lo que sintió: zona e intensidad de 1 a 3
   swapped: string[] // ejercicios que cambió por la alternativa del coach
 }
+export interface MaxOffer { exerciseId: string; name: string; grams: number; before?: number }
+export interface NewMax { id: string; exerciseId: string; grams: number }
 export interface LogInterface {
   id: string; assignment_id: string; snapshot_id: string; title: string; discipline_code?: string; started_at: string; completed_at: string; duration_s: number
-  tracking: 'sets' | 'guided' | 'mixed'; rpe?: number; notes?: string; completed_items: string[]
+  tracking: 'sets' | 'guided' | 'mixed'; rpe?: number; notes?: string; felt?: Record<string, number>; completed_items: string[]
   items: { key: string; name: string; exercise_id?: string }[]
   sets: (SetValues & { item_key: string; set_no: number; exercise_id?: string })[]
   scores: (ScoreValues & { block_key: string })[]
 }
 // Terminada y guardada en el teléfono, en espera de llegar a la base. `error`: la base la rechazó y reintentar no la arregla.
-export interface PendingLogInterface { userId: string; log: LogInterface; error: string | null }
+// `isSent`: la rutina ya llegó y solo falta algún máximo.
+export interface PendingLogInterface { userId: string; log: LogInterface; maxes: NewMax[]; isSent: boolean; error: string | null }

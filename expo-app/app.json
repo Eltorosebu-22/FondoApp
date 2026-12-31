@@ -19,7 +19,8 @@
         "backgroundColor": "#0E1638",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
-      "package": "com.afondo.app"
+      "package": "com.afondo.app",
+      "permissions": ["android.permission.VIBRATE"]
     },
     "web": {
       "output": "single",

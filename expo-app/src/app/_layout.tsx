@@ -30,6 +30,7 @@ const Routes = () => {
         <Stack.Screen name="cuenta" />
         <Stack.Screen name="entrenar" />
         <Stack.Screen name="terminar" />
+        <Stack.Screen name="sentir" />
       </Stack.Protected>
       <Stack.Protected guard={!isIn}><Stack.Screen name="entrar" /></Stack.Protected>
     </Stack>

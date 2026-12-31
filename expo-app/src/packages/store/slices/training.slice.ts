@@ -2,13 +2,20 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { ScoreValues, SetValues, TrainingInterface, TrainingMode } from '@/packages/types/TrainingInterface'
 
 type At<T> = T & { at: number }
-const initialState = { active: null as TrainingInterface | null, mode: 'sets' as TrainingMode }
+const initialState = { active: null as TrainingInterface | null, mode: 'sets' as TrainingMode, restUntil: 0 }
 export const trainingSlice = createSlice({
   name: 'training',
   initialState,
   reducers: {
-    begin: (state, { payload }: PayloadAction<TrainingInterface>) => { state.active = payload },
-    discard: (state) => { state.active = null },
+    begin: (state, { payload }: PayloadAction<TrainingInterface>) => { state.active = payload; state.restUntil = 0 },
+    discard: (state) => { state.active = null; state.restUntil = 0 },
+    // Hora en que termina el descanso; 0 = no hay.
+    rest: (state, { payload }: PayloadAction<number>) => { state.restUntil = payload },
+    feel: (state, { payload }: PayloadAction<{ zone: string; level: number }>) => {
+      if (!state.active) return
+      const { [payload.zone]: _, ...others } = state.active.felt ?? {}
+      state.active.felt = payload.level ? { ...others, [payload.zone]: payload.level } : others
+    },
     pickMode: (state, { payload }: PayloadAction<TrainingMode>) => { state.mode = payload },
     goTo: (state, { payload }: PayloadAction<number>) => { if (state.active) state.active.step = payload },
     // `index` igual al largo = serie nueva; menor = corregir una.

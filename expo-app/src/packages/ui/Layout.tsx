@@ -8,11 +8,11 @@ import { GUTTER, useTheme, type Colors } from './theme'
 
 export const TAB_BAR = 68
 // Pantalla con scroll. `top`: false cuando la portada llega hasta arriba. `bar`: deja lugar a la barra de abajo.
-export const Screen = ({ children, top = true, bar = false, onRefresh, isLoading = false }: { children: ReactNode; top?: boolean; bar?: boolean; onRefresh?: () => void; isLoading?: boolean }) => {
+export const Screen = ({ children, top = true, bar = false, onRefresh, isLoading = false, color }: { children: ReactNode; color?: string; top?: boolean; bar?: boolean; onRefresh?: () => void; isLoading?: boolean }) => {
   const { colors } = useTheme()
   const inset = useSafeAreaInsets()
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+    <ScrollView style={{ flex: 1, backgroundColor: color ?? colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       contentContainerStyle={{ flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingTop: top ? inset.top + 8 : 0, paddingBottom: inset.bottom + (bar ? TAB_BAR + 40 : 24), gap: 16 }}
       refreshControl={onRefresh && <RefreshControl refreshing={isLoading} onRefresh={onRefresh} tintColor={colors.link} />}>
       {children}

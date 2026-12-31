@@ -14,11 +14,11 @@ import { useTheme } from '../ui/theme'
 import { amountMeasure, loadMeasure, setCount, setText, targetOf, type Measure } from '../utils/training'
 import { amountText, loadText, maxOf, setLines } from '../utils/workout'
 
-interface Props { item: ItemInterface; title: string; units: UnitsInterface; maxes: MaxInterface[]; sets: SetValues[] }
-export const SetEntry = ({ item, title, units, maxes, sets }: Props) => {
+interface Props { item: ItemInterface; title: string; units: UnitsInterface; maxes: MaxInterface[]; sets: SetValues[]; isLast: boolean }
+export const SetEntry = ({ item, title, units, maxes, sets, isLast }: Props) => {
   const { t } = useTranslation()
   const { colors } = useTheme()
-  const { startSets } = useTrainingStore()
+  const { startSets, startRest } = useTrainingStore()
   const total = setCount(item)
   const [editing, setEditing] = useState<number | null>(null)
   const index = editing ?? sets.length
@@ -43,7 +43,12 @@ export const SetEntry = ({ item, title, units, maxes, sets }: Props) => {
     const label = m.field === 'load_g' && mode !== 'total' ? `${t(`measures.${m.label}`)} ${t(`measures.${mode}`)}` : t(`measures.${m.label}`)
     return <NumberStep key={m.field} label={label} jump={m.jump} max={m.max} value={raw === undefined ? undefined : Number((raw / m.size).toFixed(2))} onChange={(shown) => change(m, shown)} />
   }
-  const save = () => { startSets(item.key, index, [values]); setEditing(null) }
+  const save = () => {
+    startSets(item.key, index, [values])
+    setEditing(null)
+    // Al corregir no se descansa, ni después de la última serie de la rutina.
+    if (editing === null && !(isLast && index + 1 >= total)) startRest(item.rest_ms ?? item.rest_after_ms ?? 0)
+  }
   const pick = (i: number) => { setEditing(i); setValues(sets[i]) }
 
   return (

@@ -803,3 +803,9 @@ Formato: **Contexto → Decisión → Consecuencias**. Todos: estado Aceptado, 2
   4. Al salir de la cuenta se borra todo eso del teléfono; si hay un entrenamiento sin enviar, se avisa antes. Si la sesión venció sola, lo sin enviar se conserva y se manda cuando esa misma persona vuelve a entrar.
   5. **[propuesta]** Solo hay un entrenamiento abierto a la vez y lleva su propia copia de la rutina. Si la base rechaza un registro, no se borra: la persona ve el motivo y decide.
 - **Consecuencias:** si dejan de entrenar juntos, un teléfono sin señal muestra las rutinas anteriores hasta que se vuelve a conectar.
+
+## ADR-087 Máximo nuevo con una sola repetición
+- **Estado:** Aceptado por luis, 2026-12-31. **Reemplaza** esa parte del punto 7 de ADR-049; lo demás sigue igual.
+- **Contexto:** la fórmula de Epley también suma con 1 repetición: a quien levanta 100 kg una vez le proponía 102.5, un peso que no ha levantado.
+- **Decisión:** con 1 repetición se propone exactamente lo que levantó. De 2 a 10 se calcula con Epley, redondeado hacia abajo a 2.5 kg (5 lb si usa libras).
+- **Consecuencias:** ninguna en la base; el cálculo es de la app.

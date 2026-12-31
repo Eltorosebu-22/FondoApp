@@ -8,6 +8,7 @@ export const queueSlice = createSlice({
   reducers: {
     add: (state, { payload }: PayloadAction<PendingLogInterface>) => { if (!state.list.some((p) => p.log.id === payload.log.id)) state.list.push(payload) },
     remove: (state, { payload }: PayloadAction<string>) => { state.list = state.list.filter((p) => p.log.id !== payload) },
+    sent: (state, { payload }: PayloadAction<string>) => { const found = state.list.find((p) => p.log.id === payload); if (found) found.isSent = true },
     fail: (state, { payload }: PayloadAction<{ id: string; error: string | null }>) => { const found = state.list.find((p) => p.log.id === payload.id); if (found) found.error = payload.error },
   },
 })

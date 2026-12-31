@@ -17,6 +17,7 @@ import { GUTTER, useTheme } from '../ui/theme'
 import { goBack } from '../utils/navigation'
 import { chosen, isStepDone, isStepFull, stepsOf, type Step } from '../utils/training'
 import { amountText, blockText, howLines, loadText, maxOf, restText, tempoText } from '../utils/workout'
+import { RestBar } from './RestBar'
 import { ScoreEntry } from './ScoreEntry'
 import { SetEntry } from './SetEntry'
 
@@ -34,7 +35,7 @@ const Training = ({ training }: { training: TrainingInterface }) => {
   const { colors } = useTheme()
   const { bottom } = useSafeAreaInsets()
   const { plan } = usePlanStore()
-  const { mode, startMode, startStep, startSeen, startSwap } = useTrainingStore()
+  const { mode, restUntil, startMode, startStep, startSeen, startSwap } = useTrainingStore()
   const units = plan?.units ?? KG
   const maxes = plan?.maxes ?? []
   const { workout } = training
@@ -50,6 +51,7 @@ const Training = ({ training }: { training: TrainingInterface }) => {
   const what = (i: NonNullable<Step['item']>) => [amountText(i, units), !i.set_list && loadText(i.load, units, maxOf(maxes, i.exercise_id))].filter(Boolean)
   const note = plan?.notes.find((n) => n.exerciseId === item?.exercise_id && n.tenantId === workout.tenantId)
   const alternative = item && nameOf(item.alternative_exercise_id)
+  const hasNext = mode === 'guided' || isStepFull(training, step)
   const tips = item ? [note?.text, item.tempo && tempoText(item.tempo), ...howLines(item), item.notes, restText(item) && t('train.rest', { time: restText(item) })].filter(Boolean).join('\n') : block.notes ?? ''
 
   return (
@@ -79,7 +81,7 @@ const Training = ({ training }: { training: TrainingInterface }) => {
             </>}
             {!item && <BlockItems step={step} nameOf={nameOf} what={(i) => what(i).join(', ')} />}
             {mode === 'sets' && (item
-              ? <SetEntry key={`${step.key}-${item.exercise_id}-${training.sets[step.key]?.length ?? 0}`} item={item} title={titleOf(step)} units={units} maxes={maxes} sets={training.sets[step.key] ?? []} />
+              ? <SetEntry key={`${step.key}-${item.exercise_id}-${training.sets[step.key]?.length ?? 0}`} item={item} title={titleOf(step)} units={units} maxes={maxes} sets={training.sets[step.key] ?? []} isLast={!next} />
               : <ScoreEntry key={step.key} block={block} score={training.scores[block.key]} />)}
             {tips !== '' && <View style={{ borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: colors.note }}>{note && <Text kind="strong">{t('exercise.coachNote', { name: t('train.yourCoach') })}</Text>}<Text>{tips}</Text></View>}
             {item && <Button tone="text" label={t('train.how')} onPress={() => router.push({ pathname: '/rutina/[id]/[item]', params: { id: workout.id, item: item.key } })} />}
@@ -88,12 +90,13 @@ const Training = ({ training }: { training: TrainingInterface }) => {
           </Pad>
         </Screen>
       </View>
-      {(mode === 'guided' || isStepFull(training, step)) && (
-        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: Math.max(bottom, 16), width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+      {(restUntil > 0 || hasNext) && <View style={{ gap: 10, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: Math.max(bottom, 16), width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+        {restUntil > 0 && <RestBar key={restUntil} until={restUntil} />}
+        {hasNext && <View style={{ flexDirection: 'row', gap: 10 }}>
           {index > 0 && mode === 'guided' && <Pressable role="button" aria-label={t('train.previous')} onPress={() => startStep(index - 1)} style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.surfaceDown : colors.surface })}><Icon name="left" size={18} /></Pressable>}
           <View style={{ flex: 1 }}><Button tone="now" label={t(next ? 'train.nextStep' : 'train.finishAll')} onPress={() => { if (mode === 'guided') startSeen(step.key); go() }} /></View>
-        </View>
-      )}
+        </View>}
+      </View>}
     </View>
   )
 }
