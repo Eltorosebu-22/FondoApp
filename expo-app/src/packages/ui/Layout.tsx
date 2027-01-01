@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { goBack } from '../utils/navigation'
+import { RoundButton } from './Button'
 import { Icon } from './Icon'
 import { NavIcon, type NavIconName } from './NavIcon'
 import { Text } from './Text'
@@ -17,6 +20,19 @@ export const Screen = ({ children, top = true, bar = false, onRefresh, isLoading
       refreshControl={onRefresh && <RefreshControl refreshing={isLoading} onRefresh={onRefresh} tintColor={colors.link} />}>
       {children}
     </ScrollView>
+  )
+}
+// Pantalla a la que se entra desde otra: volver, título y contenido.
+export const Page = ({ title, text, children }: { title: string; text?: string; children: ReactNode }) => {
+  const { t } = useTranslation()
+  return (
+    <Screen>
+      <Pad gap={16}>
+        <View style={{ marginLeft: -12 }}><RoundButton icon="left" label={t('back')} onPress={goBack} /></View>
+        <View><Text kind="title">{title}</Text>{text && <Text tone="mute">{text}</Text>}</View>
+        {children}
+      </Pad>
+    </Screen>
   )
 }
 export const Pad = ({ children, gap = 0 }: { children: ReactNode; gap?: number }) => <View style={{ paddingHorizontal: GUTTER, gap }}>{children}</View>

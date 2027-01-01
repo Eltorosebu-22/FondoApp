@@ -24,10 +24,11 @@ export const useTrainingStore = () => {
     // Sin señal no importa: al terminar, la base acepta la copia que tuvo en pantalla.
     void supaStartWorkout(workout.id, workout.snapshotId)
   }
-  const startFinish = (rpe: number | null, notes: string, maxes: MaxOffer[]) => {
+  const startFinish = (rpe: number | null, notes: string, maxes: MaxOffer[], canKeep: boolean, answer: boolean | null) => {
     if (!training) return
     // Primero queda en la cola y luego se cierra: si la app se cae en medio, no se pierde.
-    startQueue(toLog(training, Date.now(), rpe, notes, t('workout.noName')), maxes.map(({ exerciseId, grams, name }) => ({ id: newId(), exerciseId, grams, name })), training.edit?.version)
+    // Sin permiso, cómo se sintió ni siquiera sale del teléfono.
+    startQueue(canKeep ? toLog(training, Date.now(), rpe, notes, t('workout.noName')) : toLog({ ...training, felt: undefined }, Date.now(), null, '', t('workout.noName')), maxes.map(({ exerciseId, grams, name }) => ({ id: newId(), exerciseId, grams, name })), training.edit?.version, answer === null ? undefined : { id: newId(), granted: answer })
     dispatch(discard())
   }
   return {

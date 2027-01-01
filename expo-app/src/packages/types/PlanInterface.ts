@@ -16,7 +16,8 @@ export interface CoachInterface { tenantId: string; name: string; isActive: bool
 export interface MaxInterface { exerciseId: string | null; baseId: string | null; grams: number; name?: string; at?: string; byAthlete?: boolean; tenantId?: string | null }
 export interface TechniqueNoteInterface { id: string; tenantId: string; exerciseId: string; text: string }
 export interface PlanInterface {
-  name: string; units: UnitsInterface; coaches: CoachInterface[]; workouts: AssignmentInterface[]
+  name: string; whatsapp: string; units: UnitsInterface; coaches: CoachInterface[]; workouts: AssignmentInterface[]
   maxes: MaxInterface[]; notes: TechniqueNoteInterface[]; appointments: AppointmentInterface[]
+  consent: boolean | null // permiso para guardar cómo se sintió. null = no se le ha preguntado
   readAt: number
 }

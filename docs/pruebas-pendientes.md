@@ -59,19 +59,19 @@ Se pueden probar con relojes de prueba:
 - [ ] **Antes de abrir al público:** completar en `/terminos` y `/privacidad` lo marcado con [Falta: ...] y que lo revise un abogado. Al terminar, cambiar `TERMS_VERSION` y quitar el aviso de borrador y el `noindex`.
 - [ ] Cambiar las fotos de muestra (Pexels) por definitivas.
 - [ ] Correo de contacto: falta el enlace "Contacto" del diseño.
-- [ ] Pedir la aceptación de los términos al entrar con Google y al crear cuenta desde la app.
+- [ ] Pedir la aceptación de los términos al entrar con Google. Al crear cuenta desde la app ya se pide.
 - [x] Cuántos años se guarda la aceptación de los términos: 10 (ADR-060).
 
 ## Lo que prometen los textos legales
 Los textos ya lo dicen, pero **todavía no existe o no se ha comprobado**. No se abre al público sin esto:
 - [ ] Datos del responsable: nombre o razón social, domicilio, teléfono, correo de contacto, correo de privacidad y quién lo atiende. La ley los exige antes de cobrar.
-- [ ] Consentimiento expreso para datos sensibles, aparte de los términos, antes de guardar esfuerzo, músculos y comentarios. La base debe negar el guardado sin él, y se debe poder retirar.
+- [x] Consentimiento expreso para datos sensibles, aparte de los términos (ADR-088).
 - [ ] Correos de cobro funcionando: el aviso 7 días antes de cada renovación (subir `notifications-worker`).
-- [ ] Cerrar cuenta: qué se borra, qué queda bloqueado y su borrado al vencer el plazo. Hoy un coach con pagos no se puede borrar.
+- [ ] Cerrar cuenta de coach: qué se borra, qué queda bloqueado y su borrado al vencer el plazo. La del atleta ya se cierra en la app (ADR-088).
 - [x] Copia de datos del coach en un archivo (ADR-062).
 - [ ] Copia de datos del atleta desde la app, y cómo se atiende y registra una solicitud en 20 y 15 días hábiles.
 - [ ] Volver a pedir la aceptación cuando cambie la versión de los textos, y mandar el correo que lo avisa.
-- [ ] Las cuentas creadas desde la app o con Google también declaran 18 años y aceptan los textos.
+- [ ] Las cuentas creadas con Google también declaran 18 años y aceptan los textos.
 - [ ] Decidir cuánto se guarda la bitácora (`audit.log`). Hoy no se borra nunca.
 - [ ] Plan escrito para avisar a las personas afectadas si hay un acceso no autorizado.
 - [ ] Devoluciones: probar desde Stripe a la misma tarjeta, y cómo se calcula la parte no usada y el 20% de compensación.
@@ -85,7 +85,7 @@ Los textos ya lo dicen, pero **todavía no existe o no se ha comprobado**. No se
 - [ ] Guardar en el repo las pruebas de navegador del panel. Se corrieron a mano contra desarrollo.
 - [ ] Crear cuenta, confirmar el correo y cambiar la contraseña con un correo real. Antes, poner en Supabase la dirección del sitio y la de regreso.
 - [ ] Exigir los dos pasos a los coaches de pago también en la base (regla 14). Hoy solo se exige al admin.
-- [ ] Cerrar cuenta: no existe en la base, por eso no está en Configuración.
+- [ ] App en iPhone real: crear cuenta con un correo real y escribir el código, recuperar la contraseña, y que el teclado ofrezca el código. Antes, pegar las dos plantillas de `supabase/templates` y poner `EXPO_PUBLIC_SITE_URL` con una dirección que el teléfono pueda abrir.
 - [ ] Importar: invitar atletas por lista y marcas anteriores que acepta el atleta (ADR-062). Necesitan migración.
 - [ ] Memoria del navegador (`staleTimes`, 5 min): decidir si basta, cuando la app del atleta mande resultados en vivo. Next la marca como experimental: revisarla al actualizar.
 - [ ] Repetir la prueba de 3,000 coaches desde varias máquinas en la nube, con el panel en Vercel y también guardando datos. Desde una sola computadora, con la base de desarrollo (256 MB): 280 solicitudes por segundo con fluidez; a 525 responde lento a ratos, sin fallas y con la base casi desocupada. El tope real no se conoce: no agrandar la base antes de medirlo.

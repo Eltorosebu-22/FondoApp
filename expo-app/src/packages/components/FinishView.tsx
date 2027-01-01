@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, View } from 'react-native'
 import { usePlanStore } from '../hooks/useStore/usePlanStore'
 import { useTrainingStore } from '../hooks/useStore/useTrainingStore'
+import { ConsentAsk } from './ConsentAsk'
 import { MaxOffers } from './MaxOffers'
 import { Muscles } from '../ui/BodyMap'
 import { Button, RoundButton } from '../ui/Button'
@@ -23,6 +24,7 @@ export const FinishView = () => {
   const { training, startFinish, startDiscard } = useTrainingStore()
   const [rpe, setRpe] = useState<number | null>(training?.edit?.rpe ?? null)
   const [notes, setNotes] = useState(training?.edit?.notes ?? '')
+  const [answer, setAnswer] = useState<boolean | null>(null)
   const [accepted, setAccepted] = useState<string[]>([])
   const [isAsking, setIsAsking] = useState(false)
   const [now] = useState(() => Date.now())
@@ -41,6 +43,7 @@ export const FinishView = () => {
   ]
   const offers = plan ? maxOffers(training, plan.maxes, plan.units) : []
   const felt = Object.entries(training.felt ?? {}).sort((a, b) => b[1] - a[1])
+  const consent = answer ?? plan?.consent ?? null
   const leave = (action: () => void) => { router.dismissTo(edit ? '/historial' : '/'); action() }
   return (
     <Screen>
@@ -50,6 +53,9 @@ export const FinishView = () => {
         {done.length === 0 ? <Note title={t('finish.emptyTitle')} text={t('finish.emptyText')} /> : <>
           <Stats list={stats} />
           {edit && <Button tone="soft" label={t('finish.editSets')} onPress={() => router.push('/entrenar')} />}
+          {consent === null && <ConsentAsk coach={coachName(workout.tenantId).split(' ')[0]} onAnswer={setAnswer} />}
+          {consent === false && <Text kind="small" tone="mute">{t('consent.off')}</Text>}
+          {consent && <>
           <Text kind="subtitle" role="heading">{t('finish.hard')}</Text>
           <View role="radiogroup" aria-label={t('finish.hard')} style={{ gap: 6 }}>
             {[0, 5].map((from) => <View key={from} style={{ flexDirection: 'row', gap: 6 }}>{[1, 2, 3, 4, 5].map((n) => n + from).map((n) => (
@@ -58,12 +64,13 @@ export const FinishView = () => {
             <View aria-hidden style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text kind="small" tone="mute">{t('finish.easy')}</Text><Text kind="small" tone="mute">{t('finish.max')}</Text></View>
           </View>
           <Field label={t('finish.note')} value={notes} onChangeText={setNotes} multiline maxLength={1000} />
+          </>}
           <Text kind="subtitle" role="heading">{t('finish.worked')}</Text>
           <Muscles list={musclesOf(done.flatMap((s) => (s.item ? [{ ...chosen(s.item, training.swapped), ...(training.sets[s.key]?.length && { set_list: undefined, sets: training.sets[s.key].length }) }] : s.block.items)), workout.exercises)} />
-          {felt.length > 0 && <Text><Text kind="strong">{t('felt.yours')}</Text> {felt.map(([zone, level]) => `${t(`zones.${zone}`)} (${t(`felt.levels.${level}`).toLowerCase()})`).join(', ')}</Text>}
-          <Button tone="soft" label={t(felt.length ? 'felt.change' : 'felt.mark')} onPress={() => router.push('/sentir')} />
+          {consent && felt.length > 0 && <Text><Text kind="strong">{t('felt.yours')}</Text> {felt.map(([zone, level]) => `${t(`zones.${zone}`)} (${t(`felt.levels.${level}`).toLowerCase()})`).join(', ')}</Text>}
+          {consent && <Button tone="soft" label={t(felt.length ? 'felt.change' : 'felt.mark')} onPress={() => router.push('/sentir')} />}
           {plan && offers.length > 0 && <MaxOffers offers={offers} accepted={accepted} units={plan.units} onToggle={(id) => setAccepted(accepted.includes(id) ? accepted.filter((a) => a !== id) : [...accepted, id])} />}
-          <Button label={t(edit ? 'finish.saveEdit' : 'finish.save')} onPress={() => leave(() => startFinish(rpe, notes, offers.filter((o) => accepted.includes(o.exerciseId))))} />
+          <Button label={t(edit ? 'finish.saveEdit' : 'finish.save')} onPress={() => leave(() => startFinish(rpe, notes, offers.filter((o) => accepted.includes(o.exerciseId)), consent === true, answer))} />
         </>}
         {isAsking ? <View style={{ gap: 8 }}><Text kind="subtitle" role="heading">{t(edit ? 'finish.undoTitle' : 'finish.dropTitle')}</Text><Text>{t(edit ? 'finish.undoText' : 'finish.dropText')}</Text><Button tone="soft" label={t(edit ? 'finish.undoYes' : 'finish.dropYes')} onPress={() => leave(startDiscard)} /><Button tone="text" label={t(edit ? 'finish.undoNo' : 'finish.keep')} onPress={() => setIsAsking(false)} /></View>
           : <Button tone="text" label={t(edit ? 'finish.undo' : 'finish.drop')} onPress={() => setIsAsking(true)} />}

@@ -9,6 +9,7 @@ import { PersistGate } from 'redux-persist/integration/react'
 import { useQueueSender } from '@/packages/hooks/useStore/useQueueStore'
 import { useRemovalSender } from '@/packages/hooks/useStore/useRemovalStore'
 import { useSessionWatch } from '@/packages/hooks/useStore/useSessionStore'
+import { ClosingView } from '@/packages/components/ClosingView'
 import { UpdateView } from '@/packages/components/UpdateView'
 import { persistor, store, useAppSelector } from '@/packages/store/store'
 import { useTheme } from '@/packages/ui/theme'
@@ -18,18 +19,28 @@ SplashScreen.preventAutoHideAsync()
 const Routes = () => {
   const { colors } = useTheme()
   const isIn = useAppSelector((s) => s.session.user !== null)
+  const isClosing = useAppSelector((s) => s.session.user !== null && Boolean(s.session.closesAt))
   useSessionWatch()
   useRemovalSender()
   const { mustUpdate } = useQueueSender()
   useEffect(() => { SplashScreen.hideAsync() }, [])
   if (mustUpdate) return <UpdateView />
+  if (isClosing) return <ClosingView />
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Protected guard={isIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="rutina/[id]/index" />
         <Stack.Screen name="rutina/[id]/[item]" />
-        <Stack.Screen name="cuenta" />
+        <Stack.Screen name="cuenta/index" />
+        <Stack.Screen name="cuenta/datos" />
+        <Stack.Screen name="cuenta/whatsapp" />
+        <Stack.Screen name="cuenta/coaches" />
+        <Stack.Screen name="cuenta/entrenar" />
+        <Stack.Screen name="cuenta/unidades" />
+        <Stack.Screen name="cuenta/privacidad" />
+        <Stack.Screen name="cuenta/clave" />
+        <Stack.Screen name="cuenta/cerrar" />
         <Stack.Screen name="entrenar" />
         <Stack.Screen name="terminar" />
         <Stack.Screen name="sentir" />
@@ -39,7 +50,11 @@ const Routes = () => {
         <Stack.Screen name="cita/[id]" />
         <Stack.Screen name="reservar" />
       </Stack.Protected>
-      <Stack.Protected guard={!isIn}><Stack.Screen name="entrar" /></Stack.Protected>
+      <Stack.Protected guard={!isIn}>
+        <Stack.Screen name="entrar" />
+        <Stack.Screen name="crear-cuenta" />
+        <Stack.Screen name="recuperar" />
+      </Stack.Protected>
     </Stack>
   )
 }

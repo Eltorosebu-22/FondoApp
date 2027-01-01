@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { closing } from '@/packages/store/slices/session.slice'
 import { planSlice } from '@/packages/store/slices/plan.slice'
 import { store, useAppDispatch, useAppSelector } from '@/packages/store/store'
 import { supaJoinCoach, supaReadPlan } from '@/packages/supabase/services/apiPlan'
@@ -7,7 +8,7 @@ import type { AssignmentInterface } from '@/packages/types/PlanInterface'
 import { asMax } from '@/packages/utils/training'
 import { addDays, today, weekOf } from '@/packages/utils/dates'
 import { describeError } from '@/packages/utils/errors'
-import { unwrap } from '@/packages/utils/result'
+import { unwrap, type AppError } from '@/packages/utils/result'
 
 const FRESH_MS = 60_000
 const SLOW_MS = 6_000
@@ -24,6 +25,7 @@ export const usePlanStore = () => {
   // Lo hecho en el teléfono cuenta de inmediato, aunque todavía no llegue a la base.
   const plan = useMemo(() => saved && {
     ...saved,
+    consent: queue.filter((p) => p.userId === userId && p.consent).at(-1)?.consent?.granted ?? saved.consent ?? null,
     // El más nuevo primero: es el que vale.
     maxes: [...queue.filter((p) => p.userId === userId).flatMap((p) => p.maxes ?? []).map(asMax).reverse(), ...saved.maxes],
     workouts: saved.workouts.map((w): AssignmentInterface => (queue.some((p) => p.log.assignment_id === w.id) ? { ...w, status: 'completed' } : w.id === activeId ? { ...w, status: 'in_progress' } : w)),
@@ -49,6 +51,8 @@ export const usePlanStore = () => {
       dispatch(planSlice.actions.load({ ...data, readAt: Date.now() }))
       setError('')
     } catch (raw) {
+      const { code, message } = raw as AppError
+      if (code === 'closing') { dispatch(closing(message)); return }
       const found = describeError(raw)
       setError('text' in found ? found.text : t(`error.${found.key}`))
     } finally {

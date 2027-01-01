@@ -21,20 +21,23 @@ export const toAssignment = (a: WorkoutRow): AssignmentInterface => {
 // Se filtra por persona porque quien también es coach podría leer lo de sus atletas.
 export const supaReadPlan = async (userId: string, from: string, to: string): Promise<Result<Omit<PlanInterface, 'readAt'>>> => {
   const delivery = db.schema('delivery')
-  const [profile, coaches, workouts, maxes, notes, appointments] = await Promise.all([
-    run(db.schema('identity').from('profiles').select('full_name, weight_unit, distance_unit, week_start').eq('user_id', userId).single()),
+  const [profile, coaches, workouts, maxes, notes, appointments, consents] = await Promise.all([
+    run(db.schema('identity').from('profiles').select('full_name, contact_whatsapp, weight_unit, distance_unit, week_start, closes_at').eq('user_id', userId).single()),
     run(db.schema('identity').rpc('list_my_coaches')),
     run(delivery.from('assignments').select(WORKOUT_COLUMNS)
       .eq('athlete_user_id', userId).gte('scheduled_date', from).lte('scheduled_date', to).order('scheduled_date').order('created_at')),
     run(delivery.rpc('list_athlete_maxes')),
     run(delivery.from('technique_notes').select('id, tenant_id, exercise_id, body').eq('athlete_user_id', userId).is('ended_at', null)),
     supaReadAppointments(userId),
+    run(delivery.from('sensitive_consents').select('granted').eq('athlete_user_id', userId).order('created_at', { ascending: false }).limit(1)),
   ])
-  for (const part of [profile, coaches, workouts, maxes, notes, appointments]) if (part.error) return { data: null, error: part.error }
+  // Cerró su cuenta: lo demás contesta que no tiene permiso.
+  if (profile.data?.closes_at) return { data: null, error: { code: 'closing', message: profile.data.closes_at } }
+  for (const part of [profile, coaches, workouts, maxes, notes, appointments, consents]) if (part.error) return { data: null, error: part.error }
   const p = profile.data!
   return {
     data: {
-      name: p.full_name,
+      name: p.full_name, whatsapp: p.contact_whatsapp ?? '', consent: consents.data?.[0]?.granted ?? null,
       units: { weight: p.weight_unit, distance: p.distance_unit, weekStart: p.week_start } as UnitsInterface,
       coaches: (coaches.data ?? []).map((c) => ({ tenantId: c.tenant_id, name: c.full_name, isActive: c.status === 'active' })),
       workouts: (workouts.data ?? []).map(toAssignment),
@@ -46,8 +49,8 @@ export const supaReadPlan = async (userId: string, from: string, to: string): Pr
   }
 }
 // Vacío si el coach no lo comparte. Los permisos los decide la base.
-export const supaCoachContact = async (tenantId: string): Promise<Result<string | null>> => {
+export const supaCoachContact = async (tenantId: string): Promise<Result<{ phone: string; hours: string }>> => {
   const { data, error } = await run(db.schema('coaching').rpc('get_coach_contact', { p_tenant_id: tenantId }))
-  return error ? { data: null, error } : { data: data[0]?.contact_whatsapp ?? null, error: null }
+  return error ? { data: null, error } : { data: { phone: data[0]?.contact_whatsapp ?? '', hours: data[0]?.reply_hours ?? '' }, error: null }
 }
 export const supaJoinCoach = (code: string) => run(db.schema('roster').rpc('join_with_invite_code', { p_code: code }))

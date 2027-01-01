@@ -11,4 +11,4 @@ Se copian completos en el panel de Supabase, en Authentication, Emails. En un pr
 | `mfa_added.html` | Verification method added | Activaste la verificación en dos pasos |
 | `mfa_removed.html` | Verification method removed | Se quitó la verificación en dos pasos |
 
-Las tres últimas además se encienden. Lo que va entre `{{ }}` lo llena Supabase: no se toca. `{{ .SiteURL }}` sale de URL Configuration; en producción debe ser el dominio. Los textos dicen que el enlace vence en 1 hora: si cambia ese ajuste en Supabase, cambia el texto.
+Las tres últimas además se encienden. Lo que va entre `{{ }}` lo llena Supabase: no se toca. `{{ .SiteURL }}` sale de URL Configuration; en producción debe ser el dominio. `{{ .Token }}` es el código de 6 números para la app: en Authentication, Sign In / Providers, Email, el largo del código (Email OTP Length) debe ser 6. Los textos dicen que el enlace vence en 1 hora: si cambia ese ajuste en Supabase, cambia el texto.

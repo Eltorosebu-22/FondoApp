@@ -1,5 +1,7 @@
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { View } from 'react-native'
 import { useSessionStore } from '../hooks/useStore/useSessionStore'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
@@ -9,7 +11,7 @@ import { Text } from '../ui/Text'
 
 export const LoginView = () => {
   const { t } = useTranslation()
-  const { isSaving, error, needsCode, startLogin, startCode } = useSessionStore()
+  const { isSaving, error, needsCode, needsEmail, startLogin, startCode } = useSessionStore()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
@@ -33,6 +35,8 @@ export const LoginView = () => {
           </>}
         {error !== '' && <Note tone="err" text={error} />}
         <Button label={t('login.submit')} busy={isSaving} disabled={!isReady} onPress={submit} />
+        {needsEmail && <Button tone="soft" label={t('login.writeCode')} onPress={() => router.push({ pathname: '/crear-cuenta', params: { correo: email.trim() } })} />}
+        {!needsCode && <View><Button tone="text" label={t('login.forgot')} onPress={() => router.push('/recuperar')} /><Button tone="text" label={t('login.create')} onPress={() => router.push('/crear-cuenta')} /></View>}
       </Pad>
     </Screen>
   )

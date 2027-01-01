@@ -23,6 +23,8 @@ export interface LogInterface {
   sets: (SetValues & { item_key: string; set_no: number; exercise_id?: string })[]
   scores: (ScoreValues & { block_key: string })[]
 }
+// Su respuesta sobre los datos sensibles. Viaja con la rutina y llega antes que ella.
+export interface ConsentInterface { id: string; granted: boolean }
 // Terminada y guardada en el teléfono, en espera de llegar a la base. `error`: la base la rechazó y reintentar no la arregla.
 // `isSent`: la rutina ya llegó y solo falta algún máximo.
-export interface PendingLogInterface { userId: string; log: LogInterface; maxes: NewMax[]; version?: number; isSent: boolean; error: string | null }
+export interface PendingLogInterface { userId: string; log: LogInterface; maxes: NewMax[]; version?: number; consent?: ConsentInterface; isSent: boolean; error: string | null }

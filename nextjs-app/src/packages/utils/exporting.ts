@@ -38,6 +38,11 @@ export const exportSheets = (data: ExportInterface, unit: WeightUnit): SheetInte
   const people = new Map([...data.people.filter((p) => p.isActive).map((p) => [p.id, p.name] as const), [data.userId, data.me.full_name] as const])
   const everyone = new Map(data.people.map((p) => [p.id, p.name]))
   const { profile, contact } = data
+  // Se numeran para que el coach distinga los pagos de cada quien sin saber quién era.
+  const payer = (id: string) => {
+    const at = data.erased.indexOf(id)
+    return at < 0 ? everyone.get(id) ?? 'Ya no entrena contigo' : `Atleta que cerró su cuenta${data.erased.length > 1 ? ` ${at + 1}` : ''}`
+  }
   const facts: [string, Cell | string[]][] = [
     ['Nombre', data.me.full_name], ['WhatsApp de tu cuenta', data.me.contact_whatsapp], ['País', data.me.country], ['Ciudad de tu cuenta', data.me.city], ['Cuenta creada', day(data.me.created_at)],
     ['Negocio', data.organization.name], ['Zona horaria', zone],
@@ -67,7 +72,7 @@ export const exportSheets = (data: ExportInterface, unit: WeightUnit): SheetInte
     { name: 'Resultados', widths: [28, 12, 28, 12, 12, 34, 28], rows: [['Atleta', 'Fecha', 'Rutina', 'Minutos', 'Esfuerzo', 'Comentario', 'Ejercicio', 'Serie', 'Reps', 'Carga (kg)', 'Distancia (m)', 'Tiempo (s)', 'Calorías', 'Reps en reserva'], ...results] },
     { name: 'Marcas', widths: [28, 30, 14, 14], rows: [['Atleta', 'Ejercicio', '1RM (kg)', 'Fecha'], ...data.maxes.map((m): Cell[] => [people.get(m.athlete), m.name, kilos(m.grams), day(m.at)])] },
     { name: 'Citas', widths: [28, 12, 10, 10, 26, 16, 24, 14], rows: [['Persona', 'Fecha', 'Empieza', 'Termina', 'Cita', 'Tipo', 'Lugar', 'Estado'], ...data.appointments.map((a): Cell[] => [people.get(a.athlete_user_id) ?? 'Otra persona', day(a.starts_at), timeOf(a.starts_at, zone), timeOf(a.ends_at, zone), a.title, a.kind === 'video' ? 'Videollamada' : 'Presencial', a.location_name, a.status === 'scheduled' ? 'Agendada' : word(a.status)])] },
-    { name: 'Mensualidades', widths: [28, 14, 14, 16, 12], rows: [['Atleta', 'Fecha', 'Monto (MXN)', 'Cómo pagó', 'Estado'], ...data.payments.map((p): Cell[] => [everyone.get(p.athlete_user_id) ?? 'Ya no entrena contigo', p.paid_on, p.amount_cents / 100, METHOD[p.method] ?? p.method, p.voided_at ? 'Anulado' : 'Pagado'])] },
+    { name: 'Mensualidades', widths: [28, 14, 14, 16, 12], rows: [['Atleta', 'Fecha', 'Monto (MXN)', 'Cómo pagó', 'Estado'], ...data.payments.map((p): Cell[] => [payer(p.athlete_user_id), p.paid_on, p.amount_cents / 100, METHOD[p.method] ?? p.method, p.voided_at ? 'Anulado' : 'Pagado'])] },
     { name: 'Contenido', widths: [30, 14, 60, 40, 14], rows: [['Título', 'Tipo', 'Texto', 'Video', 'Publicado'], ...data.contents.map((c): Cell[] => [c.title, c.kind === 'tip' ? 'Consejo' : 'Video', c.body, c.video_url, day(c.published_at)])] },
     { name: 'Tu suscripción', widths: [24, 14, 14, 14, 40], rows: [['Movimiento', 'Fecha', 'Monto (MXN)', 'Plan', 'Detalle'],
       ...data.subscriptions.map((s): Cell[] => ['Suscripción', day(s.created_at), null, s.plan_code, `${s.status}, ${s.bill_interval === 'year' ? 'anual' : 'mensual'}${s.current_period_end ? `, pagada hasta ${day(s.current_period_end)}` : ''}`]),

@@ -4,8 +4,9 @@ import { AppState, Platform } from 'react-native'
 import { planSlice } from '@/packages/store/slices/plan.slice'
 import { queueSlice } from '@/packages/store/slices/queue.slice'
 import { store, useAppDispatch, useAppSelector } from '@/packages/store/store'
+import { supaSetConsent } from '@/packages/supabase/services/apiAccount'
 import { supaMinVersion, supaRecordMax, supaSaveLog } from '@/packages/supabase/services/apiLogs'
-import type { LogInterface, NewMax } from '@/packages/types/TrainingInterface'
+import type { ConsentInterface, LogInterface, NewMax } from '@/packages/types/TrainingInterface'
 import { unwrap, type AppError } from '@/packages/utils/result'
 import { asMax } from '@/packages/utils/training'
 import { isOlder } from '@/packages/utils/version'
@@ -22,7 +23,7 @@ export const useQueueStore = () => {
   // En un teléfono compartido, cada quien ve y manda solo lo suyo.
   const pending = useMemo(() => all.filter((p) => p.userId === userId), [all, userId])
 
-  const startQueue = (log: LogInterface, maxes: NewMax[], version = 0) => { if (userId) dispatch(queueSlice.actions.add({ userId, log, maxes, version, isSent: false, error: null })) }
+  const startQueue = (log: LogInterface, maxes: NewMax[], version = 0, consent?: ConsentInterface) => { if (userId) dispatch(queueSlice.actions.add({ userId, log, maxes, version, consent, isSent: false, error: null })) }
   const startRetry = (id: string) => dispatch(queueSlice.actions.fail({ id, error: null }))
   const startDrop = (id: string) => dispatch(queueSlice.actions.remove(id))
   return { pending, startQueue, startRetry, startDrop }
@@ -42,15 +43,18 @@ export const useQueueSender = () => {
       // Con una versión vieja no se manda nada: el formato pudo cambiar (ADR-029).
       const min = Platform.OS === 'web' ? null : unwrap(await supaMinVersion(Platform.OS))
       if (min && isOlder(Constants.expoConfig?.version ?? '0', min)) return setMustUpdate(true)
-      const user = store.getState().session.user?.id
-      for (const { log, maxes = [], version = 0, isSent, userId, error } of store.getState().queue.list) {
+      const { user: person, closesAt } = store.getState().session
+      if (closesAt) return
+      const user = person?.id
+      for (const { log, maxes = [], version = 0, consent, isSent, userId, error } of store.getState().queue.list) {
         if (error !== null || userId !== user) continue
         try {
+          if (!isSent && consent) unwrap(await supaSetConsent(consent))
           if (!isSent) unwrap(await supaSaveLog(log, version))
           dispatch(queueSlice.actions.sent(log.id))
           for (const max of maxes) unwrap(await supaRecordMax(max))
           const plan = store.getState().plan.data
-          if (plan) dispatch(planSlice.actions.patch({ workouts: plan.workouts.map((w) => (w.id === log.assignment_id ? { ...w, status: 'completed' } : w)), maxes: [...maxes.map(asMax), ...plan.maxes] }))
+          if (plan) dispatch(planSlice.actions.patch({ ...(consent && { consent: consent.granted }), workouts: plan.workouts.map((w) => (w.id === log.assignment_id ? { ...w, status: 'completed' } : w)), maxes: [...maxes.map(asMax), ...plan.maxes] }))
           dispatch(queueSlice.actions.remove(log.id))
         } catch (raw) {
           const { code, message } = raw as AppError

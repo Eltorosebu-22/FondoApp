@@ -15,7 +15,10 @@
       <tr><td style="padding:28px;background:#FFFFFF;border-radius:0 0 24px 24px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr><td style="padding:0 0 16px"><h1 style="margin:0;font-size:26px;line-height:31px;font-weight:bold">Confirma tu correo</h1></td></tr>
-          <tr><td style="padding:0 0 16px;font-size:16px;line-height:24px">Toca el botón para confirmar tu correo y preparar tu panel. El enlace vence en 1 hora y sirve una sola vez.</td></tr>
+          <tr><td style="padding:0 0 16px;font-size:16px;line-height:24px">Un paso más y tu cuenta queda lista. Usa el código o el botón: vencen en 1 hora y sirven una sola vez.</td></tr>
+          <tr><td style="padding:0 0 8px;font-size:16px;line-height:24px">Si estás en la app, escribe estos 6 números:</td></tr>
+          <tr><td style="padding:0 0 24px"><span style="display:inline-block;padding:12px 22px;background:#E9EDFB;border-radius:18px;font-size:30px;line-height:36px;font-weight:bold;letter-spacing:6px">{{ .Token }}</span></td></tr>
+          <tr><td style="padding:0 0 8px;font-size:16px;line-height:24px">Si estás en la página web, toca el botón:</td></tr>
           <tr><td style="padding:8px 0 24px">
             <a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&amp;type=email&amp;ir=/bienvenida" style="display:inline-block;padding:14px 26px;background:#1B3FC4;color:#FFFFFF;border-radius:999px;font-size:17px;line-height:24px;font-weight:bold;text-decoration:none">Confirmar mi correo</a>
           </td></tr>
